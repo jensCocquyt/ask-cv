@@ -6,7 +6,7 @@ import { decisionGate } from '../chat/gate';
 import { BadRequest, handleChat, noAnswer, type ChatDeps } from '../chat/handle';
 
 // POST /api/chat: { message, pasted?, history? } → ChatReply (see chat/types.ts).
-// The free checks (kill switch, bot check, limits, budget) come with MIL-20.
+// CHAT_ENABLED is the kill switch. The other free checks (bot check, limits, budget) come with MIL-20.
 
 let cached: Omit<ChatDeps, 'log'> | null = null;
 
@@ -14,6 +14,7 @@ function deps(): Omit<ChatDeps, 'log'> {
   if (!cached) {
     const config = readConfig();
     const content = loadContent();
+    if (!config.gate.enabled) console.warn('GATE_ENABLED=false: the chat runs without the topic and abuse gate.');
     cached = {
       config,
       content,
@@ -27,6 +28,11 @@ function deps(): Omit<ChatDeps, 'log'> {
 const headers = { 'Cache-Control': 'no-store' };
 
 export async function chat(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
+  // Kill switch, read on every call so flipping the app setting needs no deploy.
+  if (process.env.CHAT_ENABLED !== 'true') {
+    return { status: 503, jsonBody: { error: 'The chat is switched off.' }, headers };
+  }
+
   let body: unknown;
   try {
     body = await request.json();

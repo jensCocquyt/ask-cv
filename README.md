@@ -43,6 +43,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 
 | Setting | Default | What |
 |---|---|---|
+| `CHAT_ENABLED` | off | Kill switch. The chat answers only when this is `true`; otherwise `/api/chat` returns 503 and the CV keeps working |
 | `ANTHROPIC_FOUNDRY_RESOURCE` | | Foundry resource name (or `ANTHROPIC_FOUNDRY_BASE_URL`) |
 | `ANTHROPIC_FOUNDRY_API_KEY` | | Foundry key for the answer model |
 | `ANSWER_MODEL` | `claude-haiku-5-5` | Deployment name of the answer model |

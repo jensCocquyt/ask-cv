@@ -2,6 +2,8 @@
 // Keys stay in the function's app settings and never reach the browser.
 
 export interface ChatConfig {
+  /** Kill switch: the chat is off unless CHAT_ENABLED=true. The CV keeps working either way. */
+  enabled: boolean;
   answer: {
     /** Foundry resource name: https://{resource}.services.ai.azure.com/anthropic/ */
     resource?: string;
@@ -55,6 +57,7 @@ function effort(raw: string | undefined): ChatConfig['answer']['effort'] {
 
 export function readConfig(env: Env = process.env): ChatConfig {
   return {
+    enabled: env.CHAT_ENABLED === 'true',
     answer: {
       resource: env.ANTHROPIC_FOUNDRY_RESOURCE || undefined,
       baseURL: env.ANTHROPIC_FOUNDRY_BASE_URL || undefined,

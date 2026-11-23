@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { readConfig } from './config';
+import { answerCost, quota, worstCase } from './quota';
+import { memoryCounters } from './store';
+
+const config = readConfig({ QUESTIONS_PER_VISIT: '2', QUESTIONS_PER_IP_HOUR: '3', DAILY_BUDGET_USD: '0.01' });
+const now = new Date('2026-11-23T19:00:00Z');
+
+describe('quota', () => {
+  it('stops a visit at its limit', async () => {
+    const counters = memoryCounters();
+    const q = quota(counters, config.quota, { visit: 'v1', ipHash: 'ip' }, now);
+    expect(await q.admit(1)).toBe('ok');
+    expect(await q.admit(1)).toBe('ok');
+    expect(await q.admit(1)).toBe('visit');
+    // A new visit from the same IP still counts toward the IP's hour.
+    expect(await quota(counters, config.quota, { visit: 'v2', ipHash: 'ip' }, now).admit(1)).toBe('ok');
+    expect(await quota(counters, config.quota, { visit: 'v3', ipHash: 'ip' }, now).admit(1)).toBe('ip');
+  });
+
+  it('counts nothing when a later check fails', async () => {
+    const counters = memoryCounters();
+    const q = quota(counters, config.quota, { visit: 'v1', ipHash: 'ip' }, now);
+    expect(await q.admit(20_000)).toBe('budget');
+    expect([...counters.values.values()].every((n) => n === 0)).toBe(true);
+  });
+
+  it('reserves the worst case and settles to the real cost', async () => {
+    const counters = memoryCounters();
+    const q = quota(counters, config.quota, { visit: 'v1', ipHash: 'ip' }, now);
+    expect(await q.admit(6000)).toBe('ok');
+    expect(await q.admit(6000)).toBe('budget');
+    await q.spend(500 - 6000);
+    expect(counters.values.get('site-2026-11-23/spend')).toBe(500);
+    expect(await q.admit(6000)).toBe('ok');
+  });
+});
+
+describe('cost', () => {
+  it('prices tokens in micro-dollars (Haiku 5.5 by default)', () => {
+    expect(answerCost({ input_tokens: 10_000, output_tokens: 1000 }, config.prices)).toBe(1500);
+  });
+
+  it('takes a token per character and the full output cap as the worst case', () => {
+    const question = { message: 'x'.repeat(1000), pasted: true, history: [{ role: 'visitor' as const, text: 'y'.repeat(500) }] };
+    const input = 5000 + 1000 + 500 + 2000;
+    expect(worstCase(question, 5000, config)).toBe(Math.ceil(input * 0.1 + 3000 * 0.5));
+  });
+});

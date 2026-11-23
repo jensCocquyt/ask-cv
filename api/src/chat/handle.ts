@@ -2,6 +2,8 @@ import { groundReply, type AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import type { Gate } from './gate';
+import { buildSystemPrompt } from './prompt';
+import { answerCost, worstCase, type Quota } from './quota';
 import type { ChatReply, Question } from './types';
 
 // Copy from DESIGN.md 7.5 and 10.
@@ -18,6 +20,8 @@ const reply = (tag: ChatReply['tag'], answer: string, suggestions: string[] = []
 });
 export const noAnswer = () => reply('no_answer', NO_ANSWER);
 const outside = () => reply('outside', OUTSIDE, TRY_INSTEAD);
+export const limitReached = (n: number) =>
+  reply('limit', `That's the limit for one visit: ${n} questions. The CV is all still here, and Jens answers email himself.`);
 
 export interface ChatDeps {
   config: ChatConfig;
@@ -25,6 +29,8 @@ export interface ChatDeps {
   /** Null when the gate is switched off (GATE_ENABLED=false). */
   gate: Gate | null;
   answer: AnswerModel;
+  /** Counters for this visitor. Null in tests that don't need them. */
+  quota: Quota | null;
   log: (message: string, data?: Record<string, unknown>) => void;
 }
 
@@ -53,29 +59,49 @@ export function parseRequest(body: unknown, limits: ChatConfig['limits']): Quest
   return { message: message.trim(), pasted: pasted === true, history: turns };
 }
 
-/** Gate first, then the answer model, then the grounding check. Every failure becomes "No answer". */
-export async function handleChat(body: unknown, { config, content, gate, answer, log }: ChatDeps): Promise<ChatReply> {
+/** Free checks first, then the gate, the answer model and the grounding check. Every failure becomes "No answer". */
+export async function handleChat(body: unknown, deps: ChatDeps): Promise<ChatReply> {
+  const { config, content, quota, log } = deps;
   const question = parseRequest(body, config.limits);
+  if (!quota) return (await ask(question, deps)).reply;
 
+  const reserved = worstCase(question, buildSystemPrompt(content).length, config);
+  const admitted = await quota.admit(reserved);
+  if (admitted === 'visit') return limitReached(config.quota.perVisit);
+  if (admitted !== 'ok') {
+    log('limit', { reason: admitted });
+    return noAnswer();
+  }
+
+  // An unknown cost (the answer call failed) keeps the full reservation.
+  const { reply, cost = reserved } = await ask(question, deps);
+  await quota.spend(cost - reserved);
+  return reply;
+}
+
+/** The cost is in micro-dollars, and undefined when it is not known. */
+async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps): Promise<{ reply: ChatReply; cost?: number }> {
+  const gateCost = gate ? config.prices.gateCall : 0;
   if (gate) {
     try {
       const { pass, scores } = await gate(question);
       log('gate', { pass, ...scores });
-      if (!pass) return outside();
+      if (!pass) return { reply: outside(), cost: gateCost };
     } catch (err) {
       // Fail closed: without the gate's verdict the answer model is not called.
       log('gate failed', { error: (err as Error).message });
-      return noAnswer();
+      return { reply: noAnswer(), cost: gateCost };
     }
   }
 
   try {
-    const raw = await answer(question);
+    const { reply: raw, usage } = await answer(question);
+    const cost = gateCost + answerCost(usage, config.prices);
     const grounded = raw && groundReply(raw, content);
-    log(grounded ? 'answer' : 'answer not usable', { tag: raw?.tag, passage_ids: raw?.passage_ids });
-    return grounded || noAnswer();
+    log(grounded ? 'answer' : 'answer not usable', { tag: raw?.tag, passage_ids: raw?.passage_ids, cost });
+    return { reply: grounded || noAnswer(), cost };
   } catch (err) {
     log('answer failed', { error: (err as Error).message });
-    return noAnswer();
+    return { reply: noAnswer() };
   }
 }

@@ -28,6 +28,7 @@ const sentBody = (call: number) => JSON.parse(fetchMock.mock.calls[call][1].body
 
 beforeEach(() => {
   sessionStorage.clear();
+  sessionStorage.setItem('ask-jens.token', 'v1');
   fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
@@ -53,7 +54,8 @@ describe('Chat', () => {
     respond(200, fromCv);
     await ask('Has he built anything real-time?');
 
-    expect(sentBody(0)).toEqual({ message: 'Has he built anything real-time?', pasted: false, history: [] });
+    expect(sentBody(0)).toMatchObject({ message: 'Has he built anything real-time?', pasted: false, history: [] });
+    expect(sentBody(0).visit).toMatch(/^v/);
     expect(screen.getByText('From the CV')).toBeInTheDocument();
     expect(screen.getByText('A real-time monitoring platform.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Show in CV/ })).toHaveAttribute('href', '#experience.orise.built');
@@ -107,9 +109,25 @@ describe('Chat', () => {
     expect(screen.getAllByText('Has he built anything real-time?')).toHaveLength(1);
   });
 
+  it('gets a new visit token after a 401 and asks again', async () => {
+    window.turnstile = { render: (_el, options) => ((options.callback as (t: string) => void)('ts'), 'w1'), remove: () => {} };
+    open();
+    respond(401, { error: 'Start a visit first (POST /api/visit).' });
+    respond(200, { visit: 'v2', questions: 30 });
+    respond(200, fromCv);
+    await ask('Has he built anything real-time?');
+
+
+    expect(await screen.findByText('From the CV')).toBeInTheDocument();
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/chat', '/api/visit', '/api/chat']);
+    expect(sentBody(1)).toEqual({ turnstile: 'ts' });
+    expect(sentBody(2).visit).toBe('v2');
+    delete window.turnstile;
+  });
+
   it('disables the message box at the visit limit', async () => {
     open();
-    respond(429);
+    respond(200, { ...notInCv, tag: 'limit', answer: 'Limit' });
     await ask('Has he built anything real-time?');
     expect(screen.getByText('Limit reached')).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toBeDisabled();

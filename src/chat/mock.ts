@@ -2,8 +2,9 @@
 // Trigger words: "real-time", "outside"/"hobbies", a pasted vacancy, "fail", "weather", "limit". Anything else is "Not in the CV".
 import { parse } from 'yaml';
 import raw from '../../docs/content.yaml?raw';
-import type { ChatReply, ChatRequest, Citation } from '../../api/src/chat/types';
-import { noAnswer } from './api';
+import type { ChatReply, Citation } from '../../api/src/chat/types';
+import { noAnswer, type Question } from './api';
+import { LIMIT } from './copy';
 
 const content = parse(raw);
 const orise = content.experience.find((e: { id: string }) => e.id === 'orise');
@@ -15,7 +16,7 @@ function reply(tag: ChatReply['tag'], answer: string, extra: Partial<ChatReply> 
   return { tag, answer, citations: [], requirements: [], suggestions: [], ...extra };
 }
 
-function answerFor({ message, pasted }: ChatRequest): ChatReply | 'limit' {
+function answerFor({ message, pasted }: Question): ChatReply {
   if (pasted) {
     return reply('checked_against_cv', 'A good part of this vacancy is backed by the CV. One requirement has nothing behind it.', {
       requirements: [
@@ -39,11 +40,11 @@ function answerFor({ message, pasted }: ChatRequest): ChatReply | 'limit' {
   if (/outside|hobb/i.test(message)) return reply('personal', `In his words: "${hobbies.text}"`, { suggestions: ['What music does he like?'] });
   if (/fail/i.test(message)) return noAnswer;
   if (/weather/i.test(message)) return reply('outside', "I only answer questions about Jens: his work, his skills and what he's like to work with.", { suggestions: ['Has he built anything real-time?', 'Who is he outside work?'] });
-  if (/limit/i.test(message)) return 'limit';
+  if (/limit/i.test(message)) return reply('limit', LIMIT);
   return reply('not_in_cv', "The CV doesn't say. That one is for Jens.");
 }
 
-export async function mockChat(request: ChatRequest): Promise<ChatReply | 'limit'> {
+export async function mockChat(question: Question): Promise<ChatReply> {
   await new Promise((resolve) => setTimeout(resolve, 900));
-  return answerFor(request);
+  return answerFor(question);
 }

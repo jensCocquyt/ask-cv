@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
 import { LIMIT, PRIVACY, RETENTION_DAYS, STARTERS, TAGS, WELCOME, WELCOME_MARKS, mailto, type PanelTag } from './copy';
-import { isLimited, type Message, type useChat } from './useChat';
+import type { Message, useChat } from './useChat';
 
 type ChatState = ReturnType<typeof useChat>;
 
@@ -16,7 +16,7 @@ const COUNT_WORDS = ['', 'one', 'two', 'three', 'four', 'five'];
 export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => void }) {
   const { visit, send, retry, startOver } = chat;
   const log = useRef<HTMLDivElement>(null);
-  const limited = isLimited(visit) && !visit.pending;
+  const limited = visit.limited;
   const last = visit.messages.at(-1);
 
   useEffect(() => {
@@ -76,6 +76,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
         )}
       </div>
 
+      <div id="turnstile" className="chat__check" />
       <Composer limited={limited} busy={visit.pending} followUp={visit.messages.length > 0} onSend={send} onStartOver={startOver} />
     </aside>
   );

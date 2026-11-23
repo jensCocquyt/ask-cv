@@ -1,7 +1,6 @@
 import { useEffect, useReducer, type Dispatch } from 'react';
 import type { ChatReply, Turn } from '../../api/src/chat/types';
 import { noAnswer, postChat } from './api';
-import { QUESTIONS_PER_VISIT } from './copy';
 
 export type VisitorMessage = { role: 'visitor'; text: string; pasted: boolean };
 export type Message = VisitorMessage | { role: 'assistant'; reply: ChatReply };
@@ -9,27 +8,25 @@ export type Message = VisitorMessage | { role: 'assistant'; reply: ChatReply };
 /** One visit: kept in sessionStorage, so it survives closing the chat and reloading the tab. */
 export interface Visit {
   messages: Message[];
-  /** Questions sent this visit. "Start over" keeps it. */
-  asked: number;
-  /** The function answered 429. */
+  /** The function answered "Limit reached". "Start over" keeps it. */
   limited: boolean;
   pending: boolean;
 }
 
-type Action = { type: 'ask'; question?: VisitorMessage } | { type: 'reply'; reply: ChatReply } | { type: 'limit' } | { type: 'reset' };
+type Action = { type: 'ask'; question?: VisitorMessage } | { type: 'reply'; reply: ChatReply } | { type: 'reset' };
 
 const KEY = 'ask-jens.visit';
 const HISTORY_MESSAGES = 6;
 // Declined or failed answers say nothing the next question can build on.
-const SKIP_IN_HISTORY = new Set<ChatReply['tag']>(['no_answer', 'outside']);
+const SKIP_IN_HISTORY = new Set<ChatReply['tag']>(['no_answer', 'outside', 'limit']);
 
 export function loadVisit(): Visit {
-  const empty = { messages: [], asked: 0, limited: false, pending: false };
+  const empty = { messages: [], limited: false, pending: false };
   try {
     const saved: Visit | null = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
     if (!saved) return empty;
     // A reload while waiting lost the reply: show it as failed, so "Try again" picks the question up.
-    const lost = saved.messages.at(-1)?.role === 'visitor';
+    const lost = !saved.limited && saved.messages.at(-1)?.role === 'visitor';
     return { ...saved, pending: false, messages: lost ? [...saved.messages, { role: 'assistant', reply: noAnswer }] : saved.messages };
   } catch {
     return empty;
@@ -62,18 +59,16 @@ function withoutFailedReply(messages: Message[]): Message[] {
   return last?.role === 'assistant' && last.reply.tag === 'no_answer' ? messages.slice(0, -1) : messages;
 }
 
-export const isLimited = (visit: Visit) => visit.limited || visit.asked >= QUESTIONS_PER_VISIT;
-
 function reduce(visit: Visit, action: Action): Visit {
   switch (action.type) {
     case 'ask':
       return action.question
-        ? { ...visit, pending: true, asked: visit.asked + 1, messages: [...visit.messages, action.question] }
+        ? { ...visit, pending: true, messages: [...visit.messages, action.question] }
         : { ...visit, pending: true, messages: withoutFailedReply(visit.messages) };
     case 'reply':
+      // The limit message is the panel's own, shown once below the conversation.
+      if (action.reply.tag === 'limit') return { ...visit, pending: false, limited: true };
       return { ...visit, pending: false, messages: [...visit.messages, { role: 'assistant', reply: action.reply }] };
-    case 'limit':
-      return { ...visit, pending: false, limited: true };
     case 'reset':
       return { ...visit, messages: [] };
   }
@@ -81,14 +76,14 @@ function reduce(visit: Visit, action: Action): Visit {
 
 /** Sends a new question, or with no question retries the last one. */
 async function ask(visit: Visit, dispatch: Dispatch<Action>, question?: VisitorMessage) {
-  if (visit.pending || isLimited(visit)) return;
+  if (visit.pending || visit.limited) return;
   const messages = question ? [...visit.messages, question] : withoutFailedReply(visit.messages);
   const last = messages.at(-1);
   if (last?.role !== 'visitor') return;
 
   dispatch({ type: 'ask', question });
   const reply = await postChat({ message: last.text, pasted: last.pasted, history: historyOf(messages.slice(0, -1)) });
-  dispatch(reply === 'limit' ? { type: 'limit' } : { type: 'reply', reply });
+  dispatch({ type: 'reply', reply });
 }
 
 export function useChat() {

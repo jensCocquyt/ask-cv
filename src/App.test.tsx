@@ -1,10 +1,27 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';
+import { content } from './content';
 
 describe('App', () => {
-  it('shows the name as the page title', () => {
+  it('shows the name and intro from content.yaml', () => {
     render(<App />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Jens Cocquyt' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: content.identity.name })).toBeInTheDocument();
+    expect(screen.getByText(content.identity.intro)).toBeInTheDocument();
+  });
+
+  it('lists every role, skill area and degree', () => {
+    render(<App />);
+    const experience = screen.getByRole('heading', { name: 'Experience' }).closest('section')!;
+    expect(experience.querySelectorAll('details')).toHaveLength(content.experience.length);
+    expect(screen.getByText('Professional Bachelor in Informatics')).toBeInTheDocument();
+    expect(screen.getAllByText('Frontend')).toHaveLength(1);
+  });
+
+  it('keeps assistant-only content and the phone number off the page', () => {
+    const { container } = render(<App />);
+    expect(container).not.toHaveTextContent('vinyl');
+    expect(container).not.toHaveTextContent('Rosalía');
+    expect(container).not.toHaveTextContent('Selected work');
   });
 });

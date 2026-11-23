@@ -29,6 +29,34 @@ For the API, install the Azure Functions Core Tools (v4), copy `api/local.settin
 npm --prefix api start      # functions on http://localhost:7071, proxied by Vite under /api
 ```
 
+## Chat function
+
+`POST /api/chat` takes `{ message, pasted?, history? }` and returns a reply with a source tag, the answer, numbered citations, job-match requirements and suggestions (`api/src/chat/types.ts`).
+
+1. The gate (Microsoft-Decision-1 in Microsoft Foundry) scores the new message and the last three turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
+2. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the compiled CONTENT.md, and returns structured JSON.
+3. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer".
+
+`npm --prefix api run build` copies `docs/CONTENT.md` into `api/content/`. The function compiles it into passages with stable ids and leaves out placeholders and lines marked **confirm**.
+
+App settings (in Azure, or `api/local.settings.json` locally):
+
+| Setting | Default | What |
+|---|---|---|
+| `ANTHROPIC_FOUNDRY_RESOURCE` | | Foundry resource name (or `ANTHROPIC_FOUNDRY_BASE_URL`) |
+| `ANTHROPIC_FOUNDRY_API_KEY` | | Foundry key for the answer model |
+| `ANSWER_MODEL` | `claude-haiku-5-5` | Deployment name of the answer model |
+| `ANSWER_EFFORT` | `low` | `low`, `medium` or `high` |
+| `ANSWER_MAX_TOKENS` / `ANSWER_MAX_TOKENS_JOB_MATCH` | `1500` / `3000` | Answer length caps |
+| `DECISION_ENDPOINT` | | Foundry resource endpoint, `https://<resource>.services.ai.azure.com` |
+| `DECISION_API_KEY` | | Foundry key for the gate |
+| `DECISION_DEPLOYMENT` | `microsoft-decision-1` | Deployment name of the gate model |
+| `GATE_ENABLED` | `true` | `false` skips the gate |
+| `GATE_ON_TOPIC_MIN` / `GATE_FOLLOW_UP_MIN` | `0.5` / `0.5` | A message passes when either is reached... |
+| `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` each | ...and all three stay below these |
+| `MAX_MESSAGE_CHARS` / `MAX_PASTED_CHARS` | `2000` / `12000` | Longest message and pasted text |
+| `MAX_HISTORY_TURNS` | `3` | Earlier turns sent with each question |
+
 ## Checks
 
 ```sh

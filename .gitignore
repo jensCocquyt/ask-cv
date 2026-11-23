@@ -7,3 +7,4 @@ api/dist/
 !.env.example
 api/local.settings.json
 .DS_Store
+api/content/

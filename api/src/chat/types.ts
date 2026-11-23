@@ -1,0 +1,52 @@
+// The contract between the chat function and the chat panel.
+
+export interface Turn {
+  role: 'visitor' | 'assistant';
+  text: string;
+}
+
+export interface ChatRequest {
+  /** The visitor's new message. */
+  message: string;
+  /** True when the message is pasted text, such as a vacancy. */
+  pasted?: boolean;
+  /** Earlier turns of this visit, oldest first. The function keeps only the last few. */
+  history?: Turn[];
+}
+
+/**
+ * One source tag per assistant message (DESIGN.md 7.2):
+ * from_cv "From the CV", checked_against_cv "Checked against the CV",
+ * not_in_cv "Not in the CV", personal "Personal, kept out of the CV",
+ * outside "Outside what I do", no_answer "No answer".
+ */
+export type SourceTag = 'from_cv' | 'checked_against_cv' | 'not_in_cv' | 'personal' | 'outside' | 'no_answer';
+
+export interface Citation {
+  /** The number on the citation card and on the mark in the CV. */
+  n: number;
+  passageId: string;
+  /** "Experience · Orise" */
+  location: string;
+  text: string;
+}
+
+export type Evidence = 'backed' | 'thin' | 'none';
+
+export interface Requirement {
+  /** R1, R2, ... */
+  ref: string;
+  text: string;
+  evidence: Evidence;
+  passageIds: string[];
+}
+
+export interface ChatReply {
+  tag: SourceTag;
+  answer: string;
+  citations: Citation[];
+  /** Job match only: requirements grouped by evidence, never a score. */
+  requirements: Requirement[];
+  /** "Ask next" suggestions, or "Try instead" for an off-topic message. */
+  suggestions: string[];
+}

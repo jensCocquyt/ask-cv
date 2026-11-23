@@ -1,0 +1,59 @@
+/* Base styles. Every value comes from tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--size-body) / 1.5 var(--font-sans);
+}
+
+.page {
+  container-type: inline-size;
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 0 var(--gutter) 48px;
+}
+
+.top-bar {
+  border-bottom: 1px solid var(--rule-strong);
+  padding: 16px 0;
+}
+
+.eyebrow {
+  margin: 0;
+  font: 500 var(--size-eyebrow) var(--font-mono);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.header {
+  padding: 56px 0 48px;
+}
+
+.name {
+  margin: 0;
+  font: 500 var(--size-name) / 1 var(--font-serif);
+  letter-spacing: -0.035em;
+}
+
+.intro {
+  max-width: 620px;
+  margin: 20px 0 0;
+  font-size: var(--size-intro);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 0 var(--gutter-phone) 48px;
+  }
+  .name {
+    font-size: var(--size-name-phone);
+  }
+}

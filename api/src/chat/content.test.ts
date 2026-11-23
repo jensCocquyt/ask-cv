@@ -1,143 +1,77 @@
 import { describe, expect, it } from 'vitest';
 import { compileContent, loadContent } from './content';
 
-const FIXTURE = `# Ask Jens — content to supply
-
-Intro note to Jens.
-
-## 1. Identity
-
-- **Name:** Jens Cocquyt
-- **Eyebrow:** Senior software engineer · Ghent, Belgium (**confirm**)
-- **Portrait:** [PHOTO FILE, or "no photo"]
-- **CV last updated:** November 2026
-- **Quote:** "Ship it [sic]"
-
-## 2. Experience
-
-Newest first. For each role, fill in every line.
-
-### Orise
-- **Role title:** Lead frontend engineer
-- **Period:** [MONTH YEAR – MONTH YEAR]
-- **Stack:** Angular, TypeScript, Azure
-- **Tooling:** Pipelines [CI/CD] on [AWS]
-- **Started:** [2023 OR 2024?]
-- **Responsibilities:**
-  - Set up the front-end architecture
-  - [ ... ]
-  - Built the real-time data flows
-- **About AI (confirm):** Likes to experiment.
-
-### Digipolis (**confirm** the client can be named)
-- **Role title:** Frontend engineer
-
-### [PROJECT 2]
-- **One line:** Something
-
-## 3. Skills
-
-As shown in the mockups (**confirm** every item):
-
-| Area | Skills | Used at |
-|---|---|---|
-| Frontend | Angular, TypeScript | Orise |
-
-No skill percentages.
-
-| Area | Skills | Used at |
-|---|---|---|
-| Cloud | Azure | Orise |
-| Backend | .NET | [ROLES] |
-
-## 7. Approved personal facts (assistant only)
-
-1. **Music you care about:** Mostly jazz records.
-2. **A concert worth mentioning:** [ ... ]
-3. He bakes bread on Sundays.
-
-Used as stand-in copy in the mockups and **not approved**: "He collects records."
-
-## 8. Opinions the assistant may give in your name
-
-- **Testing:** Test behaviour, not implementation.
-- [TOPIC]: [ ... ]
-
-## 9. Off limits
-
-Topics the assistant must decline or redirect to you: anything about money (rates, salary, prices) and anything about family; politics
-
-## 10. Settings
-
-- **Questions per visit before the limit message:** 20
+const FIXTURE = `
+identity:
+  name: Jens Cocquyt
+  spoken_languages: [Dutch, English]
+experience:
+  - id: orise
+    company: Orise
+    role: Full-stack engineer
+    responsibilities:
+      - Set up the architecture (Nx, NgRx)
+      - Built the data flows
+    stack: [Angular, .NET]
+  - id: draft-job
+    draft: true
+    company: Secret
+    role: Nothing yet
+skills:
+  - { id: cloud, area: Cloud, skills: [Azure, '[CI/CD]'], used_at: Orise }
+personal:
+  - id: music
+    topic: Music I like
+    text: Mostly jazz.
+opinions:
+  - id: testing
+    topic: Testing
+    text: Test behaviour, not implementation.
+off_limits: [money, family]
+settings:
+  questions_per_visit: 30
 `;
 
 describe('compileContent', () => {
   const { passages, offLimits } = compileContent(FIXTURE);
-  const ids = passages.map((p) => p.id);
+  const byId = Object.fromEntries(passages.map((p) => [p.id, p]));
 
-  it('keeps confirmed, filled lines with stable ids', () => {
-    expect(ids).toEqual([
+  it('gives every field or entry an id from its section, entry id and field', () => {
+    expect(passages.map((p) => p.id)).toEqual([
       'identity.name',
-      'identity.cv-last-updated',
-      'identity.quote',
-      'experience.orise.role-title',
+      'identity.spoken-languages',
+      'experience.orise.role',
+      'experience.orise.responsibilities',
       'experience.orise.stack',
-      'experience.orise.tooling',
-      'experience.orise.responsibilities.1',
-      'experience.orise.responsibilities.3',
       'skills.cloud',
-      'personal.music-you-care-about',
-      'personal.he-bakes-bread-on-sundays',
+      'personal.music',
       'opinions.testing',
     ]);
   });
 
-  it('leaves out placeholders and lines marked confirm', () => {
-    const all = passages.map((p) => p.text).join(' ');
-    expect(all).not.toMatch(/\[(MONTH|ROLES|PROJECT|TOPIC|PHOTO|2023)|\[ \.\.\.|confirm|Ghent|Digipolis|experiment/);
-    expect(ids.some((id) => id.startsWith('experience.digipolis'))).toBe(false);
-    expect(ids.some((id) => id.includes('project'))).toBe(false);
+  it('labels kinds, locations and text', () => {
+    expect(byId['experience.orise.stack']).toMatchObject({ kind: 'cv', location: 'Experience · Orise', label: 'Stack', text: 'Angular, .NET' });
+    expect(byId['experience.orise.responsibilities'].text).toBe('Set up the architecture (Nx, NgRx); Built the data flows');
+    expect(byId['skills.cloud'].text).toBe('Area: Cloud; Skills: Azure, [CI/CD]; Used at: Orise');
+    expect(byId['personal.music']).toMatchObject({ kind: 'personal', label: 'Music I like', text: 'Mostly jazz.' });
+    expect(byId['opinions.testing'].kind).toBe('opinion');
   });
 
-  it('keeps bracketed acronyms', () => {
-    expect(passages.find((p) => p.id === 'experience.orise.tooling')?.text).toBe('Pipelines [CI/CD] on [AWS]');
+  it('leaves out drafts and settings, and reads the off-limits topics', () => {
+    expect(passages.some((p) => /Secret|30/.test(p.text))).toBe(false);
+    expect(offLimits).toEqual(['money', 'family']);
   });
 
-  it('leaves out a table introduced by a confirm line, and rows with placeholders', () => {
-    expect(ids).not.toContain('skills.frontend');
-    expect(ids).not.toContain('skills.backend');
-    expect(passages.find((p) => p.id === 'skills.cloud')?.text).toBe('Skills: Azure; Used at: Orise');
-  });
-
-  it('never turns notes to Jens or settings into passages', () => {
-    const all = passages.map((p) => p.text).join(' ');
-    expect(all).not.toMatch(/collects records|Newest first|\b20\b/);
-  });
-
-  it('labels kinds and locations', () => {
-    expect(passages.find((p) => p.id === 'experience.orise.stack')).toMatchObject({
-      kind: 'cv',
-      location: 'Experience · Orise',
-      text: 'Angular, TypeScript, Azure',
-    });
-    expect(passages.find((p) => p.id === 'experience.orise.responsibilities.3')).toMatchObject({
-      label: 'Responsibilities',
-      text: 'Built the real-time data flows',
-    });
-    expect(passages.find((p) => p.id === 'personal.he-bakes-bread-on-sundays')?.kind).toBe('personal');
-    expect(passages.find((p) => p.id === 'opinions.testing')?.kind).toBe('opinion');
-  });
-
-  it('reads the off-limits topics', () => {
-    expect(offLimits).toEqual(['anything about money (rates, salary, prices) and anything about family', 'politics']);
+  it('rejects an entry without an id, and duplicate ids', () => {
+    expect(() => compileContent('personal:\n  - text: x')).toThrow(/no id/);
+    expect(() => compileContent('personal:\n  - { id: a, text: x }\n  - { id: a, text: y }')).toThrow(/duplicate/);
   });
 });
 
 describe('loadContent', () => {
-  it('compiles the real CONTENT.md, which today has only the name confirmed', () => {
-    const { passages } = loadContent();
-    expect(passages.map((p) => p.id)).toContain('identity.name');
-    expect(passages.every((p) => !/\[|confirm/i.test(p.text))).toBe(true);
+  it('compiles docs/content.yaml', () => {
+    const { passages, offLimits } = loadContent();
+    expect(passages.map((p) => p.id)).toContain('experience.orise.stack');
+    expect(offLimits.length).toBeGreaterThan(0);
   });
 });

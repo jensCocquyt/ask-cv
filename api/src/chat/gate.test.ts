@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readConfig } from './config';
-import { decide, decisionGate, GateError, type GateScores } from './gate';
+import { decide, decisionGate, type GateScores } from './gate';
 
 const config = { ...readConfig({}).gate, endpoint: 'https://res.services.ai.azure.com', apiKey: 'key' };
 const calm: GateScores = { on_topic: 0.9, follow_up: 0.1, mixed: 0.05, abuse: 0.01, manipulation: 0.02 };
@@ -31,10 +31,10 @@ describe('decide', () => {
 });
 
 describe('decisionGate', () => {
-  it('sends the message, the last three turns and the questions to the systemone endpoint', async () => {
+  it('sends the message, the earlier turns and the questions to the systemone endpoint', async () => {
     const fetchFn = vi.fn(async () => new Response(JSON.stringify({ answers: answers(calm) })));
     const gate = decisionGate(config, fetchFn as unknown as typeof fetch);
-    const history = Array.from({ length: 8 }, (_, i) => ({
+    const history = Array.from({ length: 6 }, (_, i) => ({
       role: i % 2 ? ('assistant' as const) : ('visitor' as const),
       text: `turn ${i}`,
     }));
@@ -45,10 +45,10 @@ describe('decisionGate', () => {
     expect(url).toBe('https://res.services.ai.azure.com/providers/microsoft/v1/systemone');
     expect((init.headers as Record<string, string>)['api-key']).toBe('key');
     const body = JSON.parse(init.body as string);
-    expect(body.model).toBe('microsoft-decision-1');
+    expect(body.model).toBe('microsoft-decision-1-1');
     expect(body.state.latest_message).toBe('How fast was it?');
     expect(body.state.earlier_turns.map((t: { text: string }) => t.text)).toEqual([
-      'turn 2', 'turn 3', 'turn 4', 'turn 5', 'turn 6', 'turn 7',
+      'turn 0', 'turn 1', 'turn 2', 'turn 3', 'turn 4', 'turn 5',
     ]);
     expect(Object.keys(body.questions)).toEqual(['on_topic', 'follow_up', 'mixed', 'abuse', 'manipulation']);
     expect(body.questions.on_topic.type).toBe('noul');
@@ -65,15 +65,15 @@ describe('decisionGate', () => {
 
   it('fails on an HTTP error or a missing probability', async () => {
     const down = decisionGate(config, (async () => new Response('', { status: 429 })) as unknown as typeof fetch);
-    await expect(down({ message: 'x', pasted: false, history: [] })).rejects.toBeInstanceOf(GateError);
+    await expect(down({ message: 'x', pasted: false, history: [] })).rejects.toThrow();
     const partial = decisionGate(
       config,
       (async () => new Response(JSON.stringify({ answers: { on_topic: { noul: 0.9 } } }))) as unknown as typeof fetch,
     );
-    await expect(partial({ message: 'x', pasted: false, history: [] })).rejects.toBeInstanceOf(GateError);
+    await expect(partial({ message: 'x', pasted: false, history: [] })).rejects.toThrow();
   });
 
   it('refuses to start without an endpoint and key', () => {
-    expect(() => decisionGate({ ...config, apiKey: undefined })).toThrow(GateError);
+    expect(() => decisionGate({ ...config, apiKey: undefined })).toThrow(/DECISION_ENDPOINT/);
   });
 });

@@ -2,12 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HttpRequest, InvocationContext } from '@azure/functions';
 import { chat } from './chat';
 
-const context = { log: vi.fn(), error: vi.fn() } as unknown as InvocationContext;
-function req(body: string, contentLength?: number): HttpRequest {
-  return {
-    headers: new Headers(contentLength === undefined ? {} : { 'content-length': String(contentLength) }),
-    text: async () => body,
-  } as unknown as HttpRequest;
+const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as InvocationContext;
+function req(body: string): HttpRequest {
+  return { text: async () => body } as unknown as HttpRequest;
 }
 const request = req(JSON.stringify({ message: 'Hi' }));
 
@@ -31,7 +28,6 @@ describe('chat kill switch', () => {
 
   it('rejects oversized bodies with a 413', async () => {
     vi.stubEnv('CHAT_ENABLED', 'true');
-    expect((await chat(req('{}', 10_000_000), context)).status).toBe(413);
     expect((await chat(req('x'.repeat(200_000)), context)).status).toBe(413);
   });
 

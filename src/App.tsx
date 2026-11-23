@@ -1,5 +1,5 @@
 // Placeholder home screen for the repository skeleton (MIL-15).
-// The real CV page is MIL-23; the copy here comes from CONTENT.md section 1
+// The real CV page is MIL-23; the copy here comes from docs/content.yaml (identity)
 // and stays marked "confirm" there until Jens approves it.
 export function App() {
   return (

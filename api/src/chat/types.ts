@@ -14,6 +14,9 @@ export interface ChatRequest {
   history?: Turn[];
 }
 
+/** A request after validation: what the gate and the answer model get. */
+export type Question = Required<ChatRequest>;
+
 /**
  * One source tag per assistant message (DESIGN.md 7.2):
  * from_cv "From the CV", checked_against_cv "Checked against the CV",

@@ -13,6 +13,7 @@
     "@anthropic-ai/foundry-sdk": "^1.1.1",
     "@anthropic-ai/sdk": "^1.12.0",
     "@azure/functions": "^4.17.0",
+    "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

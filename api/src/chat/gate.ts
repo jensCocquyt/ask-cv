@@ -50,13 +50,12 @@ export type Gate = (input: GateInput) => Promise<GateResult>;
 
 export class GateError extends Error {}
 
-const GATE_MESSAGE_CHARS = 4000;
-
+/** The gate sees exactly what the answer model sees: the request is already capped by the app settings. */
 export function gateState(input: GateInput) {
   return {
-    latest_message: input.message.slice(0, GATE_MESSAGE_CHARS),
+    latest_message: input.message,
     latest_message_is_pasted_vacancy_or_text: input.pasted,
-    earlier_turns: input.history.slice(-6).map((t) => ({ role: t.role, text: t.text.slice(0, 1000) })),
+    earlier_turns: input.history.slice(-6).map((t) => ({ role: t.role, text: t.text })),
   };
 }
 

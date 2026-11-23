@@ -1,0 +1,130 @@
+/* Ask Jens — design tokens
+   Source of truth for values. See DESIGN.md for where each one is used.
+   Fonts (Google Fonts): IBM Plex Serif 400/500/600 + italic 400,
+   Instrument Sans 400/500/600, IBM Plex Mono 400/500. */
+
+:root {
+  /* Colour */
+  --paper: #F3F4F1;            /* page background, text on ink */
+  --ink: #16181B;              /* text, strong borders, "You" bubble, badges */
+  --text-2: #2B3036;           /* intro sentence */
+  --text-3: #3D434A;           /* secondary text, labels */
+  --muted: #4F555C;            /* dates, meta, footnotes */
+  --dim: #5C6269;              /* dimmed CV text while an answer is marked */
+  --rule: #D6D9D3;             /* row dividers */
+  --rule-strong: #C6CAC3;      /* top bar divider */
+  --border-quiet: #5A6068;     /* neutral tag outline */
+  --surface: #FBFBF8;          /* chat panel, citation card */
+  --bubble: #E9ECE5;           /* assistant bubble */
+  --field: #FFFFFF;            /* message box */
+  --accent: #FFDF57;           /* Ask button, Send, chat header, "From the CV" tag */
+  --hatch: #E4E7E0;            /* placeholder hatch (portrait slot) */
+  --disabled-bg: #ECEEE9;
+  --disabled-border: #8B9189;
+  --dot-1: #16181B;            /* waiting dots */
+  --dot-2: #5C6269;
+  --dot-3: #A7ACA5;
+
+  /* Type families */
+  --font-serif: 'IBM Plex Serif', Georgia, serif;
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Type sizes */
+  --size-name: clamp(52px, 6.6cqw, 80px);  /* needs container-type: inline-size on the page container */
+  --size-name-phone: 44px;
+  --size-h2: 26px;
+  --size-h3: 20px;
+  --size-chat-title: 19px;     /* serif italic */
+  --size-intro: 20px;
+  --size-body: 16px;
+  --size-chat: 15.5px;
+  --size-small: 14.5px;        /* quiet links, chips */
+  --size-meta: 14px;           /* dates, right-hand meta */
+  --size-footnote: 12.5px;
+  --size-label: 12.5px;        /* mono, uppercase */
+  --size-eyebrow: 13.5px;      /* mono, uppercase */
+  --size-tag: 12px;            /* mono */
+
+  /* Shape */
+  --radius: 4px;
+  --radius-bubble-you: 14px 14px 4px 14px;
+  --radius-bubble-ai: 4px 14px 14px 14px;
+  --border: 1px solid var(--ink);
+  --border-heavy-bottom: 4px;  /* message box */
+  --rule-section: 3px solid var(--ink);
+
+  /* Layout */
+  --container: 1200px;
+  --gutter: 40px;
+  --gutter-phone: 20px;
+  --chat-width: 480px;
+  --cv-gap: 36px 64px;
+  --date-gutter: 104px;        /* hanging dates in Experience */
+  --skill-label: 84px;
+  --row-pad: 12px;
+  --target: 44px;              /* minimum touch target */
+
+  /* Elevation */
+  --shadow-ask: 0 6px 18px rgba(22, 24, 27, 0.16);
+
+  /* Motion */
+  --chat-slide: 250ms ease-out;
+}
+
+/* The highlighter: a hand-drawn stroke with slanted, faded ends.
+   Use on <mark> in the CV and in citation cards. */
+.mark {
+  background: linear-gradient(
+    100deg,
+    rgba(255, 223, 87, 0) 0.8%,
+    #FFDF57 2.6%,
+    rgba(255, 223, 87, 0.86) 6%,
+    #FFDF57 46%,
+    rgba(255, 223, 87, 0.9) 78%,
+    #FFDF57 94.5%,
+    rgba(255, 223, 87, 0.55) 97.4%,
+    rgba(255, 223, 87, 0) 99%
+  );
+  color: var(--ink);
+  padding: 2px 7px 3px 6px;
+  margin: 0 -3px;
+  border-radius: 9px 3px 11px 4px / 5px 12px 4px 10px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* The Ask button */
+.ask-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 22px 0 18px;
+  background: var(--accent);
+  color: var(--ink);
+  border: var(--border);
+  border-bottom-width: 3px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-ask);
+  font: 600 16px var(--font-sans);
+  text-decoration: none;
+}
+
+/* Source tags on assistant messages */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 9px;
+  border-radius: var(--radius);
+  font: 500 var(--size-tag) var(--font-mono);
+  color: var(--ink);
+}
+.tag--cv       { background: var(--accent); border: var(--border); }          /* From the CV, Checked against the CV */
+.tag--missing  { border: 1px dashed var(--ink); }                             /* Not in the CV, No answer */
+.tag--personal { border: var(--border); }                                     /* Personal, Outside what I do, Limit reached */
+.tag--status   { border: 1px solid var(--border-quiet); }                     /* AI assistant, Reading the CV */
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --chat-slide: 0ms; }
+}

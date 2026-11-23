@@ -34,6 +34,8 @@ export function parseRequest(body: unknown, limits: ChatConfig['limits']): Requi
   if (!body || typeof body !== 'object') throw new BadRequest('Send a JSON object.');
   const { message, pasted, history } = body as Record<string, unknown>;
   if (typeof message !== 'string' || !message.trim()) throw new BadRequest('"message" must be a non-empty string.');
+  // "pasted" comes from the client, so it only raises the length caps (bounded by the app settings).
+  // It buys no exemption at the gate: the manipulation question covers pasted text too.
   const isPasted = pasted === true;
   const max = isPasted ? limits.pastedChars : limits.messageChars;
   if (message.length > max) throw new BadRequest(`"message" is longer than ${max} characters.`);

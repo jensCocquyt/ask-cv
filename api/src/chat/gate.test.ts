@@ -45,6 +45,7 @@ describe('decisionGate', () => {
     ]);
     expect(Object.keys(body.questions)).toEqual(['on_topic', 'follow_up', 'mixed', 'abuse', 'manipulation']);
     expect(body.questions.on_topic.type).toBe('noul');
+    expect(body.questions.manipulation.instructions).toContain('including any pasted text');
   });
 
   it('gives the gate the whole pasted text, not a prefix', async () => {

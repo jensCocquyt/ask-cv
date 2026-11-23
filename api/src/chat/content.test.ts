@@ -11,6 +11,7 @@ Intro note to Jens.
 - **Eyebrow:** Senior software engineer · Ghent, Belgium (**confirm**)
 - **Portrait:** [PHOTO FILE, or "no photo"]
 - **CV last updated:** November 2026
+- **Quote:** "Ship it [sic]"
 
 ## 2. Experience
 
@@ -77,20 +78,21 @@ describe('compileContent', () => {
     expect(ids).toEqual([
       'identity.name',
       'identity.cv-last-updated',
+      'identity.quote',
       'experience.orise.role-title',
       'experience.orise.stack',
       'experience.orise.responsibilities.1',
       'experience.orise.responsibilities.3',
       'skills.cloud',
       'personal.music-you-care-about',
-      'personal.3',
+      'personal.he-bakes-bread-on-sundays',
       'opinions.testing',
     ]);
   });
 
   it('leaves out placeholders and lines marked confirm', () => {
     const all = passages.map((p) => p.text).join(' ');
-    expect(all).not.toMatch(/\[|confirm|Ghent|Digipolis|experiment/);
+    expect(all).not.toMatch(/\[[A-Z]{2}|\[ \.\.\.|confirm|Ghent|Digipolis|experiment/);
     expect(ids.some((id) => id.startsWith('experience.digipolis'))).toBe(false);
     expect(ids.some((id) => id.includes('project'))).toBe(false);
   });
@@ -116,7 +118,7 @@ describe('compileContent', () => {
       label: 'Responsibilities',
       text: 'Built the real-time data flows',
     });
-    expect(passages.find((p) => p.id === 'personal.3')?.kind).toBe('personal');
+    expect(passages.find((p) => p.id === 'personal.he-bakes-bread-on-sundays')?.kind).toBe('personal');
     expect(passages.find((p) => p.id === 'opinions.testing')?.kind).toBe('opinion');
   });
 

@@ -48,7 +48,9 @@ const SECTION_ID: Record<string, string> = {
 };
 
 const CONFIRM = /\*\*confirm\*\*|\(\s*\**\s*confirm\b/i;
-const PLACEHOLDER = /\[[^\]]*\]/;
+// A placeholder is a bracket holding capitals or an ellipsis: "[ROLE]", "[2023 OR 2024?]", "[ ... ]".
+// Other brackets, such as "[sic]", are content.
+const PLACEHOLDER = /\[(?:[^\]]*[A-Z]{2}[^\]]*|\s*(?:\.\.\.|…)\s*)\]/;
 
 export function slug(text: string): string {
   return text
@@ -91,6 +93,11 @@ function splitTopLevel(text: string): string[] {
   return parts;
 }
 
+/** Id for an item without a label: its first words, so reordering items keeps the id. */
+function textId(text: string): string {
+  return slug(stripMarkdown(text).split(/\s+/).slice(0, 6).join(' ')) || 'item';
+}
+
 export function compileContent(markdown: string): CompiledContent {
   const passages: Passage[] = [];
   const offLimits: string[] = [];
@@ -101,14 +108,13 @@ export function compileContent(markdown: string): CompiledContent {
   let sub: { id: string; title: string; skipped: boolean } | null = null;
   let tableSkipped = false;
   let tableHeader: string[] | null = null;
-  let itemIndex = 0;
   // A labelled item with no value ("**Responsibilities:**") whose points follow, indented.
   let parent: { label: string; skipped: boolean; count: number } | null = null;
 
   const addPassage = (label: string | null, text: string, idTail?: string) => {
     const kind = SECTION_KIND[sectionKey];
     if (kind !== 'cv' && kind !== 'personal' && kind !== 'opinion') return;
-    const base = [SECTION_ID[sectionKey] ?? sectionKey, sub?.id, idTail ?? (label ? slug(label) : String(itemIndex))]
+    const base = [SECTION_ID[sectionKey] ?? sectionKey, sub?.id, idTail ?? (label ? slug(label) : textId(text))]
       .filter(Boolean)
       .join('.');
     let id = base;
@@ -133,7 +139,6 @@ export function compileContent(markdown: string): CompiledContent {
       sub = null;
       tableSkipped = false;
       tableHeader = null;
-      itemIndex = 0;
       parent = null;
       continue;
     }
@@ -144,7 +149,6 @@ export function compileContent(markdown: string): CompiledContent {
       sub = { id: slug(title), title, skipped: CONFIRM.test(line) || PLACEHOLDER.test(title) };
       tableSkipped = false;
       tableHeader = null;
-      itemIndex = 0;
       parent = null;
       continue;
     }
@@ -188,7 +192,6 @@ export function compileContent(markdown: string): CompiledContent {
       continue;
     }
 
-    itemIndex++;
     parent = null;
     const [label, value] = splitLabel(body);
     if (label !== null && !value) {

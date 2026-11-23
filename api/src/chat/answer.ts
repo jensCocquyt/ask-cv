@@ -84,8 +84,11 @@ export function foundryAnswerModel(
         output_config: { effort: config.effort, format: zodOutputFormat(ModelReply) },
       });
     } catch (err) {
-      // API and network errors go up to the caller; a reply that is not valid JSON is no reply.
-      if (err instanceof Anthropic.APIError) throw err;
+      // A reply that is not valid JSON is no reply. Everything else (auth, rate limit, network)
+      // goes up to the caller and is logged as a failure. Checked by shape as well, in case two
+      // copies of the SDK are installed.
+      if (err instanceof Anthropic.APIError || typeof (err as { status?: unknown }).status === 'number') throw err;
+      if (!/parse structured output/i.test((err as Error).message ?? '')) throw err;
       return null;
     }
     // A refusal or a reply cut off at max_tokens is not an answer.

@@ -162,6 +162,12 @@ describe('foundryAnswerModel', () => {
     expect(JSON.parse(init.body as string).max_tokens).toBe(3000);
   });
 
+  it('passes API errors up instead of hiding them', async () => {
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'bad key' } }), { status: 401, headers: { 'content-type': 'application/json' } }));
+    const model = foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch);
+    await expect(model({ message: 'x', pasted: false, history: [] })).rejects.toMatchObject({ status: 401 });
+  });
+
   it('returns nothing for a refusal or a cut-off reply', async () => {
     for (const stop of ['refusal', 'max_tokens']) {
       const model = foundryAnswerModel(config, content, fakeFetch(stop, '{"tag":') as unknown as typeof fetch);

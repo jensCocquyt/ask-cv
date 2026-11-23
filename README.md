@@ -35,6 +35,10 @@ npm --prefix api start      # functions on http://localhost:7071, proxied by Vit
 npm run check   # lint, type check, tests (site and API), build
 ```
 
+## Pull requests
+
+Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests, build) and gets a review from Claude (`.github/workflows/claude-review.yml`), left as comments on the pull request. `main` accepts only pull requests whose checks pass.
+
 ## Deploy
 
 A push to `main` builds and deploys the site and the API to Azure Static Web Apps (free plan), then calls `/api/health`. Each pull request gets its own preview environment, removed when the pull request closes. The workflow needs the repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN` (the deployment token of the Static Web App).

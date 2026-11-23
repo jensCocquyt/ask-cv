@@ -35,12 +35,12 @@ A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Clou
 
 `POST /api/chat` takes `{ visit, message, pasted?, history? }` and returns a reply with a source tag, the answer, numbered citations, job-match requirements and suggestions (`api/src/chat/types.ts`).
 
-`POST /api/send-question` takes `{ visit, question, email }` and emails Jens the question with the visitor as reply-to. The address is not logged or stored.
-
 1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the full output cap) and is booked at its real cost once the answer is in. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
 2. The gate (Microsoft-Decision-1.1 in Microsoft Foundry) scores the new message and the last three turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
 3. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.yaml, and returns structured JSON.
 4. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer".
+
+`POST /api/send-question` takes `{ visit, question, email }` and emails Jens the question with the visitor as reply-to. The address is not logged or stored.
 
 `npm --prefix api run build` copies `docs/content.yaml` into `api/content/`. The function turns it into passages with ids like `experience.orise.stack`; entries marked `draft: true` are left out.
 

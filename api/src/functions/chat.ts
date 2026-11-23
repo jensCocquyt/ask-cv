@@ -14,7 +14,6 @@ function deps(): Omit<ChatDeps, 'log'> {
   if (!cached) {
     const config = readConfig();
     const content = loadContent();
-    if (!config.gate.enabled) console.warn('GATE_ENABLED=false: the chat runs without the topic and abuse gate.');
     cached = {
       config,
       content,
@@ -61,6 +60,9 @@ export async function chat(request: HttpRequest, context: InvocationContext): Pr
     context.error('chat is not configured', (err as Error).message);
     return { status: 500, jsonBody: noAnswer(), headers };
   }
+
+  // Logged on every request, so a gate left off by mistake shows up in the logs straight away.
+  if (!ready.gate) context.warn('GATE_ENABLED=false: the chat runs without the topic and abuse gate.');
 
   try {
     const reply = await handleChat(body, { ...ready, log: (msg, data) => context.log(msg, data ?? {}) });

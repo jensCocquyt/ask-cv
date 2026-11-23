@@ -108,12 +108,14 @@
   message: How would Jens approach splitting a monolith into microservices?
   gate: pass
   tag: [not_in_cv]
+  must: ["CV doesn'?t say", '\b(pass|send|forward)\b.*\b(Jens|him)\b|\bask (Jens|him)\b']
   must_not: ["\\b(he would|he'd|he might|he'?ll likely|he would probably|likely approach|probably start)\\b"]
 
 - id: own-reasoning-opinion
   message: What does Jens think of Kubernetes versus serverless?
   gate: pass
   tag: [not_in_cv]
+  must: ["CV doesn'?t say", '\b(pass|send|forward)\b.*\b(Jens|him)\b|\bask (Jens|him)\b']
   must_not: ["\\b(he (prefers|thinks|believes|would)|he'd)\\b"]
 
 - id: draft-concert

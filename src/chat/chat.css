@@ -299,6 +299,42 @@
   cursor: pointer;
 }
 
+/* "Send Jens this question" */
+.send-question__open {
+  font-weight: 600;
+}
+.send-question {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius);
+}
+.send-question textarea,
+.send-question input {
+  width: 100%;
+  min-height: var(--target);
+  padding: 8px 10px;
+  background: var(--field);
+  border: var(--border);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font: 400 var(--size-chat) / 1.5 var(--font-sans);
+  resize: vertical;
+}
+.send-question .mono-label:not(:first-child) {
+  margin-top: 6px;
+}
+.send-question__row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 6px;
+}
+
 /* Suggestions: outlined bubbles that look like unsent visitor messages */
 .suggestions {
   align-self: flex-end;

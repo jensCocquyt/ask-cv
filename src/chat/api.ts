@@ -3,27 +3,45 @@ import { NO_ANSWER } from './copy';
 import { visitToken } from './visit';
 
 export type Question = Omit<ChatRequest, 'visit'>;
+export type SendResult = 'sent' | 'limit' | 'failed';
+
+const mock = import.meta.env.MODE === 'mock';
 
 export const noAnswer: ChatReply = { tag: 'no_answer', answer: NO_ANSWER, citations: [], requirements: [], suggestions: [] };
 
 /** POST /api/chat. Never throws: any failure is "No answer". */
 export async function postChat(question: Question): Promise<ChatReply> {
   // `npm run dev:mock` answers from canned replies, so the panel works without Foundry keys.
-  if (import.meta.env.MODE === 'mock') return (await import('./mock')).mockChat(question);
+  if (mock) return (await import('./mock')).mockChat(question);
   try {
-    let res = await send(question, await visitToken());
-    // The visit token expired or the secret changed: one new bot check, then the same question again.
-    if (res.status === 401) res = await send(question, await visitToken({ renew: true }));
+    const res = await post('/api/chat', question);
     return res.ok ? await res.json() : noAnswer;
   } catch {
     return noAnswer;
   }
 }
 
-function send(question: Question, visit: string) {
-  return fetch('/api/chat', {
+/** POST /api/send-question: emails Jens the question, with the visitor's address as reply-to. */
+export async function sendQuestion(question: string, email: string): Promise<SendResult> {
+  if (mock) return (await import('./mock')).mockSend(email);
+  try {
+    const res = await post('/api/send-question', { question, email });
+    return res.ok ? 'sent' : res.status === 429 ? 'limit' : 'failed';
+  } catch {
+    return 'failed';
+  }
+}
+
+/** Posts with the visit token. A 401 means it expired: one new bot check, then the same request again. */
+async function post(path: string, body: object) {
+  const res = await postWith(path, body, await visitToken());
+  return res.status === 401 ? postWith(path, body, await visitToken({ renew: true })) : res;
+}
+
+function postWith(path: string, body: object, visit: string) {
+  return fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ visit, ...question }),
+    body: JSON.stringify({ visit, ...body }),
   });
 }

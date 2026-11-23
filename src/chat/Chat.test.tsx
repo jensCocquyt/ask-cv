@@ -75,12 +75,33 @@ describe('Chat', () => {
     ]);
   });
 
-  it('offers to email an unanswered question', async () => {
+  it('sends an unanswered question to Jens with the visitor\'s email', async () => {
     open();
     respond(200, notInCv);
     await ask('Does he speak Spanish?');
-    const link = screen.getByRole('link', { name: 'Send Jens this question' });
-    expect(link.getAttribute('href')).toMatch(/^mailto:cocquytjens@gmail\.com\?.*body=Does%20he%20speak%20Spanish%3F/);
+    fireEvent.click(screen.getByRole('button', { name: 'Send Jens this question' }));
+    expect(screen.getByLabelText('Your question')).toHaveValue('Does he speak Spanish?');
+
+    fireEvent.change(screen.getByLabelText('Your email, so Jens can answer'), { target: { value: 'a@b.be' } });
+    respond(200, { sent: true });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send to Jens' })));
+
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/send-question');
+    expect(sentBody(1)).toMatchObject({ question: 'Does he speak Spanish?', email: 'a@b.be' });
+    expect(screen.getByText('Sent. Jens will answer by email.')).toBeInTheDocument();
+  });
+
+  it('offers email when sending a question fails', async () => {
+    open();
+    respond(200, notInCv);
+    await ask('Does he speak Spanish?');
+    fireEvent.click(screen.getByRole('button', { name: 'Send Jens this question' }));
+    fireEvent.change(screen.getByLabelText('Your email, so Jens can answer'), { target: { value: 'a@b.be' } });
+    respond(502, { error: 'The email did not send.' });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send to Jens' })));
+
+    expect(screen.getByText(/That didn't send/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Email Jens instead' }).getAttribute('href')).toMatch(/^mailto:cocquytjens@gmail\.com\?/);
   });
 
   it('keeps the conversation when closed and counts answers on the button', async () => {

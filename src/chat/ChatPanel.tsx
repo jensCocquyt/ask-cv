@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
 import { LIMIT, PRIVACY, RETENTION_DAYS, STARTERS, TAGS, WELCOME, WELCOME_MARKS, mailto, type PanelTag } from './copy';
+import { SendQuestion } from './SendQuestion';
 import type { Message, useChat } from './useChat';
 
 type ChatState = ReturnType<typeof useChat>;
@@ -119,11 +120,12 @@ function Reply({ reply, question, latest, onRetry, onPick, onClose }: ReplyProps
         {reply.requirements.length > 0 && <Requirements items={reply.requirements} />}
         {reply.requirements.length > 0 && <p className="chat__aside">No score, on purpose.</p>}
         {open.length > 0 && (
-          <a href={mailto('Open questions from a vacancy', open.map((r) => `${r.ref}: ${r.text}`).join('\n'))}>
-            {open.length === 1 ? 'Send Jens the open question' : `Send Jens the ${COUNT_WORDS[open.length] ?? open.length} open questions`}
-          </a>
+          <SendQuestion
+            label={open.length === 1 ? 'Send Jens the open question' : `Send Jens the ${COUNT_WORDS[open.length] ?? open.length} open questions`}
+            question={`Open questions from a vacancy:\n${open.map((r) => `${r.ref}: ${r.text}`).join('\n')}`}
+          />
         )}
-        {reply.tag === 'not_in_cv' && <a href={mailto('A question from your site', question)}>Send Jens this question</a>}
+        {reply.tag === 'not_in_cv' && <SendQuestion label="Send Jens this question" question={question} />}
         {reply.tag === 'no_answer' && latest && (
           <button type="button" className="chat__retry" onClick={onRetry}>
             Try again

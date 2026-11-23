@@ -1,5 +1,6 @@
 // Canned replies for `npm run dev:mock`. Quotes come from docs/content.yaml; never part of the production build.
 // Trigger words: "real-time", "outside"/"hobbies", a pasted vacancy, "fail", "weather", "limit". Anything else is "Not in the CV".
+// mockSend: an email address with "fail" or "limit" in it gives that result.
 import { parse } from 'yaml';
 import raw from '../../docs/content.yaml?raw';
 import type { ChatReply, Citation } from '../../api/src/chat/types';
@@ -47,4 +48,10 @@ function answerFor({ message, pasted }: Question): ChatReply {
 export async function mockChat(question: Question): Promise<ChatReply> {
   await new Promise((resolve) => setTimeout(resolve, 900));
   return answerFor(question);
+}
+
+/** An address with "fail" in it fails, with "limit" hits the per-visit limit. */
+export async function mockSend(email: string): Promise<'sent' | 'limit' | 'failed'> {
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  return /fail/.test(email) ? 'failed' : /limit/.test(email) ? 'limit' : 'sent';
 }

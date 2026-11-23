@@ -37,7 +37,7 @@ npm run check   # lint, type check, tests (site and API), build
 
 ## Pull requests
 
-Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests, build) and gets a review from Claude (`.github/workflows/claude-review.yml`), left as comments on the pull request. `main` accepts only pull requests whose checks pass.
+Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests, build) and gets a review from Claude (`.github/workflows/claude-review.yml`), left as comments on the pull request. Merge only pull requests whose checks pass: GitHub does not enforce this on a private repository on the free plan.
 
 ## Deploy
 

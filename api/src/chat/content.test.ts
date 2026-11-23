@@ -21,6 +21,8 @@ Newest first. For each role, fill in every line.
 - **Role title:** Lead frontend engineer
 - **Period:** [MONTH YEAR – MONTH YEAR]
 - **Stack:** Angular, TypeScript, Azure
+- **Tooling:** Pipelines [CI/CD] on [AWS]
+- **Started:** [2023 OR 2024?]
 - **Responsibilities:**
   - Set up the front-end architecture
   - [ ... ]
@@ -81,6 +83,7 @@ describe('compileContent', () => {
       'identity.quote',
       'experience.orise.role-title',
       'experience.orise.stack',
+      'experience.orise.tooling',
       'experience.orise.responsibilities.1',
       'experience.orise.responsibilities.3',
       'skills.cloud',
@@ -92,9 +95,13 @@ describe('compileContent', () => {
 
   it('leaves out placeholders and lines marked confirm', () => {
     const all = passages.map((p) => p.text).join(' ');
-    expect(all).not.toMatch(/\[[A-Z]{2}|\[ \.\.\.|confirm|Ghent|Digipolis|experiment/);
+    expect(all).not.toMatch(/\[(MONTH|ROLES|PROJECT|TOPIC|PHOTO|2023)|\[ \.\.\.|confirm|Ghent|Digipolis|experiment/);
     expect(ids.some((id) => id.startsWith('experience.digipolis'))).toBe(false);
     expect(ids.some((id) => id.includes('project'))).toBe(false);
+  });
+
+  it('keeps bracketed acronyms', () => {
+    expect(passages.find((p) => p.id === 'experience.orise.tooling')?.text).toBe('Pipelines [CI/CD] on [AWS]');
   });
 
   it('leaves out a table introduced by a confirm line, and rows with placeholders', () => {

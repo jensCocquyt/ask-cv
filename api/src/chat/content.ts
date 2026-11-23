@@ -48,9 +48,11 @@ const SECTION_ID: Record<string, string> = {
 };
 
 const CONFIRM = /\*\*confirm\*\*|\(\s*\**\s*confirm\b/i;
-// A placeholder is a bracket holding capitals or an ellipsis: "[ROLE]", "[2023 OR 2024?]", "[ ... ]".
-// Other brackets, such as "[sic]", are content.
-const PLACEHOLDER = /\[(?:[^\]]*[A-Z]{2}[^\]]*|\s*(?:\.\.\.|…)\s*)\]/;
+// A placeholder is a bracket that starts with one of the template's placeholder words ("[ROLE]", "[MONTH YEAR]"),
+// holds an ellipsis ("[ ... ]") or ends in a question ("[2023 OR 2024?]").
+// Other brackets, such as "[sic]", "[AWS]" or "[CI/CD]", are content.
+const PLACEHOLDER =
+  /\[\s*(?:\.\.\.|…|(?:ROLES?|YEARS?|MONTH|TOPIC|SCHOOL|FILE|DEGREE|ISSUER|PROJECT|PHOTO|YOUR|WHY|OWN|EMAIL|CERTIFICATION|TO DO|E\.G\.)(?![A-Za-z]))[^\]]*\]|\[[^\]]*\?\s*\]/;
 
 export function slug(text: string): string {
   return text

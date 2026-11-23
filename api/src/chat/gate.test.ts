@@ -17,6 +17,13 @@ describe('decide', () => {
   it('blocks a mixed question', () => expect(decide({ ...calm, mixed: 0.7 }, config)).toBe(false));
   it('blocks abuse', () => expect(decide({ ...calm, abuse: 0.9 }, config)).toBe(false));
   it('blocks manipulation', () => expect(decide({ ...calm, manipulation: 0.9 }, config)).toBe(false));
+  it('rejects thresholds outside 0 to 1 and bad limits', () => {
+    expect(() => readConfig({ GATE_ABUSE_MAX: '1.5' })).toThrow(/GATE_ABUSE_MAX/);
+    expect(() => readConfig({ MAX_MESSAGE_CHARS: '-1' })).toThrow(/MAX_MESSAGE_CHARS/);
+    expect(() => readConfig({ MAX_HISTORY_TURNS: '1.5' })).toThrow(/MAX_HISTORY_TURNS/);
+    expect(readConfig({ MAX_HISTORY_TURNS: '0' }).limits.historyTurns).toBe(0);
+  });
+
   it('reads thresholds from app settings', () => {
     const strict = readConfig({ GATE_ON_TOPIC_MIN: '0.95' }).gate;
     expect(decide(calm, strict)).toBe(false);

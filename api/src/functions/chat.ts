@@ -44,8 +44,9 @@ export async function chat(request: HttpRequest, context: InvocationContext): Pr
   try {
     ready = deps();
   } catch (err) {
+    // A setup fault (missing setting, CONTENT.md not found) fails loudly with a 500, not a quiet "No answer".
     context.error('chat is not configured', (err as Error).message);
-    return { status: 200, jsonBody: noAnswer(), headers };
+    return { status: 500, jsonBody: noAnswer(), headers };
   }
 
   try {

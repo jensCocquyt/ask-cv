@@ -50,7 +50,7 @@ export function parseRequest(body: unknown, limits: ChatConfig['limits']): Requi
     turns.push({ role, text: text.slice(0, limits.historyChars) });
   }
   // A turn is a visitor message and its answer: keep the last few.
-  return { message: message.trim(), pasted: isPasted, history: turns.slice(-limits.historyTurns * 2) };
+  return { message: message.trim(), pasted: isPasted, history: limits.historyTurns ? turns.slice(-limits.historyTurns * 2) : [] };
 }
 
 export async function handleChat(body: unknown, deps: ChatDeps): Promise<ChatReply> {

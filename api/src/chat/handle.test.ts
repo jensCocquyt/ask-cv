@@ -53,6 +53,12 @@ describe('handleChat', () => {
     expect(input.history.map((t) => t.text)).toEqual(['t4', 't5', 't6', 't7', 't8', 't9']);
   });
 
+  it('sends no earlier turns when MAX_HISTORY_TURNS is 0', async () => {
+    const d = deps({ config: readConfig({ MAX_HISTORY_TURNS: '0' }) });
+    await handleChat({ message: 'Hi', history: [{ role: 'visitor', text: 'earlier' }] }, d);
+    expect(vi.mocked(d.answer).mock.calls[0][0].history).toEqual([]);
+  });
+
   it('fails closed when the gate is down', async () => {
     const d = deps({ gate: vi.fn<Gate>(async () => { throw new Error('503'); }) });
     expect(await handleChat({ message: 'Hi' }, d)).toMatchObject({ tag: 'no_answer', answer: NO_ANSWER });

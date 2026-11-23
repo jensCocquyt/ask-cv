@@ -53,6 +53,10 @@ describe('groundReply', () => {
     expect(out).toMatchObject({ tag: 'not_in_cv', citations: [] });
   });
 
+  it('gives no answer for a job-match verdict without requirements', () => {
+    expect(groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: [] }), content)).toBeNull();
+  });
+
   it('numbers job-match requirements and drops evidence without a passage', () => {
     const out = groundReply(
       reply({

@@ -130,6 +130,8 @@ export function groundReply(reply: ModelReply, content: CompiledContent): ChatRe
         const evidence = r.evidence !== 'none' && !ids.length ? 'none' : r.evidence;
         return { ref: `R${i + 1}`, text: r.text.trim(), evidence, passageIds: ids };
       });
+      // A job-match verdict needs the requirements it rests on.
+      if (!requirements.length) return null;
       return { tag: 'checked_against_cv', answer, citations, requirements, suggestions };
     }
     case 'not_in_cv':

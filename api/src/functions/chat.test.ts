@@ -15,11 +15,11 @@ describe('chat kill switch', () => {
     expect((await chat(request, context)).status).toBe(503);
   });
 
-  it('answers "No answer" when on but the models are not configured', async () => {
+  it('fails loudly with a 500 when on but the models are not configured', async () => {
     vi.stubEnv('CHAT_ENABLED', 'true');
     vi.stubEnv('ANTHROPIC_FOUNDRY_API_KEY', '');
     const res = await chat(request, context);
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(500);
     expect((res.jsonBody as { tag: string }).tag).toBe('no_answer');
   });
 });

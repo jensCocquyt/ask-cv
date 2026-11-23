@@ -132,7 +132,7 @@ describe('foundryAnswerModel', () => {
   it('calls the configured Foundry deployment with structured output and low effort', async () => {
     const fetchFn = fakeFetch('end_turn', JSON.stringify(ok));
     const model = foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch);
-    expect(await model({ message: 'Real-time?', pasted: false, history: [] })).toEqual(ok);
+    expect(await model({ message: 'Real-time?', pasted: false, history: [] })).toMatchObject({ reply: ok, usage: { input_tokens: 10, output_tokens: 10 } });
 
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(String(url)).toBe('https://res.services.ai.azure.com/anthropic/v1/messages');
@@ -159,7 +159,7 @@ describe('foundryAnswerModel', () => {
 
   it('returns nothing for a refusal, and fails on a cut-off reply', async () => {
     const refused = foundryAnswerModel(config, content, fakeFetch('refusal', JSON.stringify(ok)) as unknown as typeof fetch);
-    expect(await refused({ message: 'x', pasted: false, history: [] })).toBeNull();
+    expect((await refused({ message: 'x', pasted: false, history: [] })).reply).toBeNull();
     const cut = foundryAnswerModel(config, content, fakeFetch('max_tokens', '{"tag":') as unknown as typeof fetch);
     await expect(cut({ message: 'x', pasted: false, history: [] })).rejects.toThrow();
   });

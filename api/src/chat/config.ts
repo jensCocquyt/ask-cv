@@ -57,6 +57,8 @@ export function readConfig(env: Env = process.env) {
     secret: env.CHAT_SECRET || undefined,
     turnstileSecret: env.TURNSTILE_SECRET_KEY || undefined,
     visitHours: num(env, 'VISIT_HOURS', 12),
+    /** How long the question log keeps a question (MIL-22). */
+    retentionDays: num(env, 'QUESTION_RETENTION_DAYS', 30),
     quota: {
       perVisit: num(env, 'QUESTIONS_PER_VISIT', 30),
       perIpHour: num(env, 'QUESTIONS_PER_IP_HOUR', 40),

@@ -1,9 +1,9 @@
 import { groundReply, type AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
-import type { Gate } from './gate';
+import type { Gate, GateScores } from './gate';
 import { buildSystemPrompt } from './prompt';
-import { answerCost, worstCase, type Quota } from './quota';
+import { answerCost, worstCase, type Admission, type Quota } from './quota';
 import type { ChatReply, Question } from './types';
 
 // Copy from DESIGN.md 7.5 and 10.
@@ -31,6 +31,8 @@ export interface ChatDeps {
   answer: AnswerModel;
   /** Counters for this visitor. Null in tests that don't need them. */
   quota: Quota | null;
+  /** Keeps the question for review (MIL-22). Null in tests that don't need it. */
+  record: ((question: Question, outcome: Outcome) => Promise<unknown>) | null;
   log: (message: string, data?: Record<string, unknown>) => void;
 }
 
@@ -59,34 +61,50 @@ export function parseRequest(body: unknown, limits: ChatConfig['limits']): Quest
   return { message: message.trim(), pasted: pasted === true, history: turns };
 }
 
+/** What happened to one question: the reply, and what it took to get there. */
+export interface Outcome {
+  reply: ChatReply;
+  /** Micro-dollars. Undefined when not known (the answer call failed). */
+  cost?: number;
+  gate?: { pass: boolean; scores: GateScores };
+  /** The free check that stopped the question. */
+  limit?: Admission;
+}
+
 /** Free checks first, then the gate, the answer model and the grounding check. Every failure becomes "No answer". */
 export async function handleChat(body: unknown, deps: ChatDeps): Promise<ChatReply> {
+  const question = parseRequest(body, deps.config.limits);
+  const outcome = await checkAndAsk(question, deps);
+  if (deps.record) await deps.record(question, outcome).catch((err) => deps.log('logging the question failed', { error: (err as Error).message }));
+  return outcome.reply;
+}
+
+async function checkAndAsk(question: Question, deps: ChatDeps): Promise<Outcome> {
   const { config, content, quota, log } = deps;
-  const question = parseRequest(body, config.limits);
-  if (!quota) return (await ask(question, deps)).reply;
+  if (!quota) return ask(question, deps);
 
   const reserved = worstCase(question, buildSystemPrompt(content).length, config);
   const admitted = await quota.admit(reserved);
-  if (admitted === 'visit') return limitReached(config.quota.perVisit);
+  if (admitted === 'visit') return { reply: limitReached(config.quota.perVisit), cost: 0, limit: admitted };
   if (admitted !== 'ok') {
     log('limit', { reason: admitted });
-    return noAnswer();
+    return { reply: noAnswer(), cost: 0, limit: admitted };
   }
 
-  // An unknown cost (the answer call failed) keeps the full reservation.
-  const { reply, cost = reserved } = await ask(question, deps);
-  await quota.spend(cost - reserved);
-  return reply;
+  const outcome = await ask(question, deps);
+  // An unknown cost keeps the full reservation.
+  await quota.spend((outcome.cost ?? reserved) - reserved);
+  return outcome;
 }
 
-/** The cost is in micro-dollars, and undefined when it is not known. */
-async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps): Promise<{ reply: ChatReply; cost?: number }> {
+async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps): Promise<Outcome> {
   const gateCost = gate ? config.prices.gateCall : 0;
+  let verdict: Outcome['gate'];
   if (gate) {
     try {
-      const { pass, scores } = await gate(question);
-      log('gate', { pass, ...scores });
-      if (!pass) return { reply: outside(), cost: gateCost };
+      verdict = await gate(question);
+      log('gate', { pass: verdict.pass, ...verdict.scores });
+      if (!verdict.pass) return { reply: outside(), cost: gateCost, gate: verdict };
     } catch (err) {
       // Fail closed: without the gate's verdict the answer model is not called.
       log('gate failed', { error: (err as Error).message });
@@ -99,9 +117,9 @@ async function ask(question: Question, { config, content, gate, answer, log }: C
     const cost = gateCost + answerCost(usage, config.prices);
     const grounded = raw && groundReply(raw, content);
     log(grounded ? 'answer' : 'answer not usable', { tag: raw?.tag, passage_ids: raw?.passage_ids, cost });
-    return { reply: grounded || noAnswer(), cost };
+    return { reply: grounded || noAnswer(), cost, gate: verdict };
   } catch (err) {
     log('answer failed', { error: (err as Error).message });
-    return { reply: noAnswer() };
+    return { reply: noAnswer(), gate: verdict };
   }
 }

@@ -1,0 +1,104 @@
+import { useEffect, useReducer, type Dispatch } from 'react';
+import type { ChatReply, Turn } from '../../api/src/chat/types';
+import { noAnswer, postChat } from './api';
+import { QUESTIONS_PER_VISIT } from './copy';
+
+export type VisitorMessage = { role: 'visitor'; text: string; pasted: boolean };
+export type Message = VisitorMessage | { role: 'assistant'; reply: ChatReply };
+
+/** One visit: kept in sessionStorage, so it survives closing the chat and reloading the tab. */
+export interface Visit {
+  messages: Message[];
+  /** Questions sent this visit. "Start over" keeps it. */
+  asked: number;
+  /** The function answered 429. */
+  limited: boolean;
+  pending: boolean;
+}
+
+type Action = { type: 'ask'; question?: VisitorMessage } | { type: 'reply'; reply: ChatReply } | { type: 'limit' } | { type: 'reset' };
+
+const KEY = 'ask-jens.visit';
+const HISTORY_MESSAGES = 6;
+// Declined or failed answers say nothing the next question can build on.
+const SKIP_IN_HISTORY = new Set<ChatReply['tag']>(['no_answer', 'outside']);
+
+export function loadVisit(): Visit {
+  const empty = { messages: [], asked: 0, limited: false, pending: false };
+  try {
+    const saved: Visit | null = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
+    if (!saved) return empty;
+    // A reload while waiting lost the reply: show it as failed, so "Try again" picks the question up.
+    const lost = saved.messages.at(-1)?.role === 'visitor';
+    return { ...saved, pending: false, messages: lost ? [...saved.messages, { role: 'assistant', reply: noAnswer }] : saved.messages };
+  } catch {
+    return empty;
+  }
+}
+
+function saveVisit(visit: Visit) {
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(visit));
+  } catch {
+    // Private mode or storage full: the visit still works, it just doesn't survive a reload.
+  }
+}
+
+/** The earlier question/answer pairs worth sending with a new question, oldest first. */
+export function historyOf(messages: Message[]): Turn[] {
+  const turns: Turn[] = [];
+  messages.forEach((m, i) => {
+    const next = messages[i + 1];
+    if (m.role === 'visitor' && next?.role === 'assistant' && !SKIP_IN_HISTORY.has(next.reply.tag)) {
+      turns.push({ role: 'visitor', text: m.text }, { role: 'assistant', text: next.reply.answer });
+    }
+  });
+  return turns.slice(-HISTORY_MESSAGES);
+}
+
+/** Drops a trailing "No answer", so a retry asks the same question again. */
+function withoutFailedReply(messages: Message[]): Message[] {
+  const last = messages.at(-1);
+  return last?.role === 'assistant' && last.reply.tag === 'no_answer' ? messages.slice(0, -1) : messages;
+}
+
+export const isLimited = (visit: Visit) => visit.limited || visit.asked >= QUESTIONS_PER_VISIT;
+
+function reduce(visit: Visit, action: Action): Visit {
+  switch (action.type) {
+    case 'ask':
+      return action.question
+        ? { ...visit, pending: true, asked: visit.asked + 1, messages: [...visit.messages, action.question] }
+        : { ...visit, pending: true, messages: withoutFailedReply(visit.messages) };
+    case 'reply':
+      return { ...visit, pending: false, messages: [...visit.messages, { role: 'assistant', reply: action.reply }] };
+    case 'limit':
+      return { ...visit, pending: false, limited: true };
+    case 'reset':
+      return { ...visit, messages: [] };
+  }
+}
+
+/** Sends a new question, or with no question retries the last one. */
+async function ask(visit: Visit, dispatch: Dispatch<Action>, question?: VisitorMessage) {
+  if (visit.pending || isLimited(visit)) return;
+  const messages = question ? [...visit.messages, question] : withoutFailedReply(visit.messages);
+  const last = messages.at(-1);
+  if (last?.role !== 'visitor') return;
+
+  dispatch({ type: 'ask', question });
+  const reply = await postChat({ message: last.text, pasted: last.pasted, history: historyOf(messages.slice(0, -1)) });
+  dispatch(reply === 'limit' ? { type: 'limit' } : { type: 'reply', reply });
+}
+
+export function useChat() {
+  const [visit, dispatch] = useReducer(reduce, undefined, loadVisit);
+  useEffect(() => saveVisit(visit), [visit]);
+
+  return {
+    visit,
+    send: (text: string, pasted = false) => ask(visit, dispatch, { role: 'visitor', text, pasted }),
+    retry: () => ask(visit, dispatch),
+    startOver: () => dispatch({ type: 'reset' }),
+  };
+}

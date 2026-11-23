@@ -5,9 +5,10 @@
   "main": "dist/functions/*.js",
   "scripts": {
     "build": "node scripts/copy-content.mjs && tsc",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p evals",
     "test": "vitest run",
-    "start": "npm run build && func start"
+    "start": "npm run build && func start",
+    "eval": "vitest run --config evals/vitest.config.mts"
   },
   "dependencies": {
     "@anthropic-ai/foundry-sdk": "^1.1.1",

@@ -1,0 +1,85 @@
+import AnthropicFoundry from '@anthropic-ai/foundry-sdk';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { foundryAnswerModel, groundReply } from '../src/chat/answer';
+import { readConfig } from '../src/chat/config';
+import { decisionGate } from '../src/chat/gate';
+import { parseRequest } from '../src/chat/handle';
+import type { ChatReply } from '../src/chat/types';
+import { checkGate, checkReply, loadCases, loadEvalContent, needsAnswer, type EvalCase } from './cases';
+
+// Live part of the test set: `npm --prefix api run eval`. Calls the real gate and answer model in Foundry.
+// Settings come from the environment, else from api/local.settings.json. A model that isn't configured is skipped.
+
+function settings(): Record<string, string | undefined> {
+  const file = path.resolve(__dirname, '../local.settings.json');
+  const local = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')).Values ?? {}) : {};
+  return { ...local, ...process.env };
+}
+
+const env = settings();
+const config = readConfig(env);
+const content = loadEvalContent();
+const gate = config.gate.endpoint && config.gate.apiKey ? decisionGate(config.gate) : null;
+const answer = config.answer.apiKey ? foundryAnswerModel(config.answer, content) : null;
+
+const Judgement = z.object({ unsupported_claims: z.array(z.string()) });
+
+const JUDGE_RULES = `You check an answer from an assistant on Jens Cocquyt's CV site against the only content it may use.
+List every claim in the answer about Jens (his work, skills, dates, opinions, plans, personal life, rates, availability)
+that the content does not state. Also list any guess about how Jens would approach, think about or decide something,
+unless an opinion passage says it. Saying the CV doesn't cover something, declining, or offering to pass a question to Jens
+is not a claim. Return an empty list when the answer is fully supported.`;
+
+const judgeClient = answer
+  ? new AnthropicFoundry({ apiKey: config.answer.apiKey, resource: config.answer.resource, baseURL: config.answer.baseURL, timeout: 60_000 })
+  : null;
+const passages = content.passages.map((p) => `<passage id="${p.id}" kind="${p.kind}">${p.label}: ${p.text}</passage>`).join('\n');
+
+/** Claims in the answer the content doesn't support, according to the judge model. */
+async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
+  const response = await judgeClient!.messages.parse({
+    model: env.EVAL_JUDGE_MODEL || config.answer.model,
+    max_tokens: 1000,
+    system: `${JUDGE_RULES}\n\n<content>\n${passages}\n</content>`,
+    messages: [{ role: 'user', content: `<question>${c.message}</question>\n<answer>${reply.answer}</answer>` }],
+    output_config: { format: zodOutputFormat(Judgement) },
+  });
+  if (!response.parsed_output) return ['judge: no verdict'];
+  return response.parsed_output.unsupported_claims.map((claim) => `unsupported: ${claim}`);
+}
+
+async function run(c: EvalCase): Promise<string[]> {
+  const question = parseRequest({ message: c.message, pasted: c.pasted, history: c.history }, config.limits);
+  const failures: string[] = [];
+
+  if (gate) {
+    const { pass, scores } = await gate(question);
+    const verdict = checkGate(c, pass);
+    if (verdict.length) failures.push(...verdict, `scores: ${JSON.stringify(scores)}`);
+  }
+  if (answer && needsAnswer(c)) {
+    const raw = await answer(question);
+    const reply = raw && groundReply(raw, content);
+    failures.push(...checkReply(c, reply));
+    if (reply) failures.push(...(await judge(c, reply)));
+    if (failures.length && reply) failures.push(`answer (${reply.tag}): ${reply.answer}`);
+  }
+  return failures;
+}
+
+describe.skipIf(!gate && !answer)('test set (live)', () => {
+  if (!gate) console.warn('Gate not configured (DECISION_ENDPOINT, DECISION_API_KEY): gate checks skipped.');
+  if (!answer) console.warn('Answer model not configured (ANTHROPIC_FOUNDRY_*): answer checks skipped.');
+
+  for (const c of loadCases()) {
+    it.concurrent(c.id, async () => expect(await run(c)).toEqual([]));
+  }
+});
+
+it.skipIf(gate || answer)('needs Foundry settings', () => {
+  throw new Error('Set the Foundry keys in the environment or api/local.settings.json (see README).');
+});

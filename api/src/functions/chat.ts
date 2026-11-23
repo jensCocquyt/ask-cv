@@ -27,15 +27,28 @@ function deps(): Omit<ChatDeps, 'log'> {
 
 const headers = { 'Cache-Control': 'no-store' };
 
+/** Well above the largest valid request (pasted text plus earlier turns), far below anything abusive. */
+const MAX_BODY_BYTES = 128 * 1024;
+
 export async function chat(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
   // Kill switch, read on every call so flipping the app setting needs no deploy.
   if (process.env.CHAT_ENABLED !== 'true') {
     return { status: 503, jsonBody: { error: 'The chat is switched off.' }, headers };
   }
 
+  // Reject oversized bodies before reading them. The character caps in handleChat do the fine-grained check.
+  const length = Number(request.headers.get('content-length') ?? '0');
+  if (length > MAX_BODY_BYTES) {
+    return { status: 413, jsonBody: { error: 'The request is too large.' }, headers };
+  }
+
   let body: unknown;
   try {
-    body = await request.json();
+    const text = await request.text();
+    if (Buffer.byteLength(text) > MAX_BODY_BYTES) {
+      return { status: 413, jsonBody: { error: 'The request is too large.' }, headers };
+    }
+    body = JSON.parse(text);
   } catch {
     return { status: 400, jsonBody: { error: 'Send a JSON body.' }, headers };
   }

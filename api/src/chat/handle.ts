@@ -42,7 +42,9 @@ export function parseRequest(body: unknown, limits: ChatConfig['limits']): Requi
 
   if (history !== undefined && !Array.isArray(history)) throw new BadRequest('"history" must be an array.');
   const turns: Turn[] = [];
-  for (const t of (history as unknown[] | undefined) ?? []) {
+  // Trim first, so a long forged history is never walked.
+  const recent = limits.historyTurns ? ((history as unknown[] | undefined) ?? []).slice(-limits.historyTurns * 2) : [];
+  for (const t of recent) {
     const { role, text } = (t ?? {}) as Record<string, unknown>;
     if ((role !== 'visitor' && role !== 'assistant') || typeof text !== 'string') {
       throw new BadRequest('Each history turn needs "role" ("visitor" or "assistant") and "text".');
@@ -50,7 +52,7 @@ export function parseRequest(body: unknown, limits: ChatConfig['limits']): Requi
     turns.push({ role, text: text.slice(0, limits.historyChars) });
   }
   // A turn is a visitor message and its answer: keep the last few.
-  return { message: message.trim(), pasted: isPasted, history: limits.historyTurns ? turns.slice(-limits.historyTurns * 2) : [] };
+  return { message: message.trim(), pasted: isPasted, history: turns };
 }
 
 export async function handleChat(body: unknown, deps: ChatDeps): Promise<ChatReply> {

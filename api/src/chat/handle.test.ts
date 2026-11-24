@@ -119,6 +119,13 @@ describe('handleChat with the free checks', () => {
     expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBeGreaterThan(1000);
   });
 
+  it('gives "No answer" without a model call when the limits cannot be checked', async () => {
+    const d = withQuota();
+    d.quota = { admit: async () => { throw new Error('too busy'); }, spend: d.quota!.spend };
+    expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
+    expect(d.answer).not.toHaveBeenCalled();
+  });
+
   it('still answers when booking the real cost fails', async () => {
     const d = withQuota();
     d.quota = { admit: d.quota!.admit, spend: async () => { throw new Error('storage down'); } };

@@ -84,7 +84,9 @@ async function checkAndAsk(question: Question, deps: ChatDeps): Promise<Outcome>
   if (!quota) return ask(question, deps);
 
   const reserved = worstCase(question, buildSystemPrompt(content).length, config);
-  const admitted = await quota.admit(reserved);
+  // Storage trouble fails closed, but as "No answer" rather than a 500.
+  const admitted = await quota.admit(reserved).catch((err) => log('limits not checked', { error: (err as Error).message }));
+  if (!admitted) return { reply: noAnswer(), cost: 0 };
   if (admitted === 'visit') return { reply: limitReached(config.quota.perVisit), cost: 0, limit: admitted };
   if (admitted !== 'ok') {
     log('limit', { reason: admitted });

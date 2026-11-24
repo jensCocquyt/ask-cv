@@ -19,6 +19,7 @@ const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || (import.meta.env.PRO
 
 let script: Promise<void> | undefined;
 let token: string | null = null;
+let pending: Promise<string> | undefined;
 
 function loadScript(): Promise<void> {
   if (window.turnstile) return Promise.resolve();
@@ -53,9 +54,15 @@ async function turnstileToken(): Promise<string> {
 
 /** The visit token: the stored one, or a new one after the bot check. Throws when the check fails. */
 export async function visitToken({ renew = false } = {}): Promise<string> {
+  // Concurrent callers (two sends, or two 401 renewals) share one bot check.
+  if (pending) return pending;
   token = renew ? null : (token ?? stored());
   if (token) return token;
+  pending = newVisit().finally(() => (pending = undefined));
+  return pending;
+}
 
+async function newVisit(): Promise<string> {
   const res = await fetch('/api/visit', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

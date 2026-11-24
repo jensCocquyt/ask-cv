@@ -30,6 +30,13 @@ describe('quota', () => {
     expect([...counters.values.values()].every((n) => n === 0)).toBe(true);
   });
 
+  it('gives back what it counted when storage fails partway', async () => {
+    const counters = memoryCounters();
+    const flaky = { add: (p: string, r: string, a: number, m?: number) => (p.startsWith('site') && a > 0 ? Promise.reject(new Error('busy')) : counters.add(p, r, a, m)) };
+    await expect(quota(flaky, config.quota, { visit: 'v1', ipHash: 'ip' }, now).admit(1)).rejects.toThrow('busy');
+    expect([...counters.values.values()].every((n) => n === 0)).toBe(true);
+  });
+
   it('reserves the worst case and settles to the real cost', async () => {
     const counters = memoryCounters();
     const q = quota(counters, config.quota, { visit: 'v1', ipHash: 'ip' }, now);

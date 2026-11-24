@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
 import { LIMIT, PRIVACY, RETENTION_DAYS, STARTERS, TAGS, WELCOME, WELCOME_MARKS, mailto, type PanelTag } from './copy';
 import type { Message, useChat } from './useChat';
@@ -111,7 +111,7 @@ function Reply({ reply, question, latest, onRetry, onPick, onClose }: ReplyProps
             <blockquote>
               <mark className="mark">{c.text}</mark>
             </blockquote>
-            <a className="citation__show" href={`#${c.passageId}`} onClick={() => closeOnPhone(onClose)}>
+            <a className="citation__show" href={`#${c.passageId}`} onClick={(e) => showInCv(e, c.passageId, onClose)}>
               Show in CV <span aria-hidden="true">→</span>
             </a>
           </figure>
@@ -148,9 +148,26 @@ function Location({ text }: { text: string }) {
   );
 }
 
-/** On phone the sheet covers the CV, so "Show in CV" closes it first. */
-function closeOnPhone(close: () => void) {
+/**
+ * Scrolls to the cited passage and focuses it (DESIGN.md 7.3): the field's [data-passage], else its entry's id
+ * ("experience.orise.built" → #experience.orise). On phone the sheet covers the CV, so it closes first.
+ */
+function showInCv(e: MouseEvent, passageId: string, close: () => void) {
+  const entryId = passageId.split('.').slice(0, 2).join('.');
+  const target = document.querySelector<HTMLElement>(`[data-passage="${passageId}"]`) ?? document.getElementById(entryId);
+  if (!target) return;
+  e.preventDefault();
   if (window.matchMedia(PHONE).matches) close();
+  // After the close has rendered, so focus doesn't go back to the Ask button.
+  requestAnimationFrame(() => focusPassage(target));
+}
+
+function focusPassage(target: HTMLElement) {
+  const details = target.closest('details');
+  if (details) details.open = true;
+  if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+  target.scrollIntoView({ block: 'center' });
+  target.focus({ preventScroll: true });
 }
 
 function Requirements({ items }: { items: Requirement[] }) {

@@ -62,6 +62,27 @@ describe('Chat', () => {
     expect(screen.getByText('Ask next')).toBeInTheDocument();
   });
 
+  it('"Show in CV" opens the passage\'s details and focuses it', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.stubGlobal('requestAnimationFrame', (cb: () => void) => cb());
+    render(
+      <Chat>
+        <details>
+          <summary>Orise</summary>
+          <p data-passage="experience.orise.built">A real-time monitoring platform.</p>
+        </details>
+      </Chat>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ask about Jens' }));
+    respond(200, fromCv);
+    await ask('Has he built anything real-time?');
+    fireEvent.click(screen.getByRole('link', { name: /Show in CV/ }));
+
+    const passage = document.querySelector<HTMLElement>('[data-passage="experience.orise.built"]')!;
+    expect(passage.closest('details')!.open).toBe(true);
+    expect(passage).toHaveFocus();
+  });
+
   it('sends earlier turns with the next question', async () => {
     open();
     respond(200, fromCv);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BadRequest } from './handle';
-import { parseSend, questionMail } from './send';
+import type { EmailClient } from '@azure/communication-email';
+import { acsMailer, parseSend, questionMail } from './send';
 
 describe('parseSend', () => {
   it('takes a question and an email address', () => {
@@ -19,5 +20,24 @@ describe('questionMail', () => {
     const mail = questionMail({ question: 'Rates?', email: 'a@b.be' });
     expect(mail.replyTo).toBe('a@b.be');
     expect(mail.text).toContain('Rates?');
+  });
+});
+
+describe('acsMailer', () => {
+  const mail = { subject: 's', text: 't', replyTo: 'a@b.be' };
+
+  it('gives up on a send that stalls', async () => {
+    const client = {
+      beginSend: async () => ({
+        pollUntilDone: ({ abortSignal }: { abortSignal: AbortSignal }) =>
+          new Promise((_, reject) => abortSignal.addEventListener('abort', () => reject(abortSignal.reason))),
+      }),
+    };
+    await expect(acsMailer(client as unknown as Pick<EmailClient, 'beginSend'>, 'from@x.be', 'to@x.be', 20)(mail)).rejects.toThrow();
+  });
+
+  it('fails when the send does not succeed', async () => {
+    const client = { beginSend: async () => ({ pollUntilDone: async () => ({ status: 'Failed', error: { message: 'bad' } }) }) };
+    await expect(acsMailer(client as unknown as Pick<EmailClient, 'beginSend'>, 'from@x.be', 'to@x.be')(mail)).rejects.toThrow('Email Failed: bad');
   });
 });

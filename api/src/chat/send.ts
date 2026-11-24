@@ -1,4 +1,4 @@
-import { EmailClient } from '@azure/communication-email';
+import type { EmailClient } from '@azure/communication-email';
 import { BadRequest } from './handle';
 
 // "Send Jens this question" (MIL-28): the visitor's question and email address go to Jens by email,
@@ -6,17 +6,17 @@ import { BadRequest } from './handle';
 
 export type Mailer = (mail: { subject: string; text: string; replyTo: string }) => Promise<void>;
 
-/** Azure Communication Services Email. */
-export function acsMailer(connectionString: string, sender: string, to: string): Mailer {
-  const client = new EmailClient(connectionString);
+/** Azure Communication Services Email. A send that takes longer than timeoutMs fails, so the counters are given back. */
+export function acsMailer(client: Pick<EmailClient, 'beginSend'>, sender: string, to: string, timeoutMs = 15_000): Mailer {
   return async ({ subject, text, replyTo }) => {
+    const abortSignal = AbortSignal.timeout(timeoutMs);
     const poller = await client.beginSend({
       senderAddress: sender,
       recipients: { to: [{ address: to }] },
       replyTo: [{ address: replyTo }],
       content: { subject, plainText: text },
-    });
-    const result = await poller.pollUntilDone();
+    }, { abortSignal });
+    const result = await poller.pollUntilDone({ abortSignal });
     if (result.status !== 'Succeeded') throw new Error(`Email ${result.status}: ${result.error?.message ?? ''}`);
   };
 }

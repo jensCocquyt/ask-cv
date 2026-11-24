@@ -1,3 +1,4 @@
+import { EmailClient } from '@azure/communication-email';
 import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions';
 import { readConfig } from '../chat/config';
 import { BadRequest } from '../chat/handle';
@@ -18,7 +19,7 @@ async function build(): Promise<Ready> {
     throw new Error('Set STORAGE_CONNECTION_STRING, CHAT_SECRET, ACS_CONNECTION_STRING, EMAIL_SENDER and EMAIL_TO.');
   }
   const counters = tableCounters(await openTable(storage, 'counters'));
-  return { config, secret, counters, mail: acsMailer(email.connectionString, email.sender, email.to) };
+  return { config, secret, counters, mail: acsMailer(new EmailClient(email.connectionString), email.sender, email.to) };
 }
 
 function deps(): Promise<Ready> {

@@ -31,6 +31,7 @@ describe('App', () => {
     render(<App />);
     expect(screen.getByRole('button', { name: 'Ask about Jens' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Download CV' })).toHaveAttribute('href', '/jens-cocquyt-cv.pdf');
+    expect(screen.getByRole('link', { name: 'Download CV' })).toHaveAttribute('download');
   });
 
   it('links Contact to the footer and the footer to email, LinkedIn and GitHub', () => {

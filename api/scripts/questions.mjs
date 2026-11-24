@@ -26,8 +26,13 @@ if (arg === 'purge') {
   const cutoff = new Date(Date.now() - keep * 86_400_000).toISOString();
   let deleted = 0;
   for await (const e of table.listEntities({ queryOptions: { filter: `Timestamp lt datetime'${cutoff}'`, select: ['PartitionKey', 'RowKey'] } })) {
-    await table.deleteEntity(e.partitionKey, e.rowKey);
-    deleted++;
+    // Another purge (the chat's daily one) may have got there first.
+    try {
+      await table.deleteEntity(e.partitionKey, e.rowKey);
+      deleted++;
+    } catch (err) {
+      if (err.statusCode !== 404) throw err;
+    }
   }
   console.log(`Deleted ${deleted} questions older than ${keep} days.`);
 } else {

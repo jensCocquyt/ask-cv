@@ -61,7 +61,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `GATE_ENABLED` | `true` | `false` skips the gate |
 | `GATE_ON_TOPIC_MIN` / `GATE_FOLLOW_UP_MIN` | `0.5` / `0.5` | A message passes when either is reached... |
 | `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` each | ...and all three stay below these |
-| `MAX_MESSAGE_CHARS` / `MAX_PASTED_CHARS` | `2000` / `12000` | Longest message and pasted text |
+| `MAX_MESSAGE_CHARS` / `MAX_PASTED_CHARS` | `2000` / `12000` | Longest message and pasted text. The panel also caps sent questions at 2000 (`MAX_QUESTION_CHARS` in src/chat/copy.ts); change both together. |
 | `MAX_HISTORY_TURNS` | `3` | Earlier turns sent with each question |
 | `STORAGE_CONNECTION_STRING` | | Storage account for the counters (`UseDevelopmentStorage=true` with Azurite locally) |
 | `CHAT_SECRET` | | Long random string. Signs visit tokens and keys the IP hashes; changing it ends every visit |

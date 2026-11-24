@@ -4,7 +4,9 @@ import { readConfig } from '../chat/config';
 import { loadContent } from '../chat/content';
 import { decisionGate } from '../chat/gate';
 import { BadRequest, handleChat, noAnswer, type ChatDeps } from '../chat/handle';
+import { questionLog } from '../chat/questions';
 import { quota } from '../chat/quota';
+import type { TableClient } from '@azure/data-tables';
 import { openTable, purgeOlderThan, tableCounters, type Counters } from '../chat/store';
 import { clientIp, hashIp, readVisit } from '../chat/visit';
 import { readBody } from './body';
@@ -12,7 +14,12 @@ import { readBody } from './body';
 // POST /api/chat: { visit, message, pasted?, history? } → ChatReply (see chat/types.ts).
 // Free checks, in order: kill switch (CHAT_ENABLED), visit token (bot check), limits and budget.
 
-type Ready = Omit<ChatDeps, 'log' | 'quota'> & { counters: Counters; secret: string; purge: () => Promise<number> };
+type Ready = Omit<ChatDeps, 'log' | 'quota' | 'record'> & {
+  counters: Counters;
+  questions: TableClient;
+  secret: string;
+  purge: () => Promise<unknown>;
+};
 let cached: Promise<Ready> | undefined;
 
 /** Built on the first request and kept: a missing setting or content.yaml throws here. */
@@ -21,15 +28,17 @@ async function build(): Promise<Ready> {
   const content = loadContent();
   if (!config.storage || !config.secret) throw new Error('Set STORAGE_CONNECTION_STRING and CHAT_SECRET.');
   const table = await openTable(config.storage, 'counters');
+  const questions = await openTable(config.storage, 'questions');
   return {
     config,
     content,
     gate: config.gate.enabled ? decisionGate(config.gate) : null,
     answer: foundryAnswerModel(config.answer, content),
     counters: tableCounters(table),
+    questions,
     secret: config.secret,
     // Counters are kept two days: long enough for every per-day and per-visit check.
-    purge: () => purgeOlderThan(table, 2),
+    purge: () => Promise.all([purgeOlderThan(table, 2), purgeOlderThan(questions, config.retentionDays)]),
   };
 }
 
@@ -84,12 +93,17 @@ export async function chat(request: HttpRequest, context: InvocationContext): Pr
   if (purgedOn !== today) {
     purgedOn = today;
     // Try again on the next request if it fails.
-    ready.purge().catch((err) => { purgedOn = ''; context.warn('purging old counters failed', err); });
+    ready.purge().catch((err) => { purgedOn = ''; context.warn('purging old rows failed', err); });
   }
 
   try {
     const log = (msg: string, data?: Record<string, unknown>) => context.log(msg, data ?? {});
-    return respond(200, await handleChat(body, { ...ready, quota: quota(ready.counters, ready.config.quota, visitor), log }));
+    return respond(200, await handleChat(body, {
+      ...ready,
+      quota: quota(ready.counters, ready.config.quota, visitor),
+      record: questionLog(ready.questions, visit),
+      log,
+    }));
   } catch (err) {
     if (err instanceof BadRequest) return respond(400, { error: err.message });
     context.error('chat failed', err);

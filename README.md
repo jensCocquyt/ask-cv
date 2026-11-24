@@ -71,6 +71,22 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `DAILY_BUDGET_USD` | `0.5` | Site-wide spend per UTC day |
 | `ANSWER_PRICE_INPUT_PER_MTOK` / `ANSWER_PRICE_OUTPUT_PER_MTOK` | `0.1` / `0.5` | Answer model prices in dollars per million tokens (Claude Haiku 5.5) |
 | `GATE_PRICE_PER_CALL_USD` | `0` | Gate price per call, counted toward the budget |
+| `QUESTION_RETENTION_DAYS` | `30` | How long the question log keeps a question |
+
+## Question log
+
+Every question goes to the `questions` table in the same storage account, one partition per UTC day: the message, whether it was pasted, the reply's tag and text, cited passages, job-match requirements, the gate's scores, the limit that stopped it if any, the cost in micro-dollars and the visit id. No IP address or name.
+
+To read it:
+
+```sh
+STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions        # last 7 days
+STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions -- 30  # last 30 days
+```
+
+Or open the table in the Azure portal (storage account, Storage browser, Tables).
+
+Rows older than `QUESTION_RETENTION_DAYS` are deleted by the chat once a day, and by `.github/workflows/purge-questions.yml` every night (which also deletes counters older than 2 days), which needs the repository secret `STORAGE_CONNECTION_STRING`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too.
 
 ## Checks
 

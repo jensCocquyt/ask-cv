@@ -82,7 +82,7 @@ A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Clou
 3. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON.
 4. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer".
 
-`POST /api/send-question` takes `{ visit, question, email }` and emails Jens the question with the visitor as reply-to. The address is not logged or stored. If ACS accepted the email but its delivery status is unknown (a timeout), the reply is `202 { sent: true, confirmed: false }`, so the visitor doesn't send it twice.
+"Send Jens this question" is a mailto link with the question filled in; there is no email service.
 
 `npm --prefix api run build` copies `docs/content.json` into `api/content/`. The function turns it into passages with ids like `experience.orise.stack`; entries marked `draft: true` are left out.
 
@@ -125,9 +125,6 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `DAILY_BUDGET_USD` | `0.5` | Site-wide spend per UTC day |
 | `ANSWER_PRICE_INPUT_PER_MTOK` / `ANSWER_PRICE_OUTPUT_PER_MTOK` | `0.1` / `0.5` | Answer model prices in dollars per million tokens (Claude Haiku 5.5) |
 | `GATE_PRICE_PER_CALL_USD` | `0` | Gate price per call, counted toward the budget |
-| `ACS_CONNECTION_STRING` | | Azure Communication Services resource, for "Send Jens this question" |
-| `EMAIL_SENDER` / `EMAIL_TO` | | Verified sender (`DoNotReply@<domain>.azurecomm.net`) and Jens's address |
-| `SENDS_PER_VISIT` / `SENDS_PER_IP_DAY` / `SENDS_PER_DAY` | `3` / `10` / `50` | Limits for "Send Jens this question" (the last one site-wide) |
 | `QUESTION_RETENTION_DAYS` | `30` | How long the question log keeps a question |
 
 ## Question log

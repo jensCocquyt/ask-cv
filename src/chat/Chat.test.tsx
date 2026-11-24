@@ -96,54 +96,13 @@ describe('Chat', () => {
     ]);
   });
 
-  it('sends an unanswered question to Jens with the visitor\'s email', async () => {
+  it('links an unanswered question to an email to Jens', async () => {
     open();
     respond(200, notInCv);
     await ask('Does he speak Spanish?');
-    fireEvent.click(screen.getByRole('button', { name: 'Send Jens this question' }));
-    expect(screen.getByLabelText('Your question')).toHaveValue('Does he speak Spanish?');
-    expect(screen.getByLabelText('Your question')).toHaveFocus();
-
-    fireEvent.change(screen.getByLabelText('Your email, so Jens can answer'), { target: { value: 'a@b.be' } });
-    respond(200, { sent: true });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send to Jens' })));
-
-    expect(fetchMock.mock.calls[1][0]).toBe('/api/send-question');
-    expect(sentBody(1)).toMatchObject({ question: 'Does he speak Spanish?', email: 'a@b.be' });
-    expect(screen.getByText('Sent. Jens will answer by email.')).toHaveFocus();
-  });
-
-  it('blocks a question that is too long to send', async () => {
-    open();
-    respond(200, notInCv);
-    await ask('Does he speak Spanish?');
-    fireEvent.click(screen.getByRole('button', { name: 'Send Jens this question' }));
-    fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'x'.repeat(2001) } });
-    expect(screen.getByText('Too long: 2001 of 2000 characters.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Send to Jens' })).toBeDisabled();
-  });
-
-  it('offers email when sending a question fails', async () => {
-    open();
-    respond(200, notInCv);
-    await ask('Does he speak Spanish?');
-    fireEvent.click(screen.getByRole('button', { name: 'Send Jens this question' }));
-    fireEvent.change(screen.getByLabelText('Your email, so Jens can answer'), { target: { value: 'a@b.be' } });
-    respond(502, { error: 'The email did not send.' });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send to Jens' })));
-
-    expect(screen.getByText(/That didn't send/)).toHaveFocus();
-    expect(screen.getByRole('link', { name: 'Email Jens instead' }).getAttribute('href')).toMatch(/^mailto:cocquytjens@gmail\.com\?/);
-
-    // A second try keeps focus on the button while sending, then announces the failure again.
-    let finish!: (res: Response) => void;
-    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)));
-    const send = screen.getByRole('button', { name: 'Send to Jens' });
-    send.focus();
-    await act(async () => fireEvent.click(send));
-    expect(screen.getByRole('button', { name: 'Sending' })).toHaveFocus();
-    await act(async () => finish(new Response(null, { status: 502 })));
-    expect(screen.getByText(/That didn't send/)).toHaveFocus();
+    const href = screen.getByRole('link', { name: 'Send Jens this question' }).getAttribute('href') ?? '';
+    expect(href).toMatch(/^mailto:cocquytjens@gmail\.com\?/);
+    expect(new URLSearchParams(href.split('?')[1]).get('body')).toBe('Does he speak Spanish?');
   });
 
   it('keeps the conversation when closed and counts answers on the button', async () => {

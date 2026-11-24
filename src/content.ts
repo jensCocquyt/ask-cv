@@ -1,6 +1,6 @@
 import cv from 'virtual:cv-content';
 
-// The CV subset of docs/content.yaml, built by build/cvContent.ts. Drafts are already removed.
+// The CV subset of docs/content.json, built by build/cvContent.ts. Drafts are already removed.
 
 export interface Role {
   id: string;

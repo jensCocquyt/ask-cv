@@ -1,8 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { parse } from 'yaml';
 
-// Turns docs/content.yaml into the passages the assistant may cite.
+// Turns docs/content.json into the passages the assistant may cite.
 // Called once per cold start by deps() in functions/chat.ts.
 
 export type PassageKind = 'cv' | 'personal' | 'opinion';
@@ -61,8 +60,7 @@ function entryPassages(section: string, entry: Entry, idPrefix: string, location
     }));
 }
 
-export function compileContent(yamlText: string): CompiledContent {
-  const data = parse(yamlText) as Record<string, unknown>;
+export function compileContent(data: Record<string, unknown>): CompiledContent {
   const passages: Passage[] = [];
 
   for (const [section, body] of Object.entries(data)) {
@@ -74,7 +72,7 @@ export function compileContent(yamlText: string): CompiledContent {
     }
     for (const entry of body as Entry[]) {
       if (entry.draft) continue;
-      if (!entry.id) throw new Error(`content.yaml: an entry in "${section}" has no id`);
+      if (!entry.id) throw new Error(`content.json: an entry in "${section}" has no id`);
       const location = entry.company ? `${sectionTitle} · ${entry.company}` : sectionTitle;
       passages.push(...entryPassages(section, entry, `${section}.${entry.id}`, location));
     }
@@ -82,18 +80,18 @@ export function compileContent(yamlText: string): CompiledContent {
 
   const ids = passages.map((p) => p.id);
   const duplicate = ids.find((id, i) => ids.indexOf(id) !== i);
-  if (duplicate) throw new Error(`content.yaml: duplicate id "${duplicate}"`);
+  if (duplicate) throw new Error(`content.json: duplicate id "${duplicate}"`);
 
   return { passages, offLimits: (data.off_limits as string[] | undefined) ?? [] };
 }
 
-/** Reads the content.yaml copied next to the function at build time, or the repository's docs folder. */
+/** Reads the content.json copied next to the function at build time, or the repository's docs folder. */
 export function loadContent(): CompiledContent {
   const candidates = [
-    path.resolve(__dirname, '../../content/content.yaml'),
-    path.resolve(__dirname, '../../../docs/content.yaml'),
+    path.resolve(__dirname, '../../content/content.json'),
+    path.resolve(__dirname, '../../../docs/content.json'),
   ];
   const file = candidates.find((p) => existsSync(p));
-  if (!file) throw new Error(`content.yaml not found in ${candidates.join(' or ')}`);
-  return compileContent(readFileSync(file, 'utf8'));
+  if (!file) throw new Error(`content.json not found in ${candidates.join(' or ')}`);
+  return compileContent(JSON.parse(readFileSync(file, 'utf8')));
 }

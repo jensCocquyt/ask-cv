@@ -18,4 +18,11 @@ describe('SendQuestion', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('button', { name: 'Send Jens this question' })).toHaveFocus();
   });
+
+  it('blocks a blank question', () => {
+    render(<SendQuestion label="Send Jens this question" question="Q?" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Send Jens this question' }));
+    fireEvent.change(screen.getByLabelText('Your question'), { target: { value: '   ' } });
+    expect(screen.getByRole('button', { name: 'Send to Jens' })).toBeDisabled();
+  });
 });

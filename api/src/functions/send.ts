@@ -58,8 +58,11 @@ export async function send(request: HttpRequest, context: InvocationContext): Pr
   return respond(status, json);
 }
 
-async function giveBack(counters: Counters, taken: [string, string][]) {
-  for (const [partition, row] of taken) await counters.add(partition, row, -1);
+type Count = [partition: string, row: string, max: number];
+
+/** A give-back that fails leaves the counter too high, which is the safe side, so it doesn't stop the others. */
+async function giveBack(counters: Counters, taken: Count[]) {
+  for (const [partition, row] of taken) await counters.add(partition, row, -1).catch(() => false);
 }
 
 /** Visit, input, limits, then the email. Counters taken for a failed send are given back. */
@@ -76,15 +79,15 @@ export async function sendQuestion(body: unknown, ip: string | undefined, ready:
     throw err;
   }
 
-  // Without a client IP only the per-visit limit applies, so unknown visitors don't share one bucket.
+  // Without a client IP the per-IP limit is skipped, so unknown visitors don't share one bucket.
   const day = new Date().toISOString().slice(0, 10);
-  const taken: [string, string][] = [['send', visit], [`send-${day}`, 'site']];
-  const max = [config.email.sendsPerVisit, config.email.sendsPerDay, config.email.sendsPerIpDay];
-  if (ip) taken.push([`send-${day}`, hashIp(ip, secret)]);
-  for (const [i, [partition, row]] of taken.entries()) {
+  const { sendsPerVisit, sendsPerDay, sendsPerIpDay } = config.email;
+  const taken: Count[] = [['send', visit, sendsPerVisit], [`send-${day}`, 'site', sendsPerDay]];
+  if (ip) taken.push([`send-${day}`, hashIp(ip, secret), sendsPerIpDay]);
+  for (const [i, [partition, row, max]] of taken.entries()) {
     let ok;
     try {
-      ok = await counters.add(partition, row, 1, max[i]);
+      ok = await counters.add(partition, row, 1, max);
     } catch (err) {
       await giveBack(counters, taken.slice(0, i));
       throw err;

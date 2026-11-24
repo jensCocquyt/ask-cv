@@ -92,6 +92,12 @@ describe('sendQuestion', () => {
     expect(total(r)).toBe(0);
   });
 
+  it('still answers 502 when giving a count back fails', async () => {
+    const r = ready(async () => { throw new Error('ACS down'); });
+    const counters = { add: (p: string, row: string, a: number, m?: number) => (a < 0 ? Promise.reject(new Error('busy')) : r.counters.add(p, row, a, m)) };
+    expect((await sendQuestion(body(), '203.0.113.7', { ...r, counters }, log))[0]).toBe(502);
+  });
+
   it('gives the counters back when the email fails', async () => {
     const r = ready(async () => { throw new Error('ACS down'); });
     expect((await sendQuestion(body(), '203.0.113.7', r, log))[0]).toBe(502);

@@ -82,8 +82,8 @@ export async function chat(request: HttpRequest, context: InvocationContext): Pr
 
   const visit = readVisit((body as { visit?: unknown } | null)?.visit, ready.secret, ready.config.visitHours);
   if (!visit) return respond(401, { error: 'Start a visit first (POST /api/visit).' });
-  const ip = clientIp(request.headers.get('x-forwarded-for')) ?? 'unknown';
-  const visitor = { visit, ipHash: hashIp(ip, ready.secret) };
+  const ip = clientIp(request.headers.get('x-forwarded-for'));
+  const visitor = { visit, ipHash: ip && hashIp(ip, ready.secret) };
 
   const today = new Date().toISOString().slice(0, 10);
   if (purgedOn !== today) {

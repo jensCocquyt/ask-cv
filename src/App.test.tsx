@@ -24,4 +24,13 @@ describe('App', () => {
     expect(container).not.toHaveTextContent('Rosalía');
     expect(container).not.toHaveTextContent('Selected work');
   });
+
+  it('links Contact to the footer and the footer to email, LinkedIn and GitHub', () => {
+    render(<App />);
+    expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '#contact');
+    expect(document.getElementById('contact')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: content.contact.call_to_action })).toHaveAttribute('href', `mailto:${content.contact.email}`);
+    expect(screen.getByRole('link', { name: 'LinkedIn' }).getAttribute('href')).toMatch(/^https:\/\/www\.linkedin\.com\//);
+    expect(screen.getByRole('link', { name: 'GitHub' }).getAttribute('href')).toMatch(/^https:\/\/github\.com\//);
+  });
 });

@@ -1,7 +1,6 @@
-import { parse } from 'yaml';
-import raw from '../docs/content.yaml?raw';
+import cv from 'virtual:cv-content';
 
-// The CV page's view of docs/content.yaml. Personal facts, opinions and settings are assistant only.
+// The CV subset of docs/content.yaml, built by build/cvContent.ts. Drafts are already removed.
 
 export interface Role {
   id: string;
@@ -37,20 +36,4 @@ export interface Content {
   contact: { email: string; linkedin: string; github: string; call_to_action: string };
 }
 
-function isDraft(value: unknown) {
-  return typeof value === 'object' && value !== null && (value as { draft?: unknown }).draft === true;
-}
-
-/** Drops every entry marked `draft: true`, at any depth. */
-export function withoutDrafts<T>(value: T): T {
-  if (Array.isArray(value)) return value.filter((item) => !isDraft(item)).map(withoutDrafts) as T;
-  if (typeof value !== 'object' || value === null) return value;
-  const kept = Object.entries(value).filter(([, item]) => !isDraft(item));
-  return Object.fromEntries(kept.map(([key, item]) => [key, withoutDrafts(item)])) as T;
-}
-
-export function parseContent(yamlText: string): Content {
-  return withoutDrafts(parse(yamlText)) as Content;
-}
-
-export const content = parseContent(raw);
+export const content = cv as Content;

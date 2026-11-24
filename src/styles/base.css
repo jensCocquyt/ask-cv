@@ -130,18 +130,22 @@ ul {
   padding: 0;
 }
 
+summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Grid sits on an inner span: some browsers drop disclosure semantics when summary isn't block. */
 .role-line {
   display: grid;
   grid-template-columns: var(--date-gutter) 1fr auto;
   align-items: baseline;
   min-height: var(--target);
   padding: var(--row-pad) 0;
-  cursor: pointer;
-  list-style: none;
-}
-
-.role-line::-webkit-details-marker {
-  display: none;
 }
 
 .role-line .date {
@@ -163,7 +167,8 @@ details[open] .chevron {
   transform: rotate(180deg);
 }
 
-.role-line:focus-visible {
+summary:focus-visible,
+[tabindex='-1']:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }

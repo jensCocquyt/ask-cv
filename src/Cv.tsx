@@ -24,17 +24,19 @@ function Chevron() {
 function RoleRow({ role }: { role: Role }) {
   const passage = `experience.${role.id}`;
   return (
-    <li className="row role-row" id={passage}>
+    <li className="row role-row" id={passage} tabIndex={-1}>
       <details>
-        <summary className="role-line">
-          <span className="date" data-passage={`${passage}.period`}>
-            {years(role.period)}
+        <summary>
+          <span className="role-line">
+            <span className="date" data-passage={`${passage}.period`}>
+              {years(role.period)}
+            </span>
+            <span className="role-name">
+              <strong>{role.company}</strong> · <span data-passage={`${passage}.role`}>{role.role}</span>
+              {role.relation?.startsWith('via') && <span className="meta"> · {role.relation}</span>}
+            </span>
+            <Chevron />
           </span>
-          <span className="role-name">
-            <strong>{role.company}</strong> · <span data-passage={`${passage}.role`}>{role.role}</span>
-            {role.relation?.startsWith('via') && <span className="meta"> · {role.relation}</span>}
-          </span>
-          <Chevron />
         </summary>
         <div className="role-detail">
           <p className="meta">{role.period}</p>
@@ -86,7 +88,7 @@ export function Cv({ experience, skills, education }: { experience: Role[]; skil
                   <span className="skill-area">{area}</span>
                   <span>
                     {entries.map((entry) => (
-                      <span className="skill-entry" key={entry.id} id={`skills.${entry.id}`} data-passage={`skills.${entry.id}`}>
+                      <span className="skill-entry" key={entry.id} id={`skills.${entry.id}`} tabIndex={-1} data-passage={`skills.${entry.id}`}>
                         {entry.skills.join(', ')}
                       </span>
                     ))}
@@ -99,7 +101,7 @@ export function Cv({ experience, skills, education }: { experience: Role[]; skil
             <h3 id="education-title">Education</h3>
             <ul className="rows">
               {education.map((degree) => (
-                <li className="row split-row" key={degree.id} id={`education.${degree.id}`} data-passage={`education.${degree.id}`}>
+                <li className="row split-row" key={degree.id} id={`education.${degree.id}`} tabIndex={-1} data-passage={`education.${degree.id}`}>
                   <strong>{degree.degree}</strong>
                   <span className="meta">
                     {degree.school}, <span className="date">{degree.period}</span>

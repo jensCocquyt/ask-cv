@@ -28,18 +28,23 @@ function RoleRow({ role }: { role: Role }) {
       <details>
         <summary>
           <span className="role-line">
-            <span className="date" data-passage={`${passage}.period`}>
-              {years(role.period)}
-            </span>
+            <span className="date">{years(role.period)}</span>
             <span className="role-name">
               <strong>{role.company}</strong> · <span data-passage={`${passage}.role`}>{role.role}</span>
-              {role.relation?.startsWith('via') && <span className="meta"> · {role.relation}</span>}
+              {role.relation?.startsWith('via') && (
+                <span className="meta">
+                  {' · '}
+                  <span data-passage={`${passage}.relation`}>{role.relation}</span>
+                </span>
+              )}
             </span>
             <Chevron />
           </span>
         </summary>
         <div className="role-detail">
-          <p className="meta">{role.period}</p>
+          <p className="meta" data-passage={`${passage}.period`}>
+            {role.period}
+          </p>
           {role.built && <p data-passage={`${passage}.built`}>{role.built}</p>}
           {role.responsibilities && (
             <ul data-passage={`${passage}.responsibilities`}>

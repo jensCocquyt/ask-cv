@@ -92,8 +92,8 @@ async function checkAndAsk(question: Question, deps: ChatDeps): Promise<Outcome>
   }
 
   const outcome = await ask(question, deps);
-  // An unknown cost keeps the full reservation.
-  await quota.spend((outcome.cost ?? reserved) - reserved);
+  // An unknown cost keeps the full reservation. The reservation already over-counts, so a failed correction must not cost the visitor the answer.
+  await quota.spend((outcome.cost ?? reserved) - reserved).catch((err) => log('booking the cost failed', { error: (err as Error).message }));
   return outcome;
 }
 

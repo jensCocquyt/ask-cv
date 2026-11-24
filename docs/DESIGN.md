@@ -171,7 +171,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 
 **Follow-up suggestions.** Right-aligned group under the last answer, mono label "Ask next" (or "Start with one of these" in the welcome state). Each suggestion is an outlined bubble (1px ink, radius 14 14 4 14, min-height 44px): it looks like a visitor message that hasn't been sent yet. Two or three at most.
 
-**Message box.** `--paper` strip with a 1px ink top border. Mono label "Your message". White box, 1px ink border with a 4px bottom border: a two-line textarea, then a row with a "Paste a vacancy" text button on the left and a yellow "Send" button on the right. Footnote (12.5px): "Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy" and a "Start over" text button.
+**Message box.** `--paper` strip with a 1px ink top border. Mono label "Your message". White box, 1px ink border with a 4px bottom border: a two-line textarea, then a row with a "Paste a job description" text button on the left and a yellow "Send" button on the right. Footnote (12.5px): "Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy" and a "Start over" text button.
 
 ### 7.3 Marking the CV
 
@@ -238,7 +238,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Assistant's name on messages | Ask Jens |
 | Welcome | Hi. I've read Jens's CV and a few things he approved beyond it. Ask about his work, paste a vacancy to see where he fits and where he doesn't, or ask what he's like outside work. |
 | Starters | Has he built anything real-time? · Would Jens fit our team? · Who is he outside work? |
-| Message box | Your message · Ask a follow-up · Paste a vacancy · Send · Start over |
+| Message box | Your message · Ask a follow-up · Paste a job description · Send · Start over |
 | Footnote | Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy |
 | Marks | 1 passage marked for the latest answer. The rest is dimmed, never hidden. · Show full CV · Clear marks |
 | Citation | Show in CV |

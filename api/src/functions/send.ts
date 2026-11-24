@@ -2,7 +2,7 @@ import { EmailClient } from '@azure/communication-email';
 import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions';
 import { readConfig } from '../chat/config';
 import { BadRequest } from '../chat/handle';
-import { acsMailer, parseSend, questionMail, type Mailer } from '../chat/send';
+import { acsMailer, MaybeSent, parseSend, questionMail, type Mailer } from '../chat/send';
 import { openTable, tableCounters, type Counters } from '../chat/store';
 import { clientIp, hashIp, readVisit } from '../chat/visit';
 import { readBody } from './body';
@@ -111,8 +111,9 @@ export async function sendQuestion(body: unknown, ip: string | undefined, ready:
   try {
     await mail(message);
   } catch (err) {
-    log('sending the question failed', { error: (err as Error).message });
-    await giveBack(counters, taken);
+    // ACS errors can quote the reply-to address, which is never logged.
+    log('sending the question failed', { error: String((err as Error).message).replaceAll(message.replyTo, '<visitor address>') });
+    if (!(err instanceof MaybeSent)) await giveBack(counters, taken);
     return [502, { error: 'The question could not be sent.' }];
   }
   // Not the address: it is only for Jens's reply.

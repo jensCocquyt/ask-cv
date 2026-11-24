@@ -6,23 +6,29 @@ import { BadRequest } from './handle';
 
 export type Mailer = (mail: { subject: string; text: string; replyTo: string }) => Promise<void>;
 
-/** Azure Communication Services Email. A send that takes longer than timeoutMs fails, so the counters are given back. */
+/** A send that timed out before ACS answered: it may have gone out, so its counters are kept. */
+export class MaybeSent extends Error {}
+
+/** Azure Communication Services Email, with a timeout. */
 export function acsMailer(client: Pick<EmailClient, 'beginSend'>, sender: string, to: string, timeoutMs = 15_000): Mailer {
   return async ({ subject, text, replyTo }) => {
     const abortSignal = AbortSignal.timeout(timeoutMs);
-    const poller = await client.beginSend({
-      senderAddress: sender,
-      recipients: { to: [{ address: to }] },
-      replyTo: [{ address: replyTo }],
-      content: { subject, plainText: text },
-    }, { abortSignal });
-    const result = await poller.pollUntilDone({ abortSignal });
+    const poller = await client
+      .beginSend({ senderAddress: sender, recipients: { to: [{ address: to }] }, replyTo: [{ address: replyTo }], content: { subject, plainText: text } }, { abortSignal })
+      .catch((err) => {
+        throw abortSignal.aborted ? new MaybeSent('ACS did not answer in time.') : err;
+      });
+    // ACS has accepted the email by now. A wait that times out counts as sent, so a retry can't get past the limits.
+    const result = await poller.pollUntilDone({ abortSignal }).catch((err) => {
+      if (abortSignal.aborted) return { status: 'Succeeded' as const, error: undefined };
+      throw err;
+    });
     if (result.status !== 'Succeeded') throw new Error(`Email ${result.status}: ${result.error?.message ?? ''}`);
   };
 }
 
-// Deliberately loose: one @, no spaces, a dot in the domain. The reply bounces if it's wrong.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Loose: one @, a dot in the domain, and none of the characters that could add a recipient or markup. The reply bounces if it's wrong.
+const EMAIL = /^[^\s@,;<>"()[\]\\]+@[^\s@,;<>"()[\]\\]+\.[^\s@,;<>"()[\]\\]+$/;
 
 export function parseSend(body: unknown, maxChars: number): { question: string; email: string } {
   const { question, email } = (body ?? {}) as Record<string, unknown>;

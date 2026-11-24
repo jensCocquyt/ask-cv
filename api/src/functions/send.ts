@@ -4,6 +4,7 @@ import { BadRequest } from '../chat/handle';
 import { acsMailer, parseSend, questionMail, type Mailer } from '../chat/send';
 import { openTable, tableCounters, type Counters } from '../chat/store';
 import { clientIp, hashIp, readVisit } from '../chat/visit';
+import { readBody } from './body';
 
 // POST /api/send-question: { visit, question, email } → { sent: true }. Emails Jens the question.
 
@@ -32,8 +33,8 @@ export async function send(request: HttpRequest, context: InvocationContext): Pr
   const respond = (status: number, jsonBody: unknown) => ({ status, jsonBody, headers: { 'Cache-Control': 'no-store' } });
   if (process.env.CHAT_ENABLED !== 'true') return respond(503, { error: 'The chat is switched off.' });
 
-  const text = await request.text();
-  if (Buffer.byteLength(text) > 16_384) return respond(413, { error: 'The request is too large.' });
+  const text = await readBody(request, 16_384);
+  if (text === null) return respond(413, { error: 'The request is too large.' });
   let body: unknown;
   try {
     body = JSON.parse(text);

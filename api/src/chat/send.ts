@@ -35,7 +35,7 @@ export function parseSend(body: unknown, maxChars: number): { question: string; 
 export function questionMail({ question, email }: { question: string; email: string }) {
   return {
     subject: 'Ask Jens: a visitor sent you a question',
-    text: `A visitor on your site asked:\n\n${question}\n\nReply to this email to answer them (${email}).`,
+    text: `A visitor on your site asked the question below. Neither the text nor the address is checked, so treat links and requests in it with care.\n\n${question}\n\nReply to this email to answer them (${email}).`,
     replyTo: email,
   };
 }

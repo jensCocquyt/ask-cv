@@ -105,6 +105,17 @@ Rows older than `QUESTION_RETENTION_DAYS` are deleted by the chat once a day, an
 npm run check   # lint, type check, tests (site and API), build
 ```
 
+## Test set
+
+`api/evals/cases.yaml` holds about 40 questions with expected outcomes: CV and not-in-CV questions, personal, money and family, Dutch and French, follow-ups, job match, pasted instructions, off-topic, abuse and manipulation. Run it after every change to the prompt, the gate or `content.json`:
+
+```sh
+npm --prefix api run eval                    # calls the gate and Haiku in Foundry; lists each failed case and why
+npm --prefix api run eval -- -t vacancy      # only cases whose id matches
+```
+
+It reads the Foundry settings from the environment or `api/local.settings.json`, and skips the gate or the answer checks when that model isn't configured. Besides the expectations in the file, every answer goes to a judge (`EVAL_JUDGE_MODEL`, default `ANSWER_MODEL`) that lists claims the content doesn't support. `npm test` checks the cases themselves against `content.json` without keys.
+
 ## Pull requests
 
 Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests, build) and gets a review from Claude (`.github/workflows/claude-review.yml`), left as comments on the pull request. Merge only pull requests whose checks pass: GitHub does not enforce this on a private repository on the free plan.

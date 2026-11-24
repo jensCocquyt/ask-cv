@@ -17,6 +17,10 @@ export interface Quota {
 
 type Step = [Admission, string, string, number, number];
 
+async function refund(counters: Counters, steps: Step[]) {
+  for (const [, partition, row, amount] of steps) await counters.add(partition, row, -amount);
+}
+
 export function quota(counters: Counters, config: ChatConfig['quota'], visitor: { visit: string; ipHash?: string }, now = new Date()): Quota {
   const day = now.toISOString().slice(0, 10);
   const hour = now.toISOString().slice(0, 13);
@@ -31,8 +35,15 @@ export function quota(counters: Counters, config: ChatConfig['quota'], visitor: 
         ['budget', `site-${day}`, 'spend', reserve, config.dailyBudget],
       ];
       for (const [i, [name, partition, row, amount, max]] of steps.entries()) {
-        if (await counters.add(partition, row, amount, max)) continue;
-        for (const [, p, r, a] of steps.slice(0, i)) await counters.add(p, r, -a);
+        let ok;
+        try {
+          ok = await counters.add(partition, row, amount, max);
+        } catch (err) {
+          await refund(counters, steps.slice(0, i));
+          throw err;
+        }
+        if (ok) continue;
+        await refund(counters, steps.slice(0, i));
         return name;
       }
       return 'ok';

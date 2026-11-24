@@ -21,8 +21,10 @@ describe('visit token', () => {
 });
 
 describe('client IP', () => {
-  it('takes the first address without the port', () => {
-    expect(clientIp('203.0.113.7:51234, 10.0.0.1')).toBe('203.0.113.7');
+  it('takes the address Azure appended, without the port', () => {
+    expect(clientIp('203.0.113.7:51234')).toBe('203.0.113.7');
+    // A forged entry from the client comes first and is ignored.
+    expect(clientIp('1.2.3.4, 203.0.113.7:51234')).toBe('203.0.113.7');
     expect(clientIp('[2001:db8::1]:443')).toBe('2001:db8::1');
     expect(clientIp('2001:db8::1')).toBe('2001:db8::1');
     expect(clientIp(null)).toBeUndefined();

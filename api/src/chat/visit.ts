@@ -35,11 +35,12 @@ export function readVisit(token: unknown, secret: string, maxHours: number, now 
 
 /** The client IP behind Azure's front end, without the port. */
 export function clientIp(forwardedFor: string | null): string | undefined {
-  const first = forwardedFor?.split(',')[0].trim();
-  if (!first) return undefined;
-  const v6 = first.match(/^\[(.+)\](:\d+)?$/);
+  // Azure appends the address it saw; anything before it came from the client and can be forged.
+  const last = forwardedFor?.split(',').at(-1)?.trim();
+  if (!last) return undefined;
+  const v6 = last.match(/^\[(.+)\](:\d+)?$/);
   if (v6) return v6[1];
-  return /^[\d.]+:\d+$/.test(first) ? first.split(':')[0] : first;
+  return /^[\d.]+:\d+$/.test(last) ? last.split(':')[0] : last;
 }
 
 /** IP addresses are only stored as a keyed hash. */

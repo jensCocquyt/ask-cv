@@ -118,6 +118,12 @@ describe('handleChat with the free checks', () => {
     expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBeGreaterThan(1000);
   });
 
+  it('still answers when booking the real cost fails', async () => {
+    const d = withQuota();
+    d.quota = { admit: d.quota!.admit, spend: async () => { throw new Error('storage down'); } };
+    expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('from_cv');
+  });
+
   it('gives "No answer" without a model call when the day is over budget', async () => {
     const d = deps({ config: readConfig({ DAILY_BUDGET_USD: '0.000001' }) });
     d.quota = quota(memoryCounters(), d.config.quota, { visit: 'v', ipHash: 'ip' });

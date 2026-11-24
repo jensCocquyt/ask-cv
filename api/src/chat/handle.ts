@@ -75,7 +75,8 @@ export async function handleChat(body: unknown, deps: ChatDeps): Promise<ChatRep
 
   // An unknown cost (the answer call failed) keeps the full reservation.
   const { reply, cost = reserved } = await ask(question, deps);
-  await quota.spend(cost - reserved);
+  // The reservation already over-counts, so a failed correction must not cost the visitor the answer.
+  await quota.spend(cost - reserved).catch((err) => log('booking the cost failed', { error: (err as Error).message }));
   return reply;
 }
 

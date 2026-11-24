@@ -27,3 +27,5 @@ jobs:
           npm --prefix api run questions -- purge
         env:
           STORAGE_CONNECTION_STRING: ${{ secrets.STORAGE_CONNECTION_STRING }}
+          # Keep in step with the app setting of the same name (repo variable, default 30).
+          QUESTION_RETENTION_DAYS: ${{ vars.QUESTION_RETENTION_DAYS }}

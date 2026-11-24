@@ -33,14 +33,16 @@ if (arg === 'purge') {
 } else {
   const span = days(arg, 7);
   const from = new Date(Date.now() - (span - 1) * 86_400_000).toISOString().slice(0, 10);
+  // Visitor text could carry terminal escape sequences.
+  const clean = (text) => String(text ?? '').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '');
   const rows = [];
   for await (const e of table.listEntities({ queryOptions: { filter: `PartitionKey ge '${from}'` } })) rows.push(e);
   for (const r of rows) {
     const cost = r.cost >= 0 ? `$${(r.cost / 1e6).toFixed(4)}` : 'cost unknown';
     const gate = r.gateScores ? ` gate ${r.gatePass ? 'pass' : 'block'} ${r.gateScores}` : '';
     console.log(`\n${r.rowKey.slice(0, 19)}  visit ${r.visit.slice(0, 8)}  ${r.tag}${r.limit ? ` (${r.limit})` : ''}  ${cost}${gate}`);
-    console.log(`  Q${r.pasted ? ' (pasted)' : ''}: ${r.message}`);
-    console.log(`  A: ${r.answer}${r.passages ? `\n  passages: ${r.passages}` : ''}`);
+    console.log(`  Q${r.pasted ? ' (pasted)' : ''}: ${clean(r.message)}`);
+    console.log(`  A: ${clean(r.answer)}${r.passages ? `\n  passages: ${clean(r.passages)}` : ''}`);
   }
   console.log(`\n${rows.length} questions since ${from}.`);
 }

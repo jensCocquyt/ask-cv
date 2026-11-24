@@ -85,7 +85,7 @@ STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions -
 
 Or open the table in the Azure portal (storage account, Storage browser, Tables).
 
-Rows older than `QUESTION_RETENTION_DAYS` are deleted by the chat once a day, and by `.github/workflows/purge-questions.yml` every night, which needs the repository secret `STORAGE_CONNECTION_STRING`.
+Rows older than `QUESTION_RETENTION_DAYS` are deleted by the chat once a day, and by `.github/workflows/purge-questions.yml` every night, which needs the repository secret `STORAGE_CONNECTION_STRING`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too.
 
 ## Checks
 

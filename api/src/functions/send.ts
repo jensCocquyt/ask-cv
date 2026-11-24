@@ -7,7 +7,7 @@ import { clientIp, hashIp, readVisit } from '../chat/visit';
 
 // POST /api/send-question: { visit, question, email } → { sent: true }. Emails Jens the question.
 
-type Ready = { config: ReturnType<typeof readConfig>; secret: string; counters: Counters; mail: Mailer };
+export type Ready = { config: ReturnType<typeof readConfig>; secret: string; counters: Counters; mail: Mailer };
 let cached: Promise<Ready> | undefined;
 
 async function build(): Promise<Ready> {
@@ -41,35 +41,45 @@ export async function send(request: HttpRequest, context: InvocationContext): Pr
   }
 
   const body = await request.json().catch(() => null);
-  const visit = readVisit((body as { visit?: unknown } | null)?.visit, ready.secret, ready.config.visitHours);
-  if (!visit) return respond(401, { error: 'Start a visit first (POST /api/visit).' });
+  const ip = clientIp(request.headers.get('x-forwarded-for'));
+  const [status, json] = await sendQuestion(body, ip, ready, (msg, data) => context.log(msg, data));
+  return respond(status, json);
+}
 
-  let mail;
+/** Visit, input, limits, then the email. Counters taken for a failed send are given back. */
+export async function sendQuestion(body: unknown, ip: string | undefined, ready: Ready, log: (msg: string, data: unknown) => void): Promise<[number, unknown]> {
+  const { config, secret, counters, mail } = ready;
+  const visit = readVisit((body as { visit?: unknown } | null)?.visit, secret, config.visitHours);
+  if (!visit) return [401, { error: 'Start a visit first (POST /api/visit).' }];
+
+  let message;
   try {
-    mail = questionMail(parseSend(body, ready.config.limits.messageChars));
+    message = questionMail(parseSend(body, config.limits.messageChars));
   } catch (err) {
-    if (err instanceof BadRequest) return respond(400, { error: err.message });
+    if (err instanceof BadRequest) return [400, { error: err.message }];
     throw err;
   }
 
-  const ipHash = hashIp(clientIp(request.headers.get('x-forwarded-for')) ?? 'unknown', ready.secret);
-  const day = new Date().toISOString().slice(0, 10);
-  const { sendsPerVisit, sendsPerIpDay } = ready.config.email;
-  if (!(await ready.counters.add('send', visit, 1, sendsPerVisit))) return respond(429, { error: 'Sent enough for one visit.' });
-  if (!(await ready.counters.add(`send-${day}`, ipHash, 1, sendsPerIpDay))) {
-    await ready.counters.add('send', visit, -1);
-    return respond(429, { error: 'Sent enough for today.' });
+  // Without a client IP only the per-visit limit applies, so unknown visitors don't share one bucket.
+  const taken: [string, string][] = [['send', visit]];
+  if (ip) taken.push([`send-${new Date().toISOString().slice(0, 10)}`, hashIp(ip, secret)]);
+  const max = [config.email.sendsPerVisit, config.email.sendsPerIpDay];
+  for (const [i, [partition, row]] of taken.entries()) {
+    if (await counters.add(partition, row, 1, max[i])) continue;
+    for (const [p, r] of taken.slice(0, i)) await counters.add(p, r, -1);
+    return [429, { error: i === 0 ? 'Sent enough for one visit.' : 'Sent enough for today.' }];
   }
 
   try {
-    await ready.mail(mail);
+    await mail(message);
   } catch (err) {
-    context.error('sending the question failed', (err as Error).message);
-    return respond(502, { error: 'The question could not be sent.' });
+    log('sending the question failed', { error: (err as Error).message });
+    for (const [p, r] of taken) await counters.add(p, r, -1);
+    return [502, { error: 'The question could not be sent.' }];
   }
   // Not the address: it is only for Jens's reply.
-  context.log('question sent', { visit });
-  return respond(200, { sent: true });
+  log('question sent', { visit });
+  return [200, { sent: true }];
 }
 
 app.http('send-question', {

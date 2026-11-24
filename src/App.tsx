@@ -1,19 +1,44 @@
 import { Chat } from './chat/Chat';
+import { content } from './content';
+import { Cv } from './Cv';
 
-// Placeholder home screen for the repository skeleton (MIL-15).
-// The real CV page is MIL-23; the copy here comes from docs/content.yaml (identity)
-// and stays marked "confirm" there until Jens approves it.
+// The CV page. Not shown until Jens supplies them: portrait, Download CV, Selected work.
 export function App() {
+  const { identity, contact } = content;
   return (
     <Chat>
       <div className="page">
         <header className="top-bar">
-          <p className="eyebrow">Senior software engineer · Ghent, Belgium</p>
+          <p className="eyebrow" data-passage="identity.eyebrow">
+            {identity.eyebrow}
+          </p>
+          <a className="quiet-link" href="#contact">
+            Contact
+          </a>
         </header>
-        <main className="header">
-          <h1 className="name">Jens Cocquyt</h1>
-          <p className="intro">Ten years of building web platforms with Angular, TypeScript and Azure.</p>
+        <main>
+          <div className="header">
+            <h1 className="name">{identity.name}</h1>
+            <p className="intro" data-passage="identity.intro">
+              {identity.intro}
+            </p>
+          </div>
+          <Cv experience={content.experience} skills={content.skills} education={content.education} />
         </main>
+        <footer className="footer" id="contact">
+          <ul className="contact-links">
+            <li>
+              <a href={`mailto:${contact.email}`}>{contact.call_to_action}</a>
+            </li>
+            <li>
+              <a href={contact.linkedin}>LinkedIn</a>
+            </li>
+            <li>
+              <a href={contact.github}>GitHub</a>
+            </li>
+          </ul>
+          <p className="updated">CV last updated {identity.cv_last_updated}</p>
+        </footer>
       </div>
     </Chat>
   );

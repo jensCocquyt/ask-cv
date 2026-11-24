@@ -7,7 +7,7 @@ import { issueVisit } from '../chat/visit';
 import { send, sendQuestion, type Ready } from './send';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as InvocationContext;
-const req = { text: async () => '{}', headers: new Headers() } as unknown as HttpRequest;
+const req = { body: new Blob(['{}']).stream(), headers: new Headers() } as unknown as HttpRequest;
 
 describe('POST /api/send-question', () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -19,7 +19,7 @@ describe('POST /api/send-question', () => {
 
   it('rejects an oversized body', async () => {
     vi.stubEnv('CHAT_ENABLED', 'true');
-    const big = { text: async () => 'x'.repeat(20_000), headers: new Headers() } as unknown as HttpRequest;
+    const big = { body: new Blob(['x'.repeat(20_000)]).stream(), headers: new Headers() } as unknown as HttpRequest;
     expect((await send(big, context)).status).toBe(413);
   });
 
@@ -33,7 +33,7 @@ describe('POST /api/send-question', () => {
     vi.stubEnv('CHAT_ENABLED', 'true');
     vi.stubEnv('CHAT_SECRET', 's3cret');
     vi.stubEnv('ACS_CONNECTION_STRING', '');
-    const withVisit = { text: async () => JSON.stringify({ visit: issueVisit('s3cret') }), headers: new Headers() } as unknown as HttpRequest;
+    const withVisit = { body: new Blob([JSON.stringify({ visit: issueVisit('s3cret') })]).stream(), headers: new Headers() } as unknown as HttpRequest;
     expect((await send(withVisit, context)).status).toBe(500);
   });
 });

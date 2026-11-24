@@ -5,7 +5,7 @@ import { visit } from './visit';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as InvocationContext;
 function req(body: unknown): HttpRequest {
-  return { text: async () => JSON.stringify(body), headers: new Headers({ 'x-forwarded-for': '203.0.113.7:5000' }) } as unknown as HttpRequest;
+  return { body: new Blob([JSON.stringify(body)]).stream(), headers: new Headers({ 'x-forwarded-for': '203.0.113.7:5000' }) } as unknown as HttpRequest;
 }
 
 describe('POST /api/visit', () => {

@@ -39,12 +39,12 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
   const client = new AnthropicFoundry({ apiKey, resource, baseURL, timeout: 30_000, maxRetries: 1, fetch: fetchFn });
   const system = buildSystemPrompt(content);
 
-  return async ({ message, pasted, history }) => {
+  return async ({ message, history }) => {
     const response = await client.messages.parse({
       model: config.model,
-      max_tokens: pasted ? config.maxTokensJobMatch : config.maxTokens,
+      max_tokens: config.maxTokens,
       system,
-      messages: [{ role: 'user', content: buildUserMessage(message, pasted, history) }],
+      messages: [{ role: 'user', content: buildUserMessage(message, history) }],
       output_config: { effort: config.effort, format: zodOutputFormat(ModelReply) },
     });
     return { reply: response.stop_reason === 'end_turn' ? response.parsed_output : null, usage: response.usage };

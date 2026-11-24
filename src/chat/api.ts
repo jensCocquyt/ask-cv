@@ -3,7 +3,6 @@ import { NO_ANSWER } from './copy';
 import { visitToken } from './visit';
 
 export type Question = Omit<ChatRequest, 'visit'>;
-export type SendResult = 'sent' | 'limit' | 'failed';
 
 const mock = import.meta.env.MODE === 'mock';
 
@@ -34,17 +33,6 @@ export function isReply(x: unknown): x is ChatReply {
     Array.isArray(r.requirements) &&
     Array.isArray(r.suggestions)
   );
-}
-
-/** POST /api/send-question: emails Jens the question, with the visitor's address as reply-to. */
-export async function sendQuestion(question: string, email: string): Promise<SendResult> {
-  if (mock) return (await import('./mock')).mockSend(email);
-  try {
-    const res = await post('/api/send-question', { question, email });
-    return res.ok ? 'sent' : res.status === 429 ? 'limit' : 'failed';
-  } catch {
-    return 'failed';
-  }
 }
 
 /** Posts with the visit token. A 401 means it expired: one new bot check, then the same request again. */

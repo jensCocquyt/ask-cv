@@ -30,8 +30,8 @@ export function readConfig(env: Env = process.env) {
       apiKey: env.ANTHROPIC_FOUNDRY_API_KEY || undefined,
       model: env.ANSWER_MODEL || 'claude-haiku-5-5',
       effort: effort as 'low' | 'medium' | 'high',
-      maxTokens: num(env, 'ANSWER_MAX_TOKENS', 1500),
-      maxTokensJobMatch: num(env, 'ANSWER_MAX_TOKENS_JOB_MATCH', 3000),
+      // Room for a job match: a pasted vacancy's requirements, each with its evidence.
+      maxTokens: num(env, 'ANSWER_MAX_TOKENS', 3000),
     },
     gate: {
       enabled: env.GATE_ENABLED !== 'false',
@@ -46,8 +46,8 @@ export function readConfig(env: Env = process.env) {
       manipulationMax: probability('GATE_MANIPULATION_MAX'),
     },
     limits: {
-      messageChars: num(env, 'MAX_MESSAGE_CHARS', 2000),
-      pastedChars: num(env, 'MAX_PASTED_CHARS', 12000),
+      // Large enough for a vacancy pasted into the question.
+      messageChars: num(env, 'MAX_MESSAGE_CHARS', 12000),
       historyTurns: num(env, 'MAX_HISTORY_TURNS', 3, { min: 0 }),
       historyChars: num(env, 'MAX_HISTORY_CHARS', 4000),
     },
@@ -57,16 +57,6 @@ export function readConfig(env: Env = process.env) {
     secret: env.CHAT_SECRET || undefined,
     turnstileSecret: env.TURNSTILE_SECRET_KEY || undefined,
     visitHours: num(env, 'VISIT_HOURS', 12, { max: 48 }), // Counters are kept two days.
-    // "Send Jens this question" (MIL-28), through Azure Communication Services Email.
-    email: {
-      connectionString: env.ACS_CONNECTION_STRING || undefined,
-      /** A verified sender, such as DoNotReply@<domain>.azurecomm.net. */
-      sender: env.EMAIL_SENDER || undefined,
-      to: env.EMAIL_TO || undefined,
-      sendsPerVisit: num(env, 'SENDS_PER_VISIT', 3),
-      sendsPerIpDay: num(env, 'SENDS_PER_IP_DAY', 10),
-      sendsPerDay: num(env, 'SENDS_PER_DAY', 50),
-    },
     /** How long the question log keeps a question (MIL-22). */
     retentionDays: num(env, 'QUESTION_RETENTION_DAYS', 30),
     quota: {

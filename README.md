@@ -32,16 +32,57 @@ npm --prefix api start      # functions on http://localhost:7071, proxied by Vit
 
 ## Chat function
 
+Two models in Microsoft Foundry, at most one call each per question:
+
+```mermaid
+flowchart LR
+  q[Question] --> gate{"Microsoft-Decision-1.1<br/>(gate)"}
+  gate -->|off topic, abuse, manipulation| outside[Outside what I do]
+  gate -->|pass| haiku["Claude Haiku 5.5<br/>+ all of content.json"]
+  haiku --> a[Answer]
+```
+
+Why the gate: it scores each message, with the last three turns, on five questions (on topic, follow-up, mixed, abuse, manipulation), and only a pass reaches Haiku. So off-topic, abusive and prompt-injection messages are stopped before the answer model, rather than relying only on the rules in Haiku's prompt. The thresholds are app settings, so they can be tuned without touching the prompt. If the gate fails, Haiku is not called.
+
+<details>
+<summary>Full request flow</summary>
+
+```mermaid
+flowchart TD
+  panel[Chat panel] -->|no visit token yet| ts[Cloudflare Turnstile]
+  ts --> visit["POST /api/visit<br/>checks Turnstile, returns signed visit token"]
+  visit --> chat
+  panel -->|question + visit token| chat[POST /api/chat]
+  chat --> on{CHAT_ENABLED?}
+  on -->|no| off[503]
+  on -->|yes| token{visit token valid?}
+  token -->|no| e401[401]
+  e401 -->|once: new Turnstile check, same request again| ts
+  token -->|yes| limits{"limits in Table storage<br/>30/visit · 40/h, 100/day per IP hash<br/>1000/day site · $0.50/day budget"}
+  limits -->|visit limit| limit["Limit reached (not logged)"]
+  limits -->|other limit| stopped["No answer (not logged)"]
+  limits -->|ok| gate{"gate: Microsoft-Decision-1.1<br/>message + last 3 turns"}
+  gate -->|blocked| outside[Outside what I do]
+  gate -->|error| noans[No answer]
+  gate -->|pass| model["answer: Claude Haiku 5.5 in Foundry<br/>DESIGN.md §9 rules + every passage of content.json<br/>(no retrieval)"]
+  model --> ground{passage ids valid?}
+  ground -->|no| noans
+  ground -->|yes| reply[Reply to panel]
+  outside & noans & reply --> log[(question log)]
+```
+
+</details>
+
 A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Cloudflare Turnstile widget. The function checks it once and returns `{ visit, questions }`: a signed visit token and the question limit.
 
-`POST /api/chat` takes `{ visit, message, pasted?, history? }` and returns a reply with a source tag, the answer, numbered citations, job-match requirements and suggestions (`api/src/chat/types.ts`).
+`POST /api/chat` takes `{ visit, message, history? }` and returns a reply with a source tag, the answer, numbered citations, job-match requirements and suggestions (`api/src/chat/types.ts`).
 
 1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the full output cap) and is booked at its real cost once the answer is in. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
 2. The gate (Microsoft-Decision-1.1 in Microsoft Foundry) scores the new message and the last three turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
 3. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON.
 4. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer".
 
-`POST /api/send-question` takes `{ visit, question, email }` and emails Jens the question with the visitor as reply-to. The address is not logged or stored. If ACS accepted the email but its delivery status is unknown (a timeout), the reply is `202 { sent: true, confirmed: false }`, so the visitor doesn't send it twice.
+"Send Jens this question" is a mailto link with the question filled in; there is no email service.
 
 `npm --prefix api run build` copies `docs/content.json` into `api/content/`. The function turns it into passages with ids like `experience.orise.stack`; entries marked `draft: true` are left out.
 
@@ -65,14 +106,14 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `ANTHROPIC_FOUNDRY_API_KEY` | | Foundry key for the answer model |
 | `ANSWER_MODEL` | `claude-haiku-5-5` | Deployment name of the answer model |
 | `ANSWER_EFFORT` | `low` | `low`, `medium` or `high` |
-| `ANSWER_MAX_TOKENS` / `ANSWER_MAX_TOKENS_JOB_MATCH` | `1500` / `3000` | Answer length caps |
+| `ANSWER_MAX_TOKENS` | `3000` | Answer length cap, with room for a job match |
 | `DECISION_ENDPOINT` | | Foundry resource endpoint, `https://<resource>.services.ai.azure.com` |
 | `DECISION_API_KEY` | | Foundry key for the gate |
 | `DECISION_DEPLOYMENT` | `microsoft-decision-1-1` | Deployment name of the gate model |
 | `GATE_ENABLED` | `true` | `false` skips the gate |
 | `GATE_ON_TOPIC_MIN` / `GATE_FOLLOW_UP_MIN` | `0.5` / `0.5` | A message passes when either is reached... |
 | `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` each | ...and all three stay below these |
-| `MAX_MESSAGE_CHARS` / `MAX_PASTED_CHARS` | `2000` / `12000` | Longest message and pasted text. The panel also caps sent questions at 2000 (`MAX_QUESTION_CHARS` in src/chat/copy.ts); change both together. |
+| `MAX_MESSAGE_CHARS` | `12000` | Longest message, with room for a pasted vacancy |
 | `MAX_HISTORY_TURNS` | `3` | Earlier turns sent with each question |
 | `STORAGE_CONNECTION_STRING` | | Storage account for the counters (`UseDevelopmentStorage=true` with Azurite locally) |
 | `CHAT_SECRET` | | Long random string. Signs visit tokens and keys the IP hashes; changing it ends every visit |
@@ -84,14 +125,11 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `DAILY_BUDGET_USD` | `0.5` | Site-wide spend per UTC day |
 | `ANSWER_PRICE_INPUT_PER_MTOK` / `ANSWER_PRICE_OUTPUT_PER_MTOK` | `0.1` / `0.5` | Answer model prices in dollars per million tokens (Claude Haiku 5.5) |
 | `GATE_PRICE_PER_CALL_USD` | `0` | Gate price per call, counted toward the budget |
-| `ACS_CONNECTION_STRING` | | Azure Communication Services resource, for "Send Jens this question" |
-| `EMAIL_SENDER` / `EMAIL_TO` | | Verified sender (`DoNotReply@<domain>.azurecomm.net`) and Jens's address |
-| `SENDS_PER_VISIT` / `SENDS_PER_IP_DAY` / `SENDS_PER_DAY` | `3` / `10` / `50` | Limits for "Send Jens this question" (the last one site-wide) |
 | `QUESTION_RETENTION_DAYS` | `30` | How long the question log keeps a question |
 
 ## Question log
 
-Every question goes to the `questions` table in the same storage account, one partition per UTC day: the message, whether it was pasted, the reply's tag and text, cited passages, job-match requirements, the gate's scores, the limit that stopped it if any, the cost in micro-dollars and the visit id. No IP address or name.
+Every question goes to the `questions` table in the same storage account, one partition per UTC day: the message, the reply's tag and text, cited passages, job-match requirements, the gate's scores, the limit that stopped it if any, the cost in micro-dollars and the visit id. No IP address or name.
 
 To read it:
 

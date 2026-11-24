@@ -40,13 +40,11 @@ export class BadRequest extends Error {}
 
 /** Validates the body and keeps only what the models may see. */
 export function parseRequest(body: unknown, limits: ChatConfig['limits']): Question {
-  const { message, pasted, history = [] } = (body ?? {}) as Record<string, unknown>;
+  const { message, history = [] } = (body ?? {}) as Record<string, unknown>;
   if (typeof message !== 'string' || !message.trim()) throw new BadRequest('"message" must be a non-empty string.');
   if (!Array.isArray(history)) throw new BadRequest('"history" must be an array.');
 
-  // "pasted" only raises the length cap. It buys no exemption at the gate.
-  const max = pasted === true ? limits.pastedChars : limits.messageChars;
-  if (message.length > max) throw new BadRequest(`"message" is longer than ${max} characters.`);
+  if (message.length > limits.messageChars) throw new BadRequest(`"message" is longer than ${limits.messageChars} characters.`);
 
   // Keep the last few turns (a turn is a question and its answer). Trim first, so a long forged history is never walked.
   const recent = limits.historyTurns ? history.slice(-limits.historyTurns * 2) : [];
@@ -58,7 +56,7 @@ export function parseRequest(body: unknown, limits: ChatConfig['limits']): Quest
     return { role, text: text.slice(0, limits.historyChars) } as const;
   });
 
-  return { message: message.trim(), pasted: pasted === true, history: turns };
+  return { message: message.trim(), history: turns };
 }
 
 /** What happened to one question: the reply, and what it took to get there. */

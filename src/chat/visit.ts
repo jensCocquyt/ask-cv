@@ -38,12 +38,12 @@ function loadScript(): Promise<void> {
   return script;
 }
 
-/** Runs the check in the panel's #turnstile box. It only shows itself when Cloudflare wants an interaction. */
+/** Runs the check in #turnstile-box. It only shows itself when Cloudflare wants an interaction. */
 async function turnstileToken(): Promise<string> {
   if (!SITE_KEY) throw new Error('VITE_TURNSTILE_SITE_KEY is not set');
   await loadScript();
   const turnstile = window.turnstile!;
-  const box = document.getElementById('turnstile') ?? document.body;
+  const box = document.getElementById('turnstile-box') ?? document.body;
   let id = '';
   return new Promise<string>((resolve, reject) => {
     id = turnstile.render(box, {

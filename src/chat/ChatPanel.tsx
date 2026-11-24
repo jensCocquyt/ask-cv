@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
 import { PRIVACY, RETENTION_DAYS, STARTERS, TAGS, WELCOME, WELCOME_MARKS, limitText, mailto, type PanelTag } from './copy';
-import { SendQuestion } from './SendQuestion';
 import { questionsPerVisit } from './visit';
 import type { Message, useChat } from './useChat';
 
@@ -57,7 +56,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
 
         {visit.messages.map((m, i) =>
           m.role === 'visitor' ? (
-            <VisitorMessage key={i} text={m.text} pasted={m.pasted} />
+            <VisitorMessage key={i} text={m.text} />
           ) : (
             <Reply key={i} reply={m.reply} question={questionBefore(visit.messages, i)} latest={m === last} onRetry={retry} onPick={send} onClose={onClose} />
           ),
@@ -120,12 +119,11 @@ function Reply({ reply, question, latest, onRetry, onPick, onClose }: ReplyProps
         {reply.requirements.length > 0 && <Requirements items={reply.requirements} />}
         {reply.requirements.length > 0 && <p className="chat__aside">No score, on purpose.</p>}
         {open.length > 0 && (
-          <SendQuestion
-            label={open.length === 1 ? 'Send Jens the open question' : `Send Jens the ${COUNT_WORDS[open.length] ?? open.length} open questions`}
-            question={`Open questions from a vacancy:\n${open.map((r) => `${r.ref}: ${r.text}`).join('\n')}`}
-          />
+          <a href={mailto('Open questions from a vacancy', open.map((r) => `${r.ref}: ${r.text}`).join('\n'))}>
+            {open.length === 1 ? 'Send Jens the open question' : `Send Jens the ${COUNT_WORDS[open.length] ?? open.length} open questions`}
+          </a>
         )}
-        {reply.tag === 'not_in_cv' && <SendQuestion label="Send Jens this question" question={question} />}
+        {reply.tag === 'not_in_cv' && <a href={mailto('A question from your site', question)}>Send Jens this question</a>}
         {reply.tag === 'no_answer' && latest && (
           <button type="button" className="chat__retry" onClick={onRetry}>
             Try again
@@ -213,25 +211,12 @@ function AssistantMessage({ tag, status, children }: { tag: PanelTag; status?: b
   );
 }
 
-function VisitorMessage({ text, pasted }: { text: string; pasted: boolean }) {
-  const [full, setFull] = useState(false);
-  const title = text.split('\n').find((line) => line.trim()) ?? '';
+function VisitorMessage({ text }: { text: string }) {
   return (
     <div className="msg msg--you">
       <p className="mono-label">You</p>
       <div className="bubble bubble--you">
-        {pasted ? (
-          <>
-            <p className="bubble__label">Pasted vacancy</p>
-            <p className="bubble__title">{title}</p>
-            {full && <p className="bubble__full">{text}</p>}
-            <button type="button" className="bubble__toggle" aria-expanded={full} onClick={() => setFull(!full)}>
-              {full ? 'Hide the full text' : 'Show the full text'}
-            </button>
-          </>
-        ) : (
-          <p className="bubble__full">{text}</p>
-        )}
+        <p className="bubble__full">{text}</p>
       </div>
     </div>
   );
@@ -254,29 +239,27 @@ interface ComposerProps {
   limited: boolean;
   busy: boolean;
   followUp: boolean;
-  onSend: (text: string, pasted: boolean) => void;
+  onSend: (text: string) => void;
   onStartOver: () => void;
 }
 
 function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProps) {
   const [text, setText] = useState('');
-  const [pasting, setPasting] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const canSend = !limited && !busy && text.trim().length > 0;
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
     if (!canSend) return;
-    onSend(text.trim(), pasting);
+    onSend(text.trim());
     setText('');
-    setPasting(false);
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    if (e.key === 'Enter' && !e.shiftKey && !pasting) submit(e);
+    if (e.key === 'Enter' && !e.shiftKey) submit(e);
   }
 
-  const placeholder = limited ? 'Limit reached for this visit' : pasting ? 'Paste the vacancy text' : followUp ? 'Ask a follow-up' : undefined;
+  const placeholder = limited ? 'Limit reached for this visit' : followUp ? 'Ask a follow-up' : undefined;
 
   return (
     <form className="composer" onSubmit={submit}>
@@ -287,7 +270,7 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
         <textarea
           id="chat-message"
           autoFocus
-          rows={pasting ? 6 : 2}
+          rows={2}
           value={text}
           placeholder={placeholder}
           disabled={limited}
@@ -295,9 +278,6 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
           onKeyDown={onKeyDown}
         />
         <div className="composer__row">
-          <button type="button" className="text-button" disabled={limited} onClick={() => setPasting(!pasting)}>
-            {pasting ? 'Type a question instead' : 'Paste a job description'}
-          </button>
           <button type="submit" className="send" disabled={!canSend}>
             Send
           </button>

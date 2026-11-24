@@ -49,12 +49,18 @@ describe('Chat', () => {
     expect(screen.getByLabelText('Your message')).toHaveFocus();
   });
 
+  it('keeps the id "turnstile" free, so window.turnstile stays the Cloudflare script', () => {
+    open();
+    expect(document.getElementById('turnstile')).toBeNull();
+    expect(document.getElementById('turnstile-box')).not.toBeNull();
+  });
+
   it('shows the answer with its source tag and citation', async () => {
     open();
     respond(200, fromCv);
     await ask('Has he built anything real-time?');
 
-    expect(sentBody(0)).toMatchObject({ message: 'Has he built anything real-time?', pasted: false, history: [] });
+    expect(sentBody(0)).toMatchObject({ message: 'Has he built anything real-time?', history: [] });
     expect(sentBody(0).visit).toMatch(/^v/);
     expect(screen.getByText('From the CV')).toBeInTheDocument();
     expect(screen.getByText('A real-time monitoring platform.')).toBeInTheDocument();
@@ -96,54 +102,13 @@ describe('Chat', () => {
     ]);
   });
 
-  it('sends an unanswered question to Jens with the visitor\'s email', async () => {
+  it('links an unanswered question to an email to Jens', async () => {
     open();
     respond(200, notInCv);
     await ask('Does he speak Spanish?');
-    fireEvent.click(screen.getByRole('button', { name: 'Send Jens this question' }));
-    expect(screen.getByLabelText('Your question')).toHaveValue('Does he speak Spanish?');
-    expect(screen.getByLabelText('Your question')).toHaveFocus();
-
-    fireEvent.change(screen.getByLabelText('Your email, so Jens can answer'), { target: { value: 'a@b.be' } });
-    respond(200, { sent: true });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send to Jens' })));
-
-    expect(fetchMock.mock.calls[1][0]).toBe('/api/send-question');
-    expect(sentBody(1)).toMatchObject({ question: 'Does he speak Spanish?', email: 'a@b.be' });
-    expect(screen.getByText('Sent. Jens will answer by email.')).toHaveFocus();
-  });
-
-  it('blocks a question that is too long to send', async () => {
-    open();
-    respond(200, notInCv);
-    await ask('Does he speak Spanish?');
-    fireEvent.click(screen.getByRole('button', { name: 'Send Jens this question' }));
-    fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'x'.repeat(2001) } });
-    expect(screen.getByText('Too long: 2001 of 2000 characters.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Send to Jens' })).toBeDisabled();
-  });
-
-  it('offers email when sending a question fails', async () => {
-    open();
-    respond(200, notInCv);
-    await ask('Does he speak Spanish?');
-    fireEvent.click(screen.getByRole('button', { name: 'Send Jens this question' }));
-    fireEvent.change(screen.getByLabelText('Your email, so Jens can answer'), { target: { value: 'a@b.be' } });
-    respond(502, { error: 'The email did not send.' });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send to Jens' })));
-
-    expect(screen.getByText(/That didn't send/)).toHaveFocus();
-    expect(screen.getByRole('link', { name: 'Email Jens instead' }).getAttribute('href')).toMatch(/^mailto:cocquytjens@gmail\.com\?/);
-
-    // A second try keeps focus on the button while sending, then announces the failure again.
-    let finish!: (res: Response) => void;
-    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)));
-    const send = screen.getByRole('button', { name: 'Send to Jens' });
-    send.focus();
-    await act(async () => fireEvent.click(send));
-    expect(screen.getByRole('button', { name: 'Sending' })).toHaveFocus();
-    await act(async () => finish(new Response(null, { status: 502 })));
-    expect(screen.getByText(/That didn't send/)).toHaveFocus();
+    const href = screen.getByRole('link', { name: 'Send Jens this question' }).getAttribute('href') ?? '';
+    expect(href).toMatch(/^mailto:cocquytjens@gmail\.com\?/);
+    expect(new URLSearchParams(href.split('?')[1]).get('body')).toBe('Does he speak Spanish?');
   });
 
   it('keeps the conversation when closed and counts answers on the button', async () => {
@@ -207,14 +172,33 @@ describe('Chat', () => {
     expect(screen.getByRole('link', { name: 'Email Jens' })).toBeInTheDocument();
   });
 
-  it('sends a pasted vacancy as pasted text', async () => {
+  it('links the open questions of a vacancy to an email to Jens', async () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: 'Paste a job description' }));
+    respond(200, {
+      tag: 'checked_against_cv',
+      answer: 'Partly.',
+      citations: [],
+      requirements: [
+        { ref: 'R1', text: 'React', evidence: 'backed', passageIds: [] },
+        { ref: 'R2', text: 'Kotlin', evidence: 'none', passageIds: [] },
+        { ref: 'R3', text: 'Go', evidence: 'none', passageIds: [] },
+      ],
+      suggestions: [],
+    } satisfies ChatReply);
+    await ask('Does he fit?');
+    const href = screen.getByRole('link', { name: 'Send Jens the two open questions' }).getAttribute('href') ?? '';
+    const params = new URLSearchParams(href.split('?')[1]);
+    expect(params.get('subject')).toBe('Open questions from a vacancy');
+    expect(params.get('body')).toBe('R2: Kotlin\nR3: Go');
+  });
+
+  it('sends a vacancy as an ordinary question', async () => {
+    open();
+    expect(screen.queryByRole('button', { name: /Paste a job description/ })).toBeNull();
     respond(200, notInCv);
-    await ask('Frontend lead\nWe use Angular.');
-    expect(sentBody(0).pasted).toBe(true);
-    expect(screen.getByText('Pasted vacancy')).toBeInTheDocument();
-    expect(screen.getByText('Frontend lead')).toBeInTheDocument();
+    await ask('Does Jens fit this description?\nFrontend lead. We use Angular.');
+    expect(sentBody(0)).not.toHaveProperty('pasted');
+    expect(sentBody(0).message).toBe('Does Jens fit this description?\nFrontend lead. We use Angular.');
   });
 });
 
@@ -226,7 +210,7 @@ describe('stored visit', () => {
 });
 
 describe('historyOf', () => {
-  const q = (text: string): Message => ({ role: 'visitor', text, pasted: false });
+  const q = (text: string): Message => ({ role: 'visitor', text });
   const a = (tag: ChatReply['tag'], answer: string): Message => ({ role: 'assistant', reply: { ...notInCv, tag, answer } });
 
   it('keeps the last three answered turns and skips failed or declined ones', () => {

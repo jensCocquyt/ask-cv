@@ -1,6 +1,5 @@
 // Canned replies for `npm run dev:mock`. Quotes come from docs/content.json; never part of the production build.
-// Trigger words: "real-time", "outside"/"hobbies", a pasted vacancy, "fail", "weather", "limit". Anything else is "Not in the CV".
-// mockSend: an email address with "fail" or "limit" in it gives that result.
+// Trigger words: "real-time", "outside"/"hobbies", "fit"/"vacancy", "fail", "weather", "limit". Anything else is "Not in the CV".
 import content from '../../docs/content.json';
 import type { ChatReply, Citation } from '../../api/src/chat/types';
 import { noAnswer, type Question } from './api';
@@ -15,8 +14,8 @@ function reply(tag: ChatReply['tag'], answer: string, extra: Partial<ChatReply> 
   return { tag, answer, citations: [], requirements: [], suggestions: [], ...extra };
 }
 
-function answerFor({ message, pasted }: Question): ChatReply {
-  if (pasted) {
+function answerFor({ message }: Question): ChatReply {
+  if (/\bfit|vacancy/i.test(message)) {
     return reply('checked_against_cv', 'A good part of this vacancy is backed by the CV. One requirement has nothing behind it.', {
       requirements: [
         { ref: 'R1', text: 'Angular and TypeScript', evidence: 'backed', passageIds: ['experience.orise.stack'] },
@@ -46,10 +45,4 @@ function answerFor({ message, pasted }: Question): ChatReply {
 export async function mockChat(question: Question): Promise<ChatReply> {
   await new Promise((resolve) => setTimeout(resolve, 900));
   return answerFor(question);
-}
-
-/** An address with "fail" in it fails, with "limit" hits the per-visit limit. */
-export async function mockSend(email: string): Promise<'sent' | 'limit' | 'failed'> {
-  await new Promise((resolve) => setTimeout(resolve, 600));
-  return /fail/.test(email) ? 'failed' : /limit/.test(email) ? 'limit' : 'sent';
 }

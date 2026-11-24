@@ -77,7 +77,6 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
         )}
       </div>
 
-      <div id="turnstile" className="chat__check" />
       <Composer limited={limited} busy={visit.pending} followUp={visit.messages.length > 0} onSend={send} onStartOver={startOver} />
     </aside>
   );
@@ -156,7 +155,9 @@ function Location({ text }: { text: string }) {
  */
 function showInCv(e: MouseEvent, passageId: string, close: () => void) {
   const entryId = passageId.split('.').slice(0, 2).join('.');
-  const target = document.querySelector<HTMLElement>(`[data-passage="${passageId}"]`) ?? document.getElementById(entryId);
+  // Compared, not put in a selector: the id comes from the API.
+  const field = [...document.querySelectorAll<HTMLElement>('[data-passage]')].find((el) => el.dataset.passage === passageId);
+  const target = field ?? document.getElementById(entryId);
   if (!target) return;
   e.preventDefault();
   if (window.matchMedia(PHONE).matches) close();

@@ -31,6 +31,8 @@ export function Chat({ children }: { children: ReactNode }) {
       <div className="layout" data-chat={open ? 'open' : 'closed'}>
         <div className="layout__page">{children}</div>
         {open && <ChatPanel chat={chat} onClose={() => setOpen(false)} />}
+        {/* Outside the panel, so it exists even when "Ask about this" sends before the panel renders. */}
+        <div id="turnstile" className="turnstile" />
         <button ref={askButton} type="button" className="ask-button ask-dock" hidden={open} onClick={() => setOpen(true)}>
           <BubbleIcon />
           {answers ? 'Back to the conversation' : 'Ask about Jens'}

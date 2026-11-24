@@ -15,10 +15,25 @@ export async function postChat(question: Question): Promise<ChatReply> {
   if (mock) return (await import('./mock')).mockChat(question);
   try {
     const res = await post('/api/chat', question);
-    return res.ok ? await res.json() : noAnswer;
+    const reply: unknown = res.ok ? await res.json() : null;
+    return isReply(reply) ? reply : noAnswer;
   } catch {
     return noAnswer;
   }
+}
+
+const TAGS = new Set<string>(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'no_answer', 'limit']);
+
+/** Guards the render against a malformed body or a stored reply from an older build. */
+export function isReply(x: unknown): x is ChatReply {
+  const r = x as ChatReply | null;
+  return (
+    typeof r?.answer === 'string' &&
+    TAGS.has(r.tag) &&
+    Array.isArray(r.citations) &&
+    Array.isArray(r.requirements) &&
+    Array.isArray(r.suggestions)
+  );
 }
 
 /** POST /api/send-question: emails Jens the question, with the visitor's address as reply-to. */

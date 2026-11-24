@@ -1,6 +1,6 @@
 import { useEffect, useReducer, type Dispatch } from 'react';
 import type { ChatReply, Turn } from '../../api/src/chat/types';
-import { noAnswer, postChat } from './api';
+import { isReply, noAnswer, postChat } from './api';
 
 export type VisitorMessage = { role: 'visitor'; text: string; pasted: boolean };
 export type Message = VisitorMessage | { role: 'assistant'; reply: ChatReply };
@@ -24,13 +24,17 @@ export function loadVisit(): Visit {
   const empty = { messages: [], limited: false, pending: false };
   try {
     const saved: Visit | null = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
-    if (!saved) return empty;
+    if (!saved || !Array.isArray(saved.messages) || !saved.messages.every(isMessage)) return empty;
     // A reload while waiting lost the reply: show it as failed, so "Try again" picks the question up.
     const lost = !saved.limited && saved.messages.at(-1)?.role === 'visitor';
     return { ...saved, pending: false, messages: lost ? [...saved.messages, { role: 'assistant', reply: noAnswer }] : saved.messages };
   } catch {
     return empty;
   }
+}
+
+function isMessage(m: Message) {
+  return m?.role === 'visitor' ? typeof m.text === 'string' : m?.role === 'assistant' && isReply(m.reply);
 }
 
 function saveVisit(visit: Visit) {

@@ -366,10 +366,11 @@
 }
 
 /* Turnstile shows itself here only when Cloudflare wants an interaction */
-.chat__check:not(:empty) {
-  padding: 8px 14px 0;
-  background: var(--paper);
-  border-top: var(--border);
+.turnstile {
+  position: fixed;
+  right: 16px;
+  bottom: 96px;
+  z-index: 30;
 }
 
 /* Message box */

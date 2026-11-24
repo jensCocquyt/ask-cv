@@ -17,15 +17,16 @@ export interface Quota {
 
 type Step = [Admission, string, string, number, number];
 
-export function quota(counters: Counters, config: ChatConfig['quota'], visitor: { visit: string; ipHash: string }, now = new Date()): Quota {
+export function quota(counters: Counters, config: ChatConfig['quota'], visitor: { visit: string; ipHash?: string }, now = new Date()): Quota {
   const day = now.toISOString().slice(0, 10);
   const hour = now.toISOString().slice(0, 13);
   return {
     async admit(reserve) {
+      const ip = visitor.ipHash;
+      // Without a client IP only the other limits apply, so unknown visitors don't share one bucket.
       const steps: Step[] = [
         ['visit', 'visit', visitor.visit, 1, config.perVisit],
-        ['ip', `ip-${hour}`, visitor.ipHash, 1, config.perIpHour],
-        ['ip', `ip-${day}`, visitor.ipHash, 1, config.perIpDay],
+        ...(ip ? ([['ip', `ip-${hour}`, ip, 1, config.perIpHour], ['ip', `ip-${day}`, ip, 1, config.perIpDay]] as Step[]) : []),
         ['site', `site-${day}`, 'questions', 1, config.perDay],
         ['budget', `site-${day}`, 'spend', reserve, config.dailyBudget],
       ];

@@ -27,6 +27,11 @@ describe('App', () => {
     expect(container.querySelector('a[href^="tel:"]')).toBeNull();
   });
 
+  it('offers the CV PDF as a download', () => {
+    render(<App />);
+    expect(screen.getByRole('link', { name: 'Download CV' })).toHaveAttribute('href', '/jens-cocquyt-cv.pdf');
+  });
+
   it('links Contact to the footer and the footer to email, LinkedIn and GitHub', () => {
     render(<App />);
     expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '#contact');

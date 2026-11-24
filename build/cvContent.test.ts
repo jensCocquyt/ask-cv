@@ -22,4 +22,9 @@ identity:
       expect(cv).not.toContain(assistantOnly);
     }
   });
+
+  it('exposes no contact field beyond email, LinkedIn and GitHub', () => {
+    const { contact } = cvContent(readFileSync('docs/content.yaml', 'utf8')) as { contact: object };
+    expect(Object.keys(contact).sort()).toEqual(['call_to_action', 'email', 'github', 'linkedin']);
+  });
 });

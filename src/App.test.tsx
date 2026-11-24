@@ -26,6 +26,7 @@ describe('App', () => {
     expect(container).not.toHaveTextContent('vinyl');
     expect(container).not.toHaveTextContent('Rosalía');
     expect(container).not.toHaveTextContent('Selected work');
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull();
   });
 
   it('links Contact to the footer and the footer to email, LinkedIn and GitHub', () => {

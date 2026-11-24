@@ -62,6 +62,7 @@
   --gutter-phone: 20px;
   --chat-width: 480px;
   --cv-gap: 36px 64px;
+  --cv-section-gap: 36px;      /* between sections in one CV column */
   --date-gutter: 104px;        /* hanging dates in Experience */
   --skill-label: 84px;
   --row-pad: 12px;

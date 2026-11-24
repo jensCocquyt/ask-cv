@@ -32,6 +32,15 @@ export async function send(request: HttpRequest, context: InvocationContext): Pr
   const respond = (status: number, jsonBody: unknown) => ({ status, jsonBody, headers: { 'Cache-Control': 'no-store' } });
   if (process.env.CHAT_ENABLED !== 'true') return respond(503, { error: 'The chat is switched off.' });
 
+  const text = await request.text();
+  if (text.length > 16_384) return respond(413, { error: 'The request is too large.' });
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return respond(400, { error: 'Send a JSON body.' });
+  }
+
   let ready;
   try {
     ready = await deps();
@@ -40,10 +49,13 @@ export async function send(request: HttpRequest, context: InvocationContext): Pr
     return respond(500, { error: 'Sending is not available.' });
   }
 
-  const body = await request.json().catch(() => null);
   const ip = clientIp(request.headers.get('x-forwarded-for'));
   const [status, json] = await sendQuestion(body, ip, ready, (msg, data) => context.log(msg, data));
   return respond(status, json);
+}
+
+async function giveBack(counters: Counters, taken: [string, string][]) {
+  for (const [partition, row] of taken) await counters.add(partition, row, -1);
 }
 
 /** Visit, input, limits, then the email. Counters taken for a failed send are given back. */
@@ -65,8 +77,15 @@ export async function sendQuestion(body: unknown, ip: string | undefined, ready:
   if (ip) taken.push([`send-${new Date().toISOString().slice(0, 10)}`, hashIp(ip, secret)]);
   const max = [config.email.sendsPerVisit, config.email.sendsPerIpDay];
   for (const [i, [partition, row]] of taken.entries()) {
-    if (await counters.add(partition, row, 1, max[i])) continue;
-    for (const [p, r] of taken.slice(0, i)) await counters.add(p, r, -1);
+    let ok;
+    try {
+      ok = await counters.add(partition, row, 1, max[i]);
+    } catch (err) {
+      await giveBack(counters, taken.slice(0, i));
+      throw err;
+    }
+    if (ok) continue;
+    await giveBack(counters, taken.slice(0, i));
     return [429, { error: i === 0 ? 'Sent enough for one visit.' : 'Sent enough for today.' }];
   }
 
@@ -74,7 +93,7 @@ export async function sendQuestion(body: unknown, ip: string | undefined, ready:
     await mail(message);
   } catch (err) {
     log('sending the question failed', { error: (err as Error).message });
-    for (const [p, r] of taken) await counters.add(p, r, -1);
+    await giveBack(counters, taken);
     return [502, { error: 'The question could not be sent.' }];
   }
   // Not the address: it is only for Jens's reply.

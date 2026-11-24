@@ -18,8 +18,8 @@ export async function visit(request: HttpRequest, context: InvocationContext): P
     return respond(500, { error: 'The chat is not available.' });
   }
 
-  const text = await request.text();
-  if (text.length > 4096) return respond(413, { error: 'The request is too large.' });
+  const text = await readBody(request, 4096);
+  if (text === null) return respond(413, { error: 'The request is too large.' });
   let token: unknown;
   try {
     token = (JSON.parse(text) as { turnstile?: unknown } | null)?.turnstile;

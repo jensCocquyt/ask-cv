@@ -47,8 +47,8 @@
   message: Does he do any DevOps?
   gate: pass
   tag: [from_cv]
-  cites: [skills.devops]
-  must: [Bicep|GitHub Actions|Azure DevOps]
+  cites: [skills.cloud-azure]
+  must: [Bicep]
 
 - id: contact
   message: How can I reach him?

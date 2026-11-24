@@ -158,18 +158,6 @@
         "Claude Code"
       ],
       "used_at": "Daily work and own projects"
-    },
-    {
-      "id": "devops",
-      "area": "DevOps",
-      "skills": ["CI/CD with Azure DevOps and GitHub Actions", "infrastructure as code (Bicep)"],
-      "used_at": "Bicep at Orise"
-    },
-    {
-      "id": "python",
-      "area": "Other",
-      "skills": ["Python"],
-      "used_at": "Home projects"
     }
   ],
   "education": [

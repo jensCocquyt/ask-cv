@@ -56,7 +56,7 @@ export function readConfig(env: Env = process.env) {
     /** Signs visit tokens and keys the IP hashes. */
     secret: env.CHAT_SECRET || undefined,
     turnstileSecret: env.TURNSTILE_SECRET_KEY || undefined,
-    visitHours: num(env, 'VISIT_HOURS', 12),
+    visitHours: num(env, 'VISIT_HOURS', 12, { max: 48 }), // Counters are kept two days.
     quota: {
       perVisit: num(env, 'QUESTIONS_PER_VISIT', 30),
       perIpHour: num(env, 'QUESTIONS_PER_IP_HOUR', 40),

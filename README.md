@@ -63,7 +63,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `STORAGE_CONNECTION_STRING` | | Storage account for the counters (`UseDevelopmentStorage=true` with Azurite locally) |
 | `CHAT_SECRET` | | Long random string. Signs visit tokens and keys the IP hashes; changing it ends every visit |
 | `TURNSTILE_SECRET_KEY` | | Cloudflare Turnstile secret key. Locally the test key `1x0000000000000000000000000000000AA` always passes |
-| `VISIT_HOURS` | `12` | How long a visit token lasts |
+| `VISIT_HOURS` | `12` | How long a visit token lasts (at most 48, the counters are kept two days) |
 | `QUESTIONS_PER_VISIT` | `30` | Visit limit ("Limit reached") |
 | `QUESTIONS_PER_IP_HOUR` / `QUESTIONS_PER_IP_DAY` | `40` / `100` | Per IP address, across visits |
 | `QUESTIONS_PER_DAY` | `1000` | Site-wide cap per UTC day |

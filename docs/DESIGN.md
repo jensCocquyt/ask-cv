@@ -188,7 +188,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
    - **Mentioned, but thin** (half-filled dot)
    - **Nothing found** (dashed, empty dot)
    Each requirement has a reference (R1, R2, ...).
-3. Under the card: "No score, on purpose." and a link "Send Jens the two open questions" (the count follows the "Nothing found" group).
+3. Under the card: "No score, on purpose." and a button "Send Jens the two open questions" that opens the send form (7.5) (the count follows the "Nothing found" group).
 4. In the CV, each matched passage or skill is highlighted and carries its R badge (mono, ink fill). Thin matches get a dashed outline instead of the highlighter. The rest is dimmed.
 
 Never show a percentage, a score, or a claim that Jens is an ideal fit.
@@ -202,6 +202,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 | Answer failed | Tag "No answer". "I couldn't get an answer just now. Your question is still here, nothing was lost." and a "Try again" button. |
 | Off-topic or hostile | Tag "Outside what I do". "I only answer questions about Jens: his work, his skills and what he's like to work with." plus one or two suggestions under "Try instead". |
 | Visit limit | Tag "Limit reached". "That's the limit for one visit: [N] questions. The CV is all still here, and Jens answers email himself." with an "Email Jens" link. The message box is disabled (`--disabled-bg`, `--disabled-border`, placeholder "Limit reached for this visit"). |
+| Send Jens this question | The button opens a form in the answer: the question (prefilled, editable, max 2000 characters) and "Your email, so Jens can answer", with "Send to Jens" and "Cancel". Results, announced in a `role="status"` line: "Sent. Jens will answer by email." · "Sending is limited for now." · "That didn't send." The last two keep the form and add an "Email Jens instead" link. |
 
 ## 8. Phone (390px)
 

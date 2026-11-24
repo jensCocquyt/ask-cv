@@ -4,7 +4,7 @@ Jens Cocquyt's portfolio and CV site with an AI assistant that answers questions
 
 - `docs/DESIGN.md`: source of truth for design and behaviour.
 - `src/styles/tokens.css`: design tokens. Use every colour and size through these variables.
-- `docs/content.yaml`: the only approved content about Jens. Nothing outside it may be shown or said.
+- `docs/content.json`: the only approved content about Jens. Nothing outside it may be shown or said.
 
 ## Layout
 
@@ -34,10 +34,21 @@ npm --prefix api start      # functions on http://localhost:7071, proxied by Vit
 `POST /api/chat` takes `{ message, pasted?, history? }` and returns a reply with a source tag, the answer, numbered citations, job-match requirements and suggestions (`api/src/chat/types.ts`).
 
 1. The gate (Microsoft-Decision-1.1 in Microsoft Foundry) scores the new message and the last three turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
-2. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.yaml, and returns structured JSON.
+2. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON.
 3. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer".
 
-`npm --prefix api run build` copies `docs/content.yaml` into `api/content/`. The function turns it into passages with ids like `experience.orise.stack`; entries marked `draft: true` are left out.
+`npm --prefix api run build` copies `docs/content.json` into `api/content/`. The function turns it into passages with ids like `experience.orise.stack`; entries marked `draft: true` are left out.
+
+Rules for `docs/content.json` (JSON has no comments, so they live here):
+
+- Every entry in a list has an `id`. Set `"draft": true` to keep an entry out until it is confirmed.
+- `experience`: newest first. `home_line` is what the first screen shows. All clients may be named.
+- `skills`: no percentages or self-ratings.
+- `education`: certifications are left out on purpose: they are old.
+- `contact`: no phone number on the site or from the assistant.
+- `personal`: assistant only, never on the CV page. Used only when a visitor asks something personal, and only as written.
+- `opinions`: views the assistant may quote in Jens's name.
+- `off_limits`: topics the assistant declines and redirects to Jens.
 
 App settings (in Azure, or `api/local.settings.json` locally):
 

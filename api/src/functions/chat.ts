@@ -10,7 +10,7 @@ import { BadRequest, handleChat, noAnswer, type ChatDeps } from '../chat/handle'
 
 let cached: Omit<ChatDeps, 'log'> | undefined;
 
-/** Built on the first request and kept: a missing setting or content.yaml throws here. */
+/** Built on the first request and kept: a missing setting or content.json throws here. */
 function deps(): Omit<ChatDeps, 'log'> {
   if (!cached) {
     const config = readConfig();

@@ -1,0 +1,39 @@
+import cv from 'virtual:cv-content';
+
+// The CV subset of docs/content.yaml, built by build/cvContent.ts. Drafts are already removed.
+
+export interface Role {
+  id: string;
+  company: string;
+  relation?: string;
+  role: string;
+  period: string;
+  note?: string;
+  built?: string;
+  responsibilities?: string[];
+  stack?: string[];
+}
+
+export interface SkillEntry {
+  id: string;
+  area: string;
+  skills: string[];
+  used_at: string;
+}
+
+export interface Degree {
+  id: string;
+  degree: string;
+  school: string;
+  period: string;
+}
+
+export interface Content {
+  identity: { name: string; eyebrow: string; intro: string; cv_last_updated: string };
+  experience: Role[];
+  skills: SkillEntry[];
+  education: Degree[];
+  contact: { email: string; linkedin: string; github: string; call_to_action: string };
+}
+
+export const content = cv as Content;

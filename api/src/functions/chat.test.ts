@@ -5,7 +5,7 @@ import { chat } from './chat';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as InvocationContext;
 function req(body: string): HttpRequest {
-  return { text: async () => body, headers: new Headers() } as unknown as HttpRequest;
+  return { body: new Blob([body]).stream(), headers: new Headers() } as unknown as HttpRequest;
 }
 const request = req(JSON.stringify({ message: 'Hi', visit: issueVisit('s3cret') }));
 

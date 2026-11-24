@@ -162,14 +162,15 @@ describe('handleChat question log', () => {
     );
   });
 
-  it('records a question stopped by a limit', async () => {
+  it('does not record a question stopped by a limit', async () => {
     const record = vi.fn(async () => {});
     const config = readConfig({ QUESTIONS_PER_VISIT: '1' });
     const counters = memoryCounters();
     const d = () => deps({ config, record, quota: quota(counters, config.quota, { visit: 'v', ipHash: 'ip' }) });
     await handleChat({ message: 'One' }, d());
     await handleChat({ message: 'Two' }, d());
-    expect(record).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ limit: 'visit', cost: 0 }));
+    // A visit past its limit could otherwise keep writing rows for free.
+    expect(record).toHaveBeenCalledTimes(1);
   });
 
   it('still answers when logging fails', async () => {

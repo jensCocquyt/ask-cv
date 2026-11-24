@@ -75,7 +75,8 @@ export interface Outcome {
 export async function handleChat(body: unknown, deps: ChatDeps): Promise<ChatReply> {
   const question = parseRequest(body, deps.config.limits);
   const outcome = await checkAndAsk(question, deps);
-  if (deps.record) await deps.record(question, outcome).catch((err) => deps.log('logging the question failed', { error: (err as Error).message }));
+  // A question stopped by a limit is not logged: it costs nothing, so logging it would let a visit write rows without limit.
+  if (deps.record && !outcome.limit) await deps.record(question, outcome).catch((err) => deps.log('logging the question failed', { error: (err as Error).message }));
   return outcome.reply;
 }
 

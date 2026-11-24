@@ -76,6 +76,22 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `ACS_CONNECTION_STRING` | | Azure Communication Services resource, for "Send Jens this question" |
 | `EMAIL_SENDER` / `EMAIL_TO` | | Verified sender (`DoNotReply@<domain>.azurecomm.net`) and Jens's address |
 | `SENDS_PER_VISIT` / `SENDS_PER_IP_DAY` / `SENDS_PER_DAY` | `3` / `10` / `50` | Limits for "Send Jens this question" (the last one site-wide) |
+| `QUESTION_RETENTION_DAYS` | `30` | How long the question log keeps a question |
+
+## Question log
+
+Every question goes to the `questions` table in the same storage account, one partition per UTC day: the message, whether it was pasted, the reply's tag and text, cited passages, job-match requirements, the gate's scores, the limit that stopped it if any, the cost in micro-dollars and the visit id. No IP address or name.
+
+To read it:
+
+```sh
+STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions        # last 7 days
+STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions -- 30  # last 30 days
+```
+
+Or open the table in the Azure portal (storage account, Storage browser, Tables).
+
+Rows older than `QUESTION_RETENTION_DAYS` are deleted by the chat once a day, and by `.github/workflows/purge-questions.yml` every night (which also deletes counters older than 2 days), which needs the repository secret `STORAGE_CONNECTION_STRING`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too.
 
 ## Checks
 

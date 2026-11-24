@@ -67,6 +67,8 @@ export function readConfig(env: Env = process.env) {
       sendsPerIpDay: num(env, 'SENDS_PER_IP_DAY', 10),
       sendsPerDay: num(env, 'SENDS_PER_DAY', 50),
     },
+    /** How long the question log keeps a question (MIL-22). */
+    retentionDays: num(env, 'QUESTION_RETENTION_DAYS', 30),
     quota: {
       perVisit: num(env, 'QUESTIONS_PER_VISIT', 30),
       perIpHour: num(env, 'QUESTIONS_PER_IP_HOUR', 40),

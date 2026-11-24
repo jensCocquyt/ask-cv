@@ -18,7 +18,7 @@ export async function visit(request: HttpRequest, context: InvocationContext): P
   }
 
   const text = await request.text();
-  if (text.length > 4096) return respond(413, { error: 'The request is too large.' });
+  if (Buffer.byteLength(text) > 4096) return respond(413, { error: 'The request is too large.' });
   let token: unknown;
   try {
     token = (JSON.parse(text) as { turnstile?: unknown } | null)?.turnstile;

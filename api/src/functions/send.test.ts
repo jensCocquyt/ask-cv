@@ -23,10 +23,18 @@ describe('POST /api/send-question', () => {
     expect((await send(big, context)).status).toBe(413);
   });
 
+  it('needs a visit before touching storage', async () => {
+    vi.stubEnv('CHAT_ENABLED', 'true');
+    vi.stubEnv('CHAT_SECRET', 's3cret');
+    expect((await send(req, context)).status).toBe(401);
+  });
+
   it('fails loudly without its settings', async () => {
     vi.stubEnv('CHAT_ENABLED', 'true');
+    vi.stubEnv('CHAT_SECRET', 's3cret');
     vi.stubEnv('ACS_CONNECTION_STRING', '');
-    expect((await send(req, context)).status).toBe(500);
+    const withVisit = { text: async () => JSON.stringify({ visit: issueVisit('s3cret') }), headers: new Headers() } as unknown as HttpRequest;
+    expect((await send(withVisit, context)).status).toBe(500);
   });
 });
 
@@ -64,6 +72,12 @@ describe('sendQuestion', () => {
     expect(await sendQuestion(b, '203.0.113.7', r, log)).toEqual([429, { error: 'Sent enough for today.' }]);
     // Another IP can still use the same visit.
     expect((await sendQuestion(b, '198.51.100.1', r, log))[0]).toBe(200);
+  });
+
+  it('caps sends per day site-wide', async () => {
+    const r = { ...ready(), config: readConfig({ SENDS_PER_DAY: '2' }) };
+    for (const ip of ['1.1.1.1', '2.2.2.2']) expect((await sendQuestion(body(), ip, r, log))[0]).toBe(200);
+    expect((await sendQuestion(body(), '3.3.3.3', r, log))[0]).toBe(429);
   });
 
   it('applies only the per-visit limit without a client IP', async () => {

@@ -65,6 +65,7 @@ export function readConfig(env: Env = process.env) {
       to: env.EMAIL_TO || undefined,
       sendsPerVisit: num(env, 'SENDS_PER_VISIT', 3),
       sendsPerIpDay: num(env, 'SENDS_PER_IP_DAY', 10),
+      sendsPerDay: num(env, 'SENDS_PER_DAY', 50),
     },
     quota: {
       perVisit: num(env, 'QUESTIONS_PER_VISIT', 30),

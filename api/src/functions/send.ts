@@ -33,7 +33,7 @@ export async function send(request: HttpRequest, context: InvocationContext): Pr
   if (process.env.CHAT_ENABLED !== 'true') return respond(503, { error: 'The chat is switched off.' });
 
   const text = await request.text();
-  if (text.length > 16_384) return respond(413, { error: 'The request is too large.' });
+  if (Buffer.byteLength(text) > 16_384) return respond(413, { error: 'The request is too large.' });
   let body: unknown;
   try {
     body = JSON.parse(text);
@@ -43,6 +43,10 @@ export async function send(request: HttpRequest, context: InvocationContext): Pr
 
   let ready;
   try {
+    // The visit is checked before anything touches storage or the mailer.
+    const { secret, visitHours } = readConfig();
+    if (!secret) throw new Error('Set CHAT_SECRET.');
+    if (!readVisit((body as { visit?: unknown } | null)?.visit, secret, visitHours)) return respond(401, { error: 'Start a visit first (POST /api/visit).' });
     ready = await deps();
   } catch (err) {
     context.error('send-question is not configured', (err as Error).message);
@@ -73,9 +77,10 @@ export async function sendQuestion(body: unknown, ip: string | undefined, ready:
   }
 
   // Without a client IP only the per-visit limit applies, so unknown visitors don't share one bucket.
-  const taken: [string, string][] = [['send', visit]];
-  if (ip) taken.push([`send-${new Date().toISOString().slice(0, 10)}`, hashIp(ip, secret)]);
-  const max = [config.email.sendsPerVisit, config.email.sendsPerIpDay];
+  const day = new Date().toISOString().slice(0, 10);
+  const taken: [string, string][] = [['send', visit], [`send-${day}`, 'site']];
+  const max = [config.email.sendsPerVisit, config.email.sendsPerDay, config.email.sendsPerIpDay];
+  if (ip) taken.push([`send-${day}`, hashIp(ip, secret)]);
   for (const [i, [partition, row]] of taken.entries()) {
     let ok;
     try {

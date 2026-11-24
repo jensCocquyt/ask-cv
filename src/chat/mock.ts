@@ -1,14 +1,12 @@
-// Canned replies for `npm run dev:mock`. Quotes come from docs/content.yaml; never part of the production build.
+// Canned replies for `npm run dev:mock`. Quotes come from docs/content.json; never part of the production build.
 // Trigger words: "real-time", "outside"/"hobbies", a pasted vacancy, "fail", "weather", "limit". Anything else is "Not in the CV".
-import { parse } from 'yaml';
-import raw from '../../docs/content.yaml?raw';
+import content from '../../docs/content.json';
 import type { ChatReply, Citation } from '../../api/src/chat/types';
 import { noAnswer, type Question } from './api';
 import { QUESTIONS_PER_VISIT, limitText } from './copy';
 
-const content = parse(raw);
-const orise = content.experience.find((e: { id: string }) => e.id === 'orise');
-const hobbies = content.personal.find((p: { id: string }) => p.id === 'hobbies');
+const orise = content.experience.find((e) => e.id === 'orise')!;
+const hobbies = content.personal.find((p) => p.id === 'hobbies')!;
 
 const cite = (n: number, passageId: string, location: string, text: string): Citation => ({ n, passageId, location, text });
 
@@ -31,8 +29,8 @@ function answerFor({ message, pasted }: Question): ChatReply {
   if (/real-?time/i.test(message)) {
     return reply('from_cv', 'Yes. At Orise he built a real-time monitoring platform for industrial machines, with the data flows on SignalR and Event Hub.', {
       citations: [
-        cite(1, 'experience.orise.built', 'Experience · Orise', orise.built),
-        cite(2, 'experience.orise.responsibilities', 'Experience · Orise', orise.responsibilities[4]),
+        cite(1, 'experience.orise.built', 'Experience · Orise', orise.built!),
+        cite(2, 'experience.orise.responsibilities', 'Experience · Orise', orise.responsibilities![4]),
       ],
       suggestions: ['Which stack did he use there?', 'Did he set up the architecture?'],
     });

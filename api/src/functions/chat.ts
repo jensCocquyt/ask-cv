@@ -21,7 +21,7 @@ type Ready = Omit<ChatDeps, 'log' | 'quota' | 'record'> & {
   purge: () => Promise<unknown>;
 };
 
-/** Built on the first request and kept: a missing setting or content.yaml throws here. */
+/** Built on the first request and kept: a missing setting or content.json throws here. */
 async function build(): Promise<Ready> {
   const config = readConfig();
   const content = loadContent();

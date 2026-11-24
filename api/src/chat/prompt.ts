@@ -1,7 +1,7 @@
 import type { CompiledContent, Passage } from './content';
 import type { Turn } from './types';
 
-// The rules come from DESIGN.md section 9. The content is docs/content.yaml.
+// The rules come from DESIGN.md section 9. The content is docs/content.json.
 
 const RULES = `You are "Ask Jens", an AI assistant on Jens Cocquyt's CV site. You are an AI about Jens, never Jens himself.
 

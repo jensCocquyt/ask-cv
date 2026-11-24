@@ -45,7 +45,7 @@ jobs:
             - Security: secrets in code, unsafe handling of visitor input, prompt injection
               paths into the assistant, missing limits on the API.
             - Project rules: colours and sizes only through the CSS variables in tokens.css;
-              no CV content or personal facts that are not in docs/content.yaml; bracketed
+              no CV content or personal facts that are not in docs/content.json; bracketed
               placeholders stay visible; decisions in DESIGN.md section 2 are not changed;
               accessibility rules in DESIGN.md section 11.
             - Missing tests for new behaviour.

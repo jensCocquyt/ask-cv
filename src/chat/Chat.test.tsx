@@ -132,8 +132,18 @@ describe('Chat', () => {
     respond(502, { error: 'The email did not send.' });
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send to Jens' })));
 
-    expect(screen.getByText(/That didn't send/)).toBeInTheDocument();
+    expect(screen.getByText(/That didn't send/)).toHaveFocus();
     expect(screen.getByRole('link', { name: 'Email Jens instead' }).getAttribute('href')).toMatch(/^mailto:cocquytjens@gmail\.com\?/);
+
+    // A second try keeps focus on the button while sending, then announces the failure again.
+    let finish!: (res: Response) => void;
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)));
+    const send = screen.getByRole('button', { name: 'Send to Jens' });
+    send.focus();
+    await act(async () => fireEvent.click(send));
+    expect(screen.getByRole('button', { name: 'Sending' })).toHaveFocus();
+    await act(async () => finish(new Response(null, { status: 502 })));
+    expect(screen.getByText(/That didn't send/)).toHaveFocus();
   });
 
   it('keeps the conversation when closed and counts answers on the button', async () => {

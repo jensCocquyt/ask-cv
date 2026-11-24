@@ -20,14 +20,15 @@ export function SendQuestion({ label, question }: { label: string; question: str
   const opener = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
-  const touched = useRef(false);
+  const wasOpen = useRef(false);
   const tooLong = text.trim().length > MAX_QUESTION_CHARS;
 
   // Focus follows the form (DESIGN.md 11): into it on open, to the status once sent, back to the opener on cancel.
   useEffect(() => {
+    // Only on a real close, so a mount (run twice in StrictMode) never takes focus.
     if (open) field.current?.focus();
-    else if (touched.current) opener.current?.focus();
-    touched.current = true;
+    else if (wasOpen.current) opener.current?.focus();
+    wasOpen.current = open;
   }, [open]);
 
   // A failure keeps the form open; focus goes to the status so the fallback link is next.

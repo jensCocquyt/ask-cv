@@ -3,10 +3,8 @@
 export const EMAIL = 'cocquytjens@gmail.com';
 export const QUESTIONS_PER_VISIT = 30;
 export const RETENTION_DAYS = 30;
-/** The function's MAX_MESSAGE_CHARS default, which /api/send-question also applies to the question. */
-export const MAX_QUESTION_CHARS = 2000;
 export const PRIVACY =
-  "The assistant on this site is an AI model, hosted on Microsoft Azure. When you ask it something, your question goes to that model to get an answer. I keep the questions for 30 days so I can see what people ask and improve the answers, and then they're deleted. I don't store your name or track you across other sites. If you use \"Send Jens this question\", I get your question and the email address you fill in, and I only use it to answer you. Questions about your data: cocquytjens@gmail.com.";
+  "The assistant on this site is an AI model, hosted on Microsoft Azure. When you ask it something, your question goes to that model to get an answer. I keep the questions for 30 days so I can see what people ask and improve the answers, and then they're deleted. I don't store your name or track you across other sites. Questions about your data: cocquytjens@gmail.com.";
 
 export const WELCOME =
   "Hi. I've read Jens's CV and a few things he approved beyond it. Ask about his work, paste a vacancy to see where he fits and where he doesn't, or ask what he's like outside work.";
@@ -30,6 +28,16 @@ export const TAGS = {
 
 export type PanelTag = keyof typeof TAGS;
 
+/** Mail clients drop or refuse mailto links much past 2000 characters, so a long body is cut (visibly, in the draft). */
+const MAX_MAILTO = 1900;
+
 export function mailto(subject: string, body = '') {
-  return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const start = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=`;
+  let chars = Array.from(body); // whole code points, so a cut never splits an emoji
+  let text = body;
+  while (start.length + encodeURIComponent(text).length > MAX_MAILTO) {
+    chars = chars.slice(0, Math.floor(chars.length * 0.9));
+    text = `${chars.join('')}…`;
+  }
+  return start + encodeURIComponent(text);
 }

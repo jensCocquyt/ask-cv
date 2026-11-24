@@ -55,13 +55,10 @@ jobs:
           STORAGE_CONNECTION_STRING: ${{ secrets.STORAGE_CONNECTION_STRING }}
           CHAT_SECRET: ${{ secrets.CHAT_SECRET }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
-          ACS_CONNECTION_STRING: ${{ secrets.ACS_CONNECTION_STRING }}
-          EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
-          EMAIL_TO: ${{ secrets.EMAIL_TO }}
         run: |
           settings=()
           for name in CHAT_ENABLED ANTHROPIC_FOUNDRY_RESOURCE ANTHROPIC_FOUNDRY_API_KEY DECISION_ENDPOINT DECISION_API_KEY \
-            STORAGE_CONNECTION_STRING CHAT_SECRET TURNSTILE_SECRET_KEY ACS_CONNECTION_STRING EMAIL_SENDER EMAIL_TO; do
+            STORAGE_CONNECTION_STRING CHAT_SECRET TURNSTILE_SECRET_KEY; do
             if [ -n "${!name}" ]; then settings+=("$name=${!name}"); fi
           done
           if [ ${#settings[@]} -eq 0 ]; then echo "No settings to copy."; exit 0; fi

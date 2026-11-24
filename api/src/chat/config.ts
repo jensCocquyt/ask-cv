@@ -57,16 +57,6 @@ export function readConfig(env: Env = process.env) {
     secret: env.CHAT_SECRET || undefined,
     turnstileSecret: env.TURNSTILE_SECRET_KEY || undefined,
     visitHours: num(env, 'VISIT_HOURS', 12, { max: 48 }), // Counters are kept two days.
-    // "Send Jens this question" (MIL-28), through Azure Communication Services Email.
-    email: {
-      connectionString: env.ACS_CONNECTION_STRING || undefined,
-      /** A verified sender, such as DoNotReply@<domain>.azurecomm.net. */
-      sender: env.EMAIL_SENDER || undefined,
-      to: env.EMAIL_TO || undefined,
-      sendsPerVisit: num(env, 'SENDS_PER_VISIT', 3),
-      sendsPerIpDay: num(env, 'SENDS_PER_IP_DAY', 10),
-      sendsPerDay: num(env, 'SENDS_PER_DAY', 50),
-    },
     /** How long the question log keeps a question (MIL-22). */
     retentionDays: num(env, 'QUESTION_RETENTION_DAYS', 30),
     quota: {

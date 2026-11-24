@@ -74,4 +74,17 @@ describe('purgeOlderThan', () => {
     expect(filter).toBe("Timestamp lt datetime'2026-11-22T00:00:00.000Z'");
     expect(deleted).toEqual(['p/a', 'p/b']);
   });
+
+  it('skips rows another purge already deleted', async () => {
+    const table = {
+      async *listEntities() {
+        yield { partitionKey: 'p', rowKey: 'a' };
+        yield { partitionKey: 'p', rowKey: 'b' };
+      },
+      async deleteEntity(_p: string, r: string) {
+        if (r === 'a') throw Object.assign(new Error('gone'), { statusCode: 404 });
+      },
+    };
+    expect(await purgeOlderThan(table as unknown as TableClient, 2)).toBe(1);
+  });
 });

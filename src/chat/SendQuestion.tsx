@@ -24,7 +24,8 @@ export function SendQuestion({ label, question }: { label: string; question: str
 
   // Focus follows the form (DESIGN.md 11): into it on open, to the status once sent, back to the opener on cancel.
   useEffect(() => {
-    if (result === 'sent') status.current?.focus();
+    // A failure keeps the form open; focus goes to the status so the fallback link is next.
+    if (result) status.current?.focus();
     else if (open) field.current?.focus();
     else if (touched.current) opener.current?.focus();
     touched.current = true;

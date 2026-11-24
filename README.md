@@ -75,7 +75,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `GATE_PRICE_PER_CALL_USD` | `0` | Gate price per call, counted toward the budget |
 | `ACS_CONNECTION_STRING` | | Azure Communication Services resource, for "Send Jens this question" |
 | `EMAIL_SENDER` / `EMAIL_TO` | | Verified sender (`DoNotReply@<domain>.azurecomm.net`) and Jens's address |
-| `SENDS_PER_VISIT` / `SENDS_PER_IP_DAY` | `3` / `10` | Limits for "Send Jens this question" |
+| `SENDS_PER_VISIT` / `SENDS_PER_IP_DAY` / `SENDS_PER_DAY` | `3` / `10` / `50` | Limits for "Send Jens this question" (the last one site-wide) |
 
 ## Checks
 

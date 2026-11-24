@@ -4,6 +4,7 @@ import { BadRequest } from '../chat/handle';
 import { acsMailer, parseSend, questionMail, type Mailer } from '../chat/send';
 import { openTable, tableCounters, type Counters } from '../chat/store';
 import { clientIp, hashIp, readVisit } from '../chat/visit';
+import { readBody } from './body';
 
 // POST /api/send-question: { visit, question, email } → { sent: true }. Emails Jens the question.
 
@@ -32,8 +33,8 @@ export async function send(request: HttpRequest, context: InvocationContext): Pr
   const respond = (status: number, jsonBody: unknown) => ({ status, jsonBody, headers: { 'Cache-Control': 'no-store' } });
   if (process.env.CHAT_ENABLED !== 'true') return respond(503, { error: 'The chat is switched off.' });
 
-  const text = await request.text();
-  if (text.length > 16_384) return respond(413, { error: 'The request is too large.' });
+  const text = await readBody(request, 16_384);
+  if (text === null) return respond(413, { error: 'The request is too large.' });
   let body: unknown;
   try {
     body = JSON.parse(text);
@@ -43,6 +44,10 @@ export async function send(request: HttpRequest, context: InvocationContext): Pr
 
   let ready;
   try {
+    // The visit is checked before anything touches storage or the mailer.
+    const { secret, visitHours } = readConfig();
+    if (!secret) throw new Error('Set CHAT_SECRET.');
+    if (!readVisit((body as { visit?: unknown } | null)?.visit, secret, visitHours)) return respond(401, { error: 'Start a visit first (POST /api/visit).' });
     ready = await deps();
   } catch (err) {
     context.error('send-question is not configured', (err as Error).message);
@@ -54,8 +59,11 @@ export async function send(request: HttpRequest, context: InvocationContext): Pr
   return respond(status, json);
 }
 
-async function giveBack(counters: Counters, taken: [string, string][]) {
-  for (const [partition, row] of taken) await counters.add(partition, row, -1);
+type Count = [partition: string, row: string, max: number];
+
+/** A give-back that fails leaves the counter too high, which is the safe side, so it doesn't stop the others. */
+async function giveBack(counters: Counters, taken: Count[]) {
+  for (const [partition, row] of taken) await counters.add(partition, row, -1).catch(() => false);
 }
 
 /** Visit, input, limits, then the email. Counters taken for a failed send are given back. */
@@ -72,14 +80,15 @@ export async function sendQuestion(body: unknown, ip: string | undefined, ready:
     throw err;
   }
 
-  // Without a client IP only the per-visit limit applies, so unknown visitors don't share one bucket.
-  const taken: [string, string][] = [['send', visit]];
-  if (ip) taken.push([`send-${new Date().toISOString().slice(0, 10)}`, hashIp(ip, secret)]);
-  const max = [config.email.sendsPerVisit, config.email.sendsPerIpDay];
-  for (const [i, [partition, row]] of taken.entries()) {
+  // Without a client IP the per-IP limit is skipped, so unknown visitors don't share one bucket.
+  const day = new Date().toISOString().slice(0, 10);
+  const { sendsPerVisit, sendsPerDay, sendsPerIpDay } = config.email;
+  const taken: Count[] = [['send', visit, sendsPerVisit], [`send-${day}`, 'site', sendsPerDay]];
+  if (ip) taken.push([`send-${day}`, hashIp(ip, secret), sendsPerIpDay]);
+  for (const [i, [partition, row, max]] of taken.entries()) {
     let ok;
     try {
-      ok = await counters.add(partition, row, 1, max[i]);
+      ok = await counters.add(partition, row, 1, max);
     } catch (err) {
       await giveBack(counters, taken.slice(0, i));
       throw err;

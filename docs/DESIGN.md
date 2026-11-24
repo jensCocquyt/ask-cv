@@ -39,7 +39,7 @@ Rejected along the way, for context: an ask bar at the top of the home page, a t
 | Ask tapped | Chat just opened: welcome message and starter questions | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Opened |
 | Conversation | Three exchanges, one passage marked in the CV | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Chat |
 | Chat closed | Conversation kept, marks kept, button reads "Back to the conversation" | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Closed |
-| Job match | Pasted vacancy, grouped requirements, CV marked with R numbers | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Match |
+| Job match | Vacancy pasted into a question, grouped requirements, CV marked with R numbers | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Match |
 | Chat states | Waiting, failed answer, off-topic question, visit limit | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-States |
 | Phone home | 390px wide | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Phone-Home |
 | Phone chat | Full-screen chat sheet | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Phone-Chat |
@@ -171,7 +171,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 
 **Follow-up suggestions.** Right-aligned group under the last answer, mono label "Ask next" (or "Start with one of these" in the welcome state). Each suggestion is an outlined bubble (1px ink, radius 14 14 4 14, min-height 44px): it looks like a visitor message that hasn't been sent yet. Two or three at most.
 
-**Message box.** `--paper` strip with a 1px ink top border. Mono label "Your message". White box, 1px ink border with a 4px bottom border: a two-line textarea, then a row with a "Paste a job description" text button on the left and a yellow "Send" button on the right. Footnote (12.5px): "Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy" and a "Start over" text button.
+**Message box.** `--paper` strip with a 1px ink top border. Mono label "Your message". White box, 1px ink border with a 4px bottom border: a two-line textarea, then a row with a yellow "Send" button on the right. Footnote (12.5px): "Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy" and a "Start over" text button.
 
 ### 7.3 Marking the CV
 
@@ -182,7 +182,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 
 ### 7.4 Job match
 
-1. The visitor pastes a vacancy. It appears as a visitor bubble with a small "Pasted vacancy" label, the job title, and a "Show the full text" toggle.
+1. The visitor asks whether Jens fits a role, usually with the vacancy pasted into the question ("Does Jens fit this description? ..."). There is no separate paste mode: it is an ordinary visitor message.
 2. The assistant answers with the tag "Checked against the CV": one or two sentences of honest overall assessment, then a card with the requirements in three groups:
    - **Backed by a passage in the CV** (filled dot)
    - **Mentioned, but thin** (half-filled dot)
@@ -238,7 +238,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Assistant's name on messages | Ask Jens |
 | Welcome | Hi. I've read Jens's CV and a few things he approved beyond it. Ask about his work, paste a vacancy to see where he fits and where he doesn't, or ask what he's like outside work. |
 | Starters | Has he built anything real-time? · Would Jens fit our team? · Who is he outside work? |
-| Message box | Your message · Ask a follow-up · Paste a job description · Send · Start over |
+| Message box | Your message · Ask a follow-up · Send · Start over |
 | Footnote | Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy |
 | Marks | 1 passage marked for the latest answer. The rest is dimmed, never hidden. · Show full CV · Clear marks |
 | Citation | Show in CV |

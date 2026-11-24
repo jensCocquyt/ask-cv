@@ -32,7 +32,6 @@ describe('test set', () => {
 const job: EvalCase = {
   id: 'job',
   message: 'vacancy',
-  pasted: true,
   gate: 'pass',
   tag: ['checked_against_cv'],
   cites: ['experience.orise'],

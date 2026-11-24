@@ -67,6 +67,5 @@ const OVERHEAD_TOKENS = 2000;
 export function worstCase(question: Question, systemChars: number, config: ChatConfig): number {
   const historyChars = question.history.reduce((n, t) => n + t.text.length, 0);
   const input = systemChars + question.message.length + historyChars + OVERHEAD_TOKENS;
-  const output = question.pasted ? config.answer.maxTokensJobMatch : config.answer.maxTokens;
-  return answerCost({ input_tokens: input, output_tokens: output }, config.prices) + config.prices.gateCall;
+  return answerCost({ input_tokens: input, output_tokens: config.answer.maxTokens }, config.prices) + config.prices.gateCall;
 }

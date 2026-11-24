@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { questionRow } from './questions';
 
-const question = { message: 'Has he built anything real-time?', pasted: false, history: [{ role: 'visitor' as const, text: 'Hi' }] };
+const question = { message: 'Has he built anything real-time?', history: [{ role: 'visitor' as const, text: 'Hi' }] };
 const reply = {
   tag: 'from_cv' as const,
   answer: 'Yes, at Orise.',
@@ -18,7 +18,6 @@ describe('questionRow', () => {
       partitionKey: '2026-11-23',
       visit: 'visit-1',
       message: question.message,
-      pasted: false,
       historyTurns: 1,
       tag: 'from_cv',
       answer: 'Yes, at Orise.',

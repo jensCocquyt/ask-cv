@@ -34,14 +34,14 @@ export function decisionGate(config: ChatConfig['gate'], fetchFn: typeof fetch =
     Object.entries(GATE_QUESTIONS).map(([name, instructions]) => [name, { type: 'noul', instructions }]),
   );
 
-  return async ({ message, pasted, history }) => {
+  return async ({ message, history }) => {
     const res = await fetchFn(`${endpoint}/providers/microsoft/v1/systemone`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'api-key': apiKey },
       body: JSON.stringify({
         model: deployment,
         // "state" is free-form JSON for the model to judge; these field names are ours, not the API's.
-        state: { latest_message: message, latest_message_is_pasted_vacancy_or_text: pasted, earlier_turns: history },
+        state: { latest_message: message, earlier_turns: history },
         questions,
       }),
       signal: AbortSignal.timeout(10_000),

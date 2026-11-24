@@ -10,8 +10,6 @@ export interface ChatRequest {
   visit: string;
   /** The visitor's new message. */
   message: string;
-  /** True when the message is pasted text, such as a vacancy. */
-  pasted?: boolean;
   /** Earlier turns of this visit, oldest first. The function keeps only the last few. */
   history?: Turn[];
 }

@@ -60,7 +60,7 @@ describe('Chat', () => {
     respond(200, fromCv);
     await ask('Has he built anything real-time?');
 
-    expect(sentBody(0)).toMatchObject({ message: 'Has he built anything real-time?', pasted: false, history: [] });
+    expect(sentBody(0)).toMatchObject({ message: 'Has he built anything real-time?', history: [] });
     expect(sentBody(0).visit).toMatch(/^v/);
     expect(screen.getByText('From the CV')).toBeInTheDocument();
     expect(screen.getByText('A real-time monitoring platform.')).toBeInTheDocument();
@@ -192,14 +192,13 @@ describe('Chat', () => {
     expect(params.get('body')).toBe('R2: Kotlin\nR3: Go');
   });
 
-  it('sends a pasted vacancy as pasted text', async () => {
+  it('sends a vacancy as an ordinary question', async () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: 'Paste a job description' }));
+    expect(screen.queryByRole('button', { name: /Paste a job description/ })).toBeNull();
     respond(200, notInCv);
-    await ask('Frontend lead\nWe use Angular.');
-    expect(sentBody(0).pasted).toBe(true);
-    expect(screen.getByText('Pasted vacancy')).toBeInTheDocument();
-    expect(screen.getByText('Frontend lead')).toBeInTheDocument();
+    await ask('Does Jens fit this description?\nFrontend lead. We use Angular.');
+    expect(sentBody(0)).not.toHaveProperty('pasted');
+    expect(sentBody(0).message).toBe('Does Jens fit this description?\nFrontend lead. We use Angular.');
   });
 });
 
@@ -211,7 +210,7 @@ describe('stored visit', () => {
 });
 
 describe('historyOf', () => {
-  const q = (text: string): Message => ({ role: 'visitor', text, pasted: false });
+  const q = (text: string): Message => ({ role: 'visitor', text });
   const a = (tag: ChatReply['tag'], answer: string): Message => ({ role: 'assistant', reply: { ...notInCv, tag, answer } });
 
   it('keeps the last three answered turns and skips failed or declined ones', () => {

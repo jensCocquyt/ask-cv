@@ -182,22 +182,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.bubble__label {
-  font: 500 var(--size-tag) var(--font-mono);
-}
-.bubble__title {
-  font-weight: 600;
-}
-.bubble__toggle {
-  padding: 0;
-  margin-top: 6px;
-  background: none;
-  border: 0;
-  color: var(--paper);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
 
 /* Waiting */
 .dots {
@@ -423,8 +407,8 @@
     gap: 8px;
     padding: 8px 10px;
   }
-  /* A single line until a vacancy is pasted */
-  .composer textarea[rows='2'] {
+  /* A single line on phone */
+  .composer textarea {
     height: calc(1.5em + 14px);
   }
   .citation blockquote,

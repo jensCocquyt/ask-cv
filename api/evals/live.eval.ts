@@ -53,7 +53,7 @@ async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
 }
 
 async function run(c: EvalCase): Promise<string[]> {
-  const question = parseRequest({ message: c.message, pasted: c.pasted, history: c.history }, config.limits);
+  const question = parseRequest({ message: c.message, history: c.history }, config.limits);
   const failures: string[] = [];
 
   if (gate) {

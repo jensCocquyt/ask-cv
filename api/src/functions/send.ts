@@ -94,7 +94,8 @@ export async function sendQuestion(body: unknown, ip: string | undefined, ready:
   }
   const day = new Date().toISOString().slice(0, 10);
   const { sendsPerVisit, sendsPerDay, sendsPerIpDay } = config.email;
-  const taken: Count[] = [['send', visit, sendsPerVisit], [`send-${day}`, 'site', sendsPerDay], [`send-${day}`, hashIp(ip, secret), sendsPerIpDay]];
+  // The shared site-wide count goes last, so a client stopped by its own limits doesn't use it up.
+  const taken: Count[] = [['send', visit, sendsPerVisit], [`send-${day}`, hashIp(ip, secret), sendsPerIpDay], [`send-${day}`, 'site', sendsPerDay]];
   for (const [i, [partition, row, max]] of taken.entries()) {
     let ok;
     try {

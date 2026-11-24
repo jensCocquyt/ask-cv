@@ -171,7 +171,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 
 **Follow-up suggestions.** Right-aligned group under the last answer, mono label "Ask next" (or "Start with one of these" in the welcome state). Each suggestion is an outlined bubble (1px ink, radius 14 14 4 14, min-height 44px): it looks like a visitor message that hasn't been sent yet. Two or three at most.
 
-**Message box.** `--paper` strip with a 1px ink top border. Mono label "Your message". White box, 1px ink border with a 4px bottom border: a two-line textarea, then a row with a yellow "Send" button on the right. Footnote (12.5px): "Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy" and a "Start over" text button.
+**Message box.** `--paper` strip with a 1px ink top border. Mono label "Your message". White box, 1px ink border with a 4px bottom border: a textarea that starts at two lines and grows with what is typed or pasted (up to a third of the screen), then a row with a yellow "Send" button on the right. Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Footnote (12.5px): "Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy" and a "Start over" text button.
 
 ### 7.3 Marking the CV
 
@@ -208,7 +208,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 
 - **Home.** Top bar: mono eyebrow "Senior software engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro sentence at 17px. Then the CV sections stacked full width, each under a 3px ink rule: Experience (one line per role: client · role, date on the right), Skills, and the rest below.
 - **Ask button.** Fixed bottom right, same style as desktop.
-- **Chat.** A full-screen sheet. Header band as on desktop with a "Back to CV" button in place of "Close". The message box is a single-line input with "Send". Citation cards collapse to one row: number, "Orise · Show in CV", arrow.
+- **Chat.** A full-screen sheet. Header band as on desktop with a "Back to CV" button in place of "Close". The message box starts as a single line with "Send" and grows the same way. Citation cards collapse to one row: number, "Orise · Show in CV", arrow.
 - "Show in CV" closes the sheet and scrolls to the marked passage. The Ask button then reads "Back to the conversation".
 
 ## 9. Assistant behaviour

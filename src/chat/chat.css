@@ -340,7 +340,7 @@
   font: 400 var(--size-chat) / 1.5 var(--font-sans);
   /* Grows with a pasted vacancy, up to a third of the screen. */
   field-sizing: content;
-  min-height: 3lh;
+  min-height: 2lh;
   max-height: 33vh;
 }
 .composer textarea::placeholder {

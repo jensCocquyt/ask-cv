@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BadRequest } from './handle';
 import type { EmailClient } from '@azure/communication-email';
-import { acsMailer, parseSend, questionMail } from './send';
+import { acsMailer, MaybeSent, parseSend, questionMail } from './send';
 
 describe('parseSend', () => {
   it('takes a question and an email address', () => {
@@ -28,9 +28,9 @@ describe('acsMailer', () => {
 
   const stall = ({ abortSignal }: { abortSignal: AbortSignal }) => new Promise((_, reject) => abortSignal.addEventListener('abort', () => reject(abortSignal.reason)));
 
-  it('fails when ACS does not accept the email in time', async () => {
+  it('fails as maybe sent when ACS does not answer in time', async () => {
     const client = { beginSend: (_: unknown, options: { abortSignal: AbortSignal }) => stall(options) };
-    await expect(acsMailer(client as unknown as Pick<EmailClient, 'beginSend'>, 'from@x.be', 'to@x.be', 20)(mail)).rejects.toThrow();
+    await expect(acsMailer(client as unknown as Pick<EmailClient, 'beginSend'>, 'from@x.be', 'to@x.be', 20)(mail)).rejects.toBeInstanceOf(MaybeSent);
   });
 
   it('counts an accepted email as sent when waiting for delivery times out', async () => {

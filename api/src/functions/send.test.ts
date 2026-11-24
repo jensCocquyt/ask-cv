@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HttpRequest, InvocationContext } from '@azure/functions';
 import { readConfig } from '../chat/config';
-import type { Mailer } from '../chat/send';
+import { MaybeSent, type Mailer } from '../chat/send';
 import { memoryCounters } from '../chat/store';
 import { issueVisit } from '../chat/visit';
 import { send, sendQuestion, type Ready } from './send';
@@ -103,6 +103,12 @@ describe('sendQuestion', () => {
     const r = ready(async () => { throw new Error('ACS down'); });
     expect((await sendQuestion(body(), '203.0.113.7', r, log))[0]).toBe(502);
     expect(total(r)).toBe(0);
+  });
+
+  it('keeps the counters when the email may have gone out', async () => {
+    const r = ready(async () => { throw new MaybeSent('slow'); });
+    expect((await sendQuestion(body(), '203.0.113.7', r, log))[0]).toBe(502);
+    expect(total(r)).toBe(3);
   });
 
   it('keeps the address out of the log when the error quotes it', async () => {

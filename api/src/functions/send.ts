@@ -111,7 +111,8 @@ export async function sendQuestion(body: unknown, ip: string | undefined, ready:
   try {
     await mail(message);
   } catch (err) {
-    log('sending the question failed', { error: (err as Error).message });
+    // ACS errors can quote the reply-to address, which is never logged.
+    log('sending the question failed', { error: String((err as Error).message).replaceAll(message.replyTo, '<visitor address>') });
     await giveBack(counters, taken);
     return [502, { error: 'The question could not be sent.' }];
   }

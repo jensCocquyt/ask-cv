@@ -104,4 +104,11 @@ describe('sendQuestion', () => {
     expect((await sendQuestion(body(), '203.0.113.7', r, log))[0]).toBe(502);
     expect(total(r)).toBe(0);
   });
+
+  it('keeps the address out of the log when the error quotes it', async () => {
+    const r = ready(async () => { throw new Error('Invalid reply-to a@b.be'); });
+    const logged = vi.fn();
+    await sendQuestion(body(), '203.0.113.7', r, logged);
+    expect(JSON.stringify(logged.mock.calls)).not.toContain('a@b.be');
+  });
 });

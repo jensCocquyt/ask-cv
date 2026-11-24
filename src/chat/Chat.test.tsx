@@ -166,6 +166,26 @@ describe('Chat', () => {
     expect(screen.getByRole('link', { name: 'Email Jens' })).toBeInTheDocument();
   });
 
+  it('links the open questions of a vacancy to an email to Jens', async () => {
+    open();
+    respond(200, {
+      tag: 'checked_against_cv',
+      answer: 'Partly.',
+      citations: [],
+      requirements: [
+        { ref: 'R1', text: 'React', evidence: 'backed', passageIds: [] },
+        { ref: 'R2', text: 'Kotlin', evidence: 'none', passageIds: [] },
+        { ref: 'R3', text: 'Go', evidence: 'none', passageIds: [] },
+      ],
+      suggestions: [],
+    } satisfies ChatReply);
+    await ask('Does he fit?');
+    const href = screen.getByRole('link', { name: 'Send Jens the two open questions' }).getAttribute('href') ?? '';
+    const params = new URLSearchParams(href.split('?')[1]);
+    expect(params.get('subject')).toBe('Open questions from a vacancy');
+    expect(params.get('body')).toBe('R2: Kotlin\nR3: Go');
+  });
+
   it('sends a pasted vacancy as pasted text', async () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Paste a job description' }));

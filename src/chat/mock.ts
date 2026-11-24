@@ -46,5 +46,3 @@ export async function mockChat(question: Question): Promise<ChatReply> {
   await new Promise((resolve) => setTimeout(resolve, 900));
   return answerFor(question);
 }
-
-/** An address with "fail" in it fails, with "limit" hits the per-visit limit. */

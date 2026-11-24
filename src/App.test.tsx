@@ -27,8 +27,9 @@ describe('App', () => {
     expect(container.querySelector('a[href^="tel:"]')).toBeNull();
   });
 
-  it('offers the CV PDF as a download', () => {
+  it('offers the CV PDF as a download and keeps the Ask button', () => {
     render(<App />);
+    expect(screen.getByRole('button', { name: 'Ask about Jens' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Download CV' })).toHaveAttribute('href', '/jens-cocquyt-cv.pdf');
   });
 

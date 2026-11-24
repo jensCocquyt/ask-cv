@@ -1,3 +1,4 @@
+import { Chat } from './chat/Chat';
 import { content } from './content';
 import { Cv } from './Cv';
 
@@ -13,44 +14,46 @@ function DownloadIcon() {
 export function App() {
   const { identity, contact } = content;
   return (
-    <div className="page">
-      <header className="top-bar">
-        <p className="eyebrow" data-passage="identity.eyebrow">
-          {identity.eyebrow}
-        </p>
-        <nav className="top-links">
-          <a className="quiet-link" href="#contact">
-            Contact
-          </a>
-          <a className="download" href="/jens-cocquyt-cv.pdf" download>
-            <DownloadIcon />
-            Download CV
-          </a>
-        </nav>
-      </header>
-      <main>
-        <div className="header">
-          <h1 className="name">{identity.name}</h1>
-          <p className="intro" data-passage="identity.intro">
-            {identity.intro}
+    <Chat>
+      <div className="page">
+        <header className="top-bar">
+          <p className="eyebrow" data-passage="identity.eyebrow">
+            {identity.eyebrow}
           </p>
-        </div>
-        <Cv experience={content.experience} skills={content.skills} education={content.education} />
-      </main>
-      <footer className="footer" id="contact">
-        <ul className="contact-links">
-          <li>
-            <a href={`mailto:${contact.email}`}>{contact.call_to_action}</a>
-          </li>
-          <li>
-            <a href={contact.linkedin}>LinkedIn</a>
-          </li>
-          <li>
-            <a href={contact.github}>GitHub</a>
-          </li>
-        </ul>
-        <p className="updated">CV last updated {identity.cv_last_updated}</p>
-      </footer>
-    </div>
+          <nav className="top-links">
+            <a className="quiet-link" href="#contact">
+              Contact
+            </a>
+            <a className="download" href="/jens-cocquyt-cv.pdf" download>
+              <DownloadIcon />
+              Download CV
+            </a>
+          </nav>
+        </header>
+        <main>
+          <div className="header">
+            <h1 className="name">{identity.name}</h1>
+            <p className="intro" data-passage="identity.intro">
+              {identity.intro}
+            </p>
+          </div>
+          <Cv experience={content.experience} skills={content.skills} education={content.education} />
+        </main>
+        <footer className="footer" id="contact">
+          <ul className="contact-links">
+            <li>
+              <a href={`mailto:${contact.email}`}>{contact.call_to_action}</a>
+            </li>
+            <li>
+              <a href={contact.linkedin}>LinkedIn</a>
+            </li>
+            <li>
+              <a href={contact.github}>GitHub</a>
+            </li>
+          </ul>
+          <p className="updated">CV last updated {identity.cv_last_updated}</p>
+        </footer>
+      </div>
+    </Chat>
   );
 }

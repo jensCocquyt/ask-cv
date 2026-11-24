@@ -21,6 +21,7 @@ Jens Cocquyt's portfolio and CV site with an AI assistant that answers questions
 npm install
 npm --prefix api install
 npm run dev                 # site on http://localhost:5173
+npm run dev:mock            # same, with canned chat replies instead of /api (src/chat/mock.ts)
 ```
 
 For the API, install the Azure Functions Core Tools (v4), copy `api/local.settings.example.json` to `api/local.settings.json`, then:

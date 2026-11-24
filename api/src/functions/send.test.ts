@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HttpRequest, InvocationContext } from '@azure/functions';
-import { send } from './send';
+import { readConfig } from '../chat/config';
+import type { Mailer } from '../chat/send';
+import { memoryCounters } from '../chat/store';
+import { issueVisit } from '../chat/visit';
+import { send, sendQuestion, type Ready } from './send';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as InvocationContext;
 const req = { json: async () => ({}), headers: new Headers() } as unknown as HttpRequest;
@@ -17,5 +21,53 @@ describe('POST /api/send-question', () => {
     vi.stubEnv('CHAT_ENABLED', 'true');
     vi.stubEnv('ACS_CONNECTION_STRING', '');
     expect((await send(req, context)).status).toBe(500);
+  });
+});
+
+describe('sendQuestion', () => {
+  const config = readConfig({ SENDS_PER_VISIT: '2', SENDS_PER_IP_DAY: '2' });
+  const log = () => {};
+  function ready(mail: Mailer = vi.fn(async () => {})) {
+    return { config, secret: 's3cret', counters: memoryCounters(), mail } satisfies Ready;
+  }
+  const body = (over: object = {}) => ({ visit: issueVisit('s3cret'), question: 'Rates?', email: 'a@b.be', ...over });
+  const total = (r: ReturnType<typeof ready>) => [...r.counters.values.values()].reduce((a, b) => a + b, 0);
+
+  it('emails Jens with the visitor as reply-to', async () => {
+    const r = ready();
+    expect(await sendQuestion(body(), '203.0.113.7', r, log)).toEqual([200, { sent: true }]);
+    expect(r.mail).toHaveBeenCalledWith(expect.objectContaining({ replyTo: 'a@b.be' }));
+  });
+
+  it('needs a visit and valid input', async () => {
+    expect((await sendQuestion(body({ visit: 'forged' }), '203.0.113.7', ready(), log))[0]).toBe(401);
+    expect((await sendQuestion(body({ email: 'nope' }), '203.0.113.7', ready(), log))[0]).toBe(400);
+  });
+
+  it('limits sends per visit', async () => {
+    const r = ready();
+    const b = body();
+    for (let i = 0; i < 2; i++) await sendQuestion(b, '203.0.113.7', r, log);
+    expect(await sendQuestion(b, '203.0.113.7', r, log)).toEqual([429, { error: 'Sent enough for one visit.' }]);
+  });
+
+  it('limits sends per IP and gives the visit its send back', async () => {
+    const r = ready();
+    for (let i = 0; i < 2; i++) await sendQuestion(body(), '203.0.113.7', r, log);
+    const b = body();
+    expect(await sendQuestion(b, '203.0.113.7', r, log)).toEqual([429, { error: 'Sent enough for today.' }]);
+    // Another IP can still use the same visit.
+    expect((await sendQuestion(b, '198.51.100.1', r, log))[0]).toBe(200);
+  });
+
+  it('applies only the per-visit limit without a client IP', async () => {
+    const r = ready();
+    for (let i = 0; i < 4; i++) expect((await sendQuestion(body(), undefined, r, log))[0]).toBe(200);
+  });
+
+  it('gives the counters back when the email fails', async () => {
+    const r = ready(async () => { throw new Error('ACS down'); });
+    expect((await sendQuestion(body(), '203.0.113.7', r, log))[0]).toBe(502);
+    expect(total(r)).toBe(0);
   });
 });

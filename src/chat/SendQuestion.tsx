@@ -22,6 +22,7 @@ export function SendQuestion({ label, question }: { label: string; question: str
   const status = useRef<HTMLParagraphElement>(null);
   const wasOpen = useRef(false);
   const tooLong = text.trim().length > MAX_QUESTION_CHARS;
+  const blank = !text.trim();
 
   // Focus follows the form (DESIGN.md 11): into it on open, to the status once sent, back to the opener on cancel.
   useEffect(() => {
@@ -38,7 +39,7 @@ export function SendQuestion({ label, question }: { label: string; question: str
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (tooLong) return;
+    if (tooLong || blank) return;
     // Cleared first, so a repeated failure is announced and focused again.
     setResult(undefined);
     setBusy(true);
@@ -86,7 +87,7 @@ export function SendQuestion({ label, question }: { label: string; question: str
           </label>
           <input id={`${id}-e`} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           <div className="send-question__row">
-            <button type="submit" className="send" disabled={busy || tooLong || result === 'limit'}>
+            <button type="submit" className="send" disabled={busy || blank || tooLong || result === 'limit'}>
               {busy ? 'Sending' : 'Send to Jens'}
             </button>
             <button type="button" className="text-button" onClick={cancel}>

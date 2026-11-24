@@ -4,13 +4,17 @@
   "version": "0.1.0",
   "main": "dist/functions/*.js",
   "scripts": {
-    "build": "tsc",
+    "build": "node scripts/copy-content.mjs && tsc",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "start": "npm run build && func start"
   },
   "dependencies": {
-    "@azure/functions": "^4.17.0"
+    "@anthropic-ai/foundry-sdk": "^1.1.1",
+    "@anthropic-ai/sdk": "^1.12.0",
+    "@azure/functions": "^4.17.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

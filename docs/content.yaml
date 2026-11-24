@@ -1,0 +1,171 @@
+# The only approved content about Jens. It feeds the CV page and the assistant; nothing else may be shown or said.
+# The assistant cites every field as a passage: section.entry-id.field (e.g. experience.orise.stack).
+# Set draft: true on an entry to keep it out until it is confirmed.
+
+identity:
+  name: Jens Cocquyt
+  eyebrow: Freelance full-stack engineer · Ghent
+  intro: Full-stack engineer who likes to build things from start to finish.
+  summary: >-
+    I've been a developer for over ten years. I work on the front-end, the backend and the cloud.
+    Most of my work has been on large applications, often setting up how they're structured.
+    Right now I'm working on a real-time platform on Azure. I'm also an AI enthusiast and I like
+    to experiment with it. So far I've played with RAG setups, chatbots and ways AI can improve how
+    we build software. The assistant on this site is one of those experiments.
+  spoken_languages: [Dutch, English]
+  cv_last_updated: November 2026
+
+# Newest first. home_line is what the first screen shows. All clients may be named.
+experience:
+  - id: orise
+    company: Orise
+    relation: freelance
+    role: Full-stack engineer
+    period: February 2024 – now
+    home_line: Orise · Full-stack engineer
+    note: Orise was formerly Inimco, which merged into Orise.
+    built: A real-time monitoring platform for industrial machines and their digital twins.
+    responsibilities:
+      - Set up the front-end architecture (Nx, state management, component structure)
+      - Built a base application that other teams use as their standard
+      - Built the backend APIs and the telemetry ingestion pipelines in .NET
+      - Stored and queried telemetry in Azure Data Explorer (ADX)
+      - Built the real-time data flows with SignalR and Event Hub
+    stack: [Angular, Nx, TypeScript, .NET, Entity Framework, 'Azure (SignalR, ADX, Event Hub, Service Bus)', Bicep, OAuth2]
+
+  - id: codacious
+    company: Codacious
+    relation: employer
+    role: Full-stack engineer
+    period: April 2018 – February 2024
+    responsibilities:
+      - Worked on enterprise projects for several clients, front-end and full-stack (listed below)
+      - Coached developers and ran Angular trainings
+      - Gave internal tech talks on React, GraphQL, OAuth2, NgRx and more
+
+  - id: digitaal-vlaanderen
+    company: Digitaal Vlaanderen
+    relation: via Codacious
+    role: Full-stack engineer
+    period: January 2023 – February 2024
+    built: Features for Mijn Burgerprofiel, the Flemish citizen platform, for both the public site and the admin side.
+    stack: [TypeScript, Vue, Nuxt, Node.js, NestJS]
+
+  - id: attentia-codacious
+    company: Attentia
+    relation: via Codacious
+    role: Full-stack engineer
+    period: March 2020 – December 2022
+    built: An Angular application from scratch, and the backend services behind it.
+    responsibilities:
+      - Set up the Nx workspace, NgRx and the front-end architecture
+      - Built shared components that other teams use too
+      - Built the backend services and APIs
+    stack: [Angular, TypeScript, NgRx, Nx, 'C#', ASP.NET, Oracle]
+
+  - id: digipolis
+    company: Digipolis Antwerpen
+    relation: via Codacious
+    role: Full-stack engineer
+    period: November 2018 – March 2020
+    built: A citizen platform and admin tools.
+    stack: [Angular, RxJS, Node.js, Express]
+
+  - id: arcelormittal
+    company: ArcelorMittal
+    relation: via Codacious
+    role: Full-stack engineer
+    period: April 2018 – October 2018
+    built: An app that visualises the supply chain, and the CRUD APIs behind it.
+    stack: [Angular, .NET Web API, SQL Server]
+
+  - id: attentia
+    company: Attentia
+    role: Full-stack engineer
+    period: April 2014 – April 2018
+    built: Modules for an HR platform, like the calendar and workflows.
+    stack: [AngularJS, TypeScript, 'C#', ASP.NET, Oracle]
+
+  - id: my-websitebuilder
+    company: My-Websitebuilder
+    role: Web developer
+    period: November 2013 – April 2014
+    built: Websites and invoicing apps for small businesses.
+    stack: [JavaScript, PHP]
+
+# No skill percentages or self-ratings.
+skills:
+  - { id: core, area: Core, skills: [TypeScript, Angular, .NET], used_at: Most roles since 2014 }
+  - { id: frontend-angular, area: Frontend, skills: [Angular, Nx, NgRx, RxJS], used_at: 'Orise, Attentia, Digipolis, ArcelorMittal' }
+  - { id: frontend-vue, area: Frontend, skills: [Vue, Nuxt], used_at: Digitaal Vlaanderen }
+  - { id: frontend-react, area: Frontend, skills: [React], used_at: Home projects }
+  - { id: backend-dotnet, area: Backend, skills: [.NET, 'C#', ASP.NET, Entity Framework], used_at: 'Orise, Attentia, ArcelorMittal' }
+  - { id: backend-node, area: Backend, skills: [Node.js, NestJS, Express], used_at: 'Digitaal Vlaanderen, Digipolis' }
+  - { id: cloud-azure, area: Cloud & data, skills: [Azure, SignalR, Event Hub, Service Bus, Azure Data Explorer, Bicep], used_at: Orise }
+  - { id: databases, area: Cloud & data, skills: [SQL Server, Oracle], used_at: 'ArcelorMittal, Attentia' }
+  - { id: devops, area: DevOps, skills: [CI/CD with Azure DevOps and GitHub Actions, infrastructure as code (Bicep)], used_at: Bicep at Orise }
+  - { id: python, area: Other, skills: [Python], used_at: Home projects }
+  - { id: ai, area: AI, skills: [Claude Code (daily), RAG, chatbots, AI in the development process], used_at: 'Daily work, own experiments, this site' }
+
+# Certifications are left out on purpose: they are old.
+education:
+  - { id: informatics, degree: Professional Bachelor in Informatics, school: Hogeschool Gent, period: 2010 – 2013 }
+  - { id: graphical-digital-media, degree: Professional Bachelor in Graphical and Digital Media, school: Artevelde Hogeschool, period: 2006 – 2010 }
+
+# No phone number on the site or from the assistant.
+contact:
+  email: cocquytjens@gmail.com
+  linkedin: https://www.linkedin.com/in/jenscocquyt/
+  github: https://github.com/jensCocquyt/
+  call_to_action: Email me
+
+# Assistant only, never on the CV page. Used only when a visitor asks something personal, and only as written.
+personal:
+  - id: ai
+    topic: AI
+    text: I'm an AI enthusiast and I like to experiment with it. My experiments include RAG setups, chatbots and ways AI can improve how we build software. I use Claude Code daily.
+  - id: hobbies
+    topic: Hobbies
+    text: I collect vinyl, I love music, and I run.
+  - id: favourite-problems
+    topic: What kind of problem I enjoy most
+    text: Real-life problems that I can take on from start to finish.
+  - id: looking-for
+    topic: What I'm looking for next
+    text: A full-stack project on a specific product, where I can build things end to end. I love working directly with the client and staying hands-on.
+  - id: music
+    topic: Music I like
+    text: I mostly listen to electronic music and hip-hop. Some artists I like are Rosalía, Fred again.., Fontaines D.C. and James Blake.
+  - id: concert-rosalia
+    topic: A concert worth mentioning
+    text: I saw Rosalía at the AFAS Dome in 2026.
+  - id: concert-fred-again
+    topic: Another concert
+    draft: true # year still to confirm: 2023 or 2024
+    text: I saw Fred again.. at Paleis 12 in Brussels.
+  - id: teamwork
+    topic: How I like to work with a team
+    text: I like working closely with other developers and with colleagues in other roles.
+
+# Views the assistant may quote in Jens's name.
+opinions:
+  - id: ai-in-development
+    topic: AI in development
+    text: For me it's an accelerator. It lets me experiment and learn in a very hands-on way.
+
+# Topics the assistant declines and redirects to Jens.
+off_limits:
+  - anything about money (rates, salary, prices)
+  - anything about family
+
+settings:
+  answer_languages: [English, Dutch, French]
+  question_retention_days: 30
+  questions_per_visit: 30
+  send_question: A small form in the chat (the question plus the visitor's email address) that emails cocquytjens@gmail.com.
+  privacy: >-
+    The assistant on this site is an AI model, hosted on Microsoft Azure. When you ask it something, your question
+    goes to that model to get an answer. I keep the questions for 30 days so I can see what people ask and improve
+    the answers, and then they're deleted. I don't store your name or track you across other sites. If you use
+    "Send Jens this question", I get your question and the email address you fill in, and I only use it to answer
+    you. Questions about your data: cocquytjens@gmail.com.

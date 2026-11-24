@@ -42,6 +42,11 @@ describe('acsMailer', () => {
     await expect(acsMailer(client as unknown as Pick<EmailClient, 'beginSend'>, 'from@x.be', 'to@x.be', 20)(mail)).resolves.toBeUndefined();
   });
 
+  it('fails as maybe sent when polling breaks after ACS accepted the email', async () => {
+    const client = { beginSend: async () => ({ pollUntilDone: async () => { throw new Error('503'); } }) };
+    await expect(acsMailer(client as unknown as Pick<EmailClient, 'beginSend'>, 'from@x.be', 'to@x.be')(mail)).rejects.toBeInstanceOf(MaybeSent);
+  });
+
   it('fails when the send does not succeed', async () => {
     const client = { beginSend: async () => ({ pollUntilDone: async () => ({ status: 'Failed', error: { message: 'bad' } }) }) };
     await expect(acsMailer(client as unknown as Pick<EmailClient, 'beginSend'>, 'from@x.be', 'to@x.be')(mail)).rejects.toThrow('Email Failed: bad');

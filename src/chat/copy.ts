@@ -3,6 +3,8 @@
 export const EMAIL = 'cocquytjens@gmail.com';
 export const QUESTIONS_PER_VISIT = 30;
 export const RETENTION_DAYS = 30;
+/** The API's MAX_MESSAGE_CHARS default; room for a vacancy pasted into the question. */
+export const MAX_MESSAGE_CHARS = 12_000;
 export const PRIVACY =
   "The assistant on this site is an AI model, hosted on Microsoft Azure. When you ask it something, your question goes to that model to get an answer. I keep the questions for 30 days so I can see what people ask and improve the answers, and then they're deleted. I don't store your name or track you across other sites. Questions about your data: cocquytjens@gmail.com.";
 

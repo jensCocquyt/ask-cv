@@ -199,6 +199,7 @@ describe('Chat', () => {
     await ask('Does Jens fit this description?\nFrontend lead. We use Angular.');
     expect(sentBody(0)).not.toHaveProperty('pasted');
     expect(sentBody(0).message).toBe('Does Jens fit this description?\nFrontend lead. We use Angular.');
+    expect(screen.getByLabelText('Your message')).toHaveAttribute('maxLength', '12000');
   });
 });
 

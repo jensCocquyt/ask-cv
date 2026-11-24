@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
-import { PRIVACY, RETENTION_DAYS, STARTERS, TAGS, WELCOME, WELCOME_MARKS, limitText, mailto, type PanelTag } from './copy';
+import { MAX_MESSAGE_CHARS, PRIVACY, RETENTION_DAYS, STARTERS, TAGS, WELCOME, WELCOME_MARKS, limitText, mailto, type PanelTag } from './copy';
 import { questionsPerVisit } from './visit';
 import type { Message, useChat } from './useChat';
 
@@ -271,6 +271,7 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
           id="chat-message"
           autoFocus
           rows={2}
+          maxLength={MAX_MESSAGE_CHARS}
           value={text}
           placeholder={placeholder}
           disabled={limited}

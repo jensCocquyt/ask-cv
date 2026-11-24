@@ -35,9 +35,14 @@ export function SendQuestion({ label, question }: { label: string; question: str
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (tooLong) return;
+    // Cleared first, so a repeated failure is announced and focused again.
+    setResult(undefined);
     setBusy(true);
-    setResult(await sendQuestion(text.trim(), email.trim()));
-    setBusy(false);
+    try {
+      setResult(await sendQuestion(text.trim(), email.trim()));
+    } finally {
+      setBusy(false);
+    }
   }
 
   function cancel() {

@@ -8,6 +8,10 @@ describe('parseSend', () => {
     expect(parseSend({ question: ' Rates? ', email: ' a@b.be ' }, 2000)).toEqual({ question: 'Rates?', email: 'a@b.be' });
   });
 
+  it('counts the length after trimming, as the panel does', () => {
+    expect(parseSend({ question: ` ${'x'.repeat(2000)} `, email: 'a@b.be' }, 2000).question).toHaveLength(2000);
+  });
+
   it('rejects a missing or long question and a bad address', () => {
     for (const body of [{ email: 'a@b.be' }, { question: 'x'.repeat(2001), email: 'a@b.be' }, { question: 'x', email: 'nope' }, { question: 'x', email: 'a b@c.be' }, { question: 'x', email: 'a"<x>@b.be' }, { question: 'x', email: 'a,b@c.be' }, null]) {
       expect(() => parseSend(body, 2000)).toThrow(BadRequest);

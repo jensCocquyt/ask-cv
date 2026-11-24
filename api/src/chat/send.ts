@@ -33,7 +33,7 @@ const EMAIL = /^[^\s@,;<>"()[\]\\]+@[^\s@,;<>"()[\]\\]+\.[^\s@,;<>"()[\]\\]+$/;
 export function parseSend(body: unknown, maxChars: number): { question: string; email: string } {
   const { question, email } = (body ?? {}) as Record<string, unknown>;
   if (typeof question !== 'string' || !question.trim()) throw new BadRequest('"question" must be a non-empty string.');
-  if (question.length > maxChars) throw new BadRequest(`"question" is longer than ${maxChars} characters.`);
+  if (question.trim().length > maxChars) throw new BadRequest(`"question" is longer than ${maxChars} characters.`);
   if (typeof email !== 'string' || email.length > 254 || !EMAIL.test(email.trim())) throw new BadRequest('"email" must be an email address.');
   return { question: question.trim(), email: email.trim() };
 }

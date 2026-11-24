@@ -17,7 +17,14 @@ export async function visit(request: HttpRequest, context: InvocationContext): P
     return respond(500, { error: 'The chat is not available.' });
   }
 
-  const token = ((await request.json().catch(() => null)) as { turnstile?: unknown } | null)?.turnstile;
+  const text = await request.text();
+  if (text.length > 4096) return respond(413, { error: 'The request is too large.' });
+  let token: unknown;
+  try {
+    token = (JSON.parse(text) as { turnstile?: unknown } | null)?.turnstile;
+  } catch {
+    return respond(400, { error: 'Send a JSON body.' });
+  }
   if (typeof token !== 'string' || !token || token.length > 2048) return respond(400, { error: 'Send the Turnstile token as "turnstile".' });
 
   try {

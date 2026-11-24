@@ -56,7 +56,7 @@ async function turnstileToken(): Promise<string> {
       'expired-callback': () => reject(new Error('Turnstile expired')),
       'unsupported-callback': () => reject(new Error('Turnstile is not supported')),
     });
-  }).finally(() => turnstile.remove(id));
+  }).finally(() => id && turnstile.remove(id));
 }
 
 /** The visit token: the stored one, or a new one after the bot check. Throws when the check fails. */

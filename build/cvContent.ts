@@ -19,15 +19,22 @@ export function withoutDrafts<T>(value: T): T {
   return Object.fromEntries(kept.map(([key, item]) => [key, withoutDrafts(item)])) as T;
 }
 
-// The summary is cited by the assistant but not shown on the page.
-const IDENTITY_FIELDS = ['name', 'eyebrow', 'intro', 'cv_last_updated'];
+// Single-object sections go out field by field, so a new field (a phone number, the summary) stays server side.
+const FIELDS: Record<string, string[]> = {
+  identity: ['name', 'eyebrow', 'intro', 'cv_last_updated'],
+  contact: ['email', 'linkedin', 'github', 'call_to_action'],
+};
+
+function pick(section: string, value: unknown) {
+  const fields = FIELDS[section];
+  if (!fields || !value) return value;
+  const entry = value as Record<string, unknown>;
+  return Object.fromEntries(fields.map((field) => [field, entry[field]]));
+}
 
 export function cvContent(yamlText: string) {
   const data = parse(yamlText) as Record<string, unknown>;
-  const identity = data.identity as Record<string, unknown>;
-  const cv = Object.fromEntries(CV_SECTIONS.map((section) => [section, data[section]]));
-  cv.identity = Object.fromEntries(IDENTITY_FIELDS.map((field) => [field, identity[field]]));
-  return withoutDrafts(cv);
+  return withoutDrafts(Object.fromEntries(CV_SECTIONS.map((section) => [section, pick(section, data[section])])));
 }
 
 /** `import content from 'virtual:cv-content'` gives the CV subset of the given YAML file as JSON. */

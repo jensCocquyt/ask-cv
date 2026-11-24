@@ -16,6 +16,7 @@ function num(env: Env, key: string, fallback: number, { min = 1, max = Infinity,
 
 export function readConfig(env: Env = process.env) {
   const probability = (key: string) => num(env, key, 0.5, { min: 0, max: 1, whole: false });
+  const dollars = (key: string, fallback: number) => num(env, key, fallback, { min: 0, whole: false });
 
   const effort = env.ANSWER_EFFORT || 'low';
   if (effort !== 'low' && effort !== 'medium' && effort !== 'high') {
@@ -49,6 +50,29 @@ export function readConfig(env: Env = process.env) {
       pastedChars: num(env, 'MAX_PASTED_CHARS', 12000),
       historyTurns: num(env, 'MAX_HISTORY_TURNS', 3, { min: 0 }),
       historyChars: num(env, 'MAX_HISTORY_CHARS', 4000),
+    },
+    // Free checks (MIL-20). Required once the chat is on; checked when the function starts.
+    storage: env.STORAGE_CONNECTION_STRING || undefined,
+    /** Signs visit tokens and keys the IP hashes. */
+    secret: env.CHAT_SECRET || undefined,
+    turnstileSecret: env.TURNSTILE_SECRET_KEY || undefined,
+    visitHours: num(env, 'VISIT_HOURS', 12, { max: 48 }), // Counters are kept two days.
+    /** How long the question log keeps a question (MIL-22). */
+    retentionDays: num(env, 'QUESTION_RETENTION_DAYS', 30),
+    quota: {
+      perVisit: num(env, 'QUESTIONS_PER_VISIT', 30),
+      perIpHour: num(env, 'QUESTIONS_PER_IP_HOUR', 40),
+      perIpDay: num(env, 'QUESTIONS_PER_IP_DAY', 100),
+      perDay: num(env, 'QUESTIONS_PER_DAY', 1000),
+      /** Micro-dollars. */
+      dailyBudget: Math.round(dollars('DAILY_BUDGET_USD', 0.5) * 1e6),
+    },
+    // Dollars per million tokens, which is micro-dollars per token. Defaults: Claude Haiku 5.5.
+    prices: {
+      inputPerMTok: dollars('ANSWER_PRICE_INPUT_PER_MTOK', 0.1),
+      outputPerMTok: dollars('ANSWER_PRICE_OUTPUT_PER_MTOK', 0.5),
+      /** Micro-dollars per gate call. */
+      gateCall: Math.round(dollars('GATE_PRICE_PER_CALL_USD', 0) * 1e6),
     },
   };
 }

@@ -8,18 +8,20 @@
     "typecheck": "tsc --noEmit && tsc -p evals",
     "test": "vitest run",
     "start": "npm run build && func start",
-    "eval": "vitest run --config evals/vitest.config.mts"
+    "eval": "vitest run --config evals/vitest.config.mts",
+    "questions": "node scripts/questions.mjs"
   },
   "dependencies": {
     "@anthropic-ai/foundry-sdk": "^1.1.1",
     "@anthropic-ai/sdk": "^1.12.0",
+    "@azure/data-tables": "^13.3.2",
     "@azure/functions": "^4.17.0",
-    "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.1",
+    "yaml": "^2.9.1"
   }
 }

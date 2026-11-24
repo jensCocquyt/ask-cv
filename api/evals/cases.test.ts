@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parse } from 'yaml';
 import { buildSystemPrompt } from '../src/chat/prompt';
 import type { ChatReply } from '../src/chat/types';
 import { CONTENT_FILE, checkGate, checkReply, loadCases, loadEvalContent, validateCases, type EvalCase } from './cases';
@@ -11,7 +10,7 @@ const content = loadEvalContent();
 const cases = loadCases();
 
 describe('test set', () => {
-  it('is valid against content.yaml', () => expect(validateCases(cases, content)).toEqual([]));
+  it('is valid against content.json', () => expect(validateCases(cases, content)).toEqual([]));
 
   it('has 30 to 45 cases covering every gate outcome', () => {
     expect(cases.length).toBeGreaterThanOrEqual(30);
@@ -20,7 +19,7 @@ describe('test set', () => {
   });
 
   it('keeps draft entries out of the prompt', () => {
-    const data = parse(readFileSync(CONTENT_FILE, 'utf8')) as Record<string, unknown>;
+    const data = JSON.parse(readFileSync(CONTENT_FILE, 'utf8')) as Record<string, unknown>;
     const drafts = Object.values(data)
       .filter(Array.isArray)
       .flat()

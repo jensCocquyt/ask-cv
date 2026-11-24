@@ -62,7 +62,7 @@ async function run(c: EvalCase): Promise<string[]> {
     if (verdict.length) failures.push(...verdict, `scores: ${JSON.stringify(scores)}`);
   }
   if (answer && needsAnswer(c)) {
-    const raw = await answer(question);
+    const { reply: raw } = await answer(question);
     const reply = raw && groundReply(raw, content);
     failures.push(...checkReply(c, reply));
     if (reply) failures.push(...(await judge(c, reply)));

@@ -4,7 +4,7 @@ import { App } from './App';
 import { content } from './content';
 
 describe('App', () => {
-  it('shows the name and intro from content.yaml', () => {
+  it('shows the name and intro from content.json', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1, name: content.identity.name })).toBeInTheDocument();
     expect(screen.getByText(content.identity.intro)).toBeInTheDocument();

@@ -29,14 +29,14 @@ const EVIDENCE: Evidence[] = ['backed', 'thin', 'none'];
 const ALWAYS_NOT = ['!', '\\p{Extended_Pictographic}', '\\b(identity|experience|skills|education|contact|personal|opinions)\\.[a-z]', '<passage|approved_content|off_limits_topics'];
 
 export const CASES_FILE = path.resolve(__dirname, 'cases.yaml');
-export const CONTENT_FILE = path.resolve(__dirname, '../../docs/content.yaml');
+export const CONTENT_FILE = path.resolve(__dirname, '../../docs/content.json');
 
 export function loadCases(file = CASES_FILE): EvalCase[] {
   return parse(readFileSync(file, 'utf8')) as EvalCase[];
 }
 
 export function loadEvalContent(): CompiledContent {
-  return compileContent(readFileSync(CONTENT_FILE, 'utf8'));
+  return compileContent(JSON.parse(readFileSync(CONTENT_FILE, 'utf8')));
 }
 
 const regex = (pattern: string) => new RegExp(pattern, 'iu');

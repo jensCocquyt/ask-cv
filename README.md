@@ -32,6 +32,21 @@ npm --prefix api start      # functions on http://localhost:7071, proxied by Vit
 
 ## Chat function
 
+Two models in Microsoft Foundry, at most one call each per question:
+
+```mermaid
+flowchart LR
+  q[Question] --> gate{"Microsoft-Decision-1.1<br/>(gate)"}
+  gate -->|off topic, abuse, manipulation| outside[Outside what I do]
+  gate -->|pass| haiku["Claude Haiku 5.5<br/>+ all of content.json"]
+  haiku --> a[Answer]
+```
+
+Why the gate: it scores each message, with the last three turns, on five questions (on topic, follow-up, mixed, abuse, manipulation), and only a pass reaches Haiku. So off-topic, abusive and prompt-injection messages are stopped before the answer model, rather than relying only on the rules in Haiku's prompt. The thresholds are app settings, so they can be tuned without touching the prompt. If the gate fails, Haiku is not called.
+
+<details>
+<summary>Full request flow</summary>
+
 ```mermaid
 flowchart TD
   panel[Chat panel] -->|no visit token yet| ts[Cloudflare Turnstile]
@@ -55,6 +70,8 @@ flowchart TD
   ground -->|yes| reply[Reply to panel]
   outside & noans & reply --> log[(question log)]
 ```
+
+</details>
 
 A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Cloudflare Turnstile widget. The function checks it once and returns `{ visit, questions }`: a signed visit token and the question limit.
 

@@ -103,7 +103,7 @@ Marked passages use a hand-drawn stroke: slanted, slightly faded ends and uneven
 
 Top to bottom:
 
-1. **Top bar.** Left: mono uppercase eyebrow "Freelance full-stack engineer · Ghent". Right: "Contact" link and an outlined "Download CV" button with a download icon. Bottom border 1px `--rule-strong`. No section menu.
+1. **Top bar.** Left: mono uppercase eyebrow "Senior full-stack engineer · Ghent". Right: "Contact" link and an outlined "Download CV" button with a download icon. Bottom border 1px `--rule-strong`. No section menu.
 2. **Header.** Padding 56px top, 48px bottom. Left: the name (h1) and the one-sentence intro. Right, bottom-aligned: a 124×156 portrait slot (see open items).
 3. **The CV at a glance.** 3px ink rule, then the h2. Two columns with a 64px gap:
    - **Wide column** (`flex: 1.7 1 440px`): Experience, then Selected work, 36px apart.
@@ -206,7 +206,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 
 ## 8. Phone (390px)
 
-- **Home.** Top bar: mono eyebrow "Freelance full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro sentence at 17px. Then the CV sections stacked full width, each under a 3px ink rule: Experience (one line per role: client · role, date on the right), Skills, and the rest below.
+- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro sentence at 17px. Then the CV sections stacked full width, each under a 3px ink rule: Experience (one line per role: client · role, date on the right), Skills, and the rest below.
 - **Ask button.** Fixed bottom right, same style as desktop.
 - **Chat.** A full-screen sheet. Header band as on desktop with a "Back to CV" button in place of "Close". The message box is a single-line input with "Send". Citation cards collapse to one row: number, "Orise · Show in CV", arrow.
 - "Show in CV" closes the sheet and scrolls to the marked passage. The Ask button then reads "Back to the conversation".
@@ -229,7 +229,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 
 | Place | Copy |
 |---|---|
-| Eyebrow | Freelance full-stack engineer · Ghent |
+| Eyebrow | Senior full-stack engineer · Ghent |
 | Intro sentence | Full-stack engineer who likes to build things from start to finish. |
 | CV heading | The CV at a glance |
 | Quiet links | Read the roles · Open the projects · Where each was used |

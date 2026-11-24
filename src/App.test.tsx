@@ -14,7 +14,7 @@ describe('App', () => {
     render(<App />);
     const experience = screen.getByRole('heading', { name: 'Experience' }).closest('section')!;
     expect(experience.querySelectorAll('details')).toHaveLength(content.experience.length);
-    expect(screen.getByText('Professional Bachelor in Informatics')).toBeInTheDocument();
+    expect(screen.getByText('Professional Bachelor Informatics')).toBeInTheDocument();
     const skills = screen.getByRole('heading', { name: 'Skills' }).closest('section')!;
     expect(skills.querySelectorAll('.skill-row')).toHaveLength(new Set(content.skills.map((s) => s.area)).size);
   });

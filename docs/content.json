@@ -1,10 +1,10 @@
 {
   "identity": {
     "name": "Jens Cocquyt",
-    "eyebrow": "Freelance full-stack engineer · Ghent",
+    "eyebrow": "Senior full-stack engineer · Ghent",
     "intro": "Full-stack engineer who likes to build things from start to finish.",
-    "summary": "Full-stack engineer with over ten years of experience across the frontend, the backend and the cloud. I've mostly worked on large applications, often setting up their architecture, and I'm now building a real-time platform on Azure. I'm also an AI enthusiast who uses it daily and experiments with RAG setups and chatbots.",
-    "spoken_languages": ["Dutch", "English"],
+    "summary": "Senior full-stack engineer with over ten years in TypeScript, Angular and .NET, currently working on a real-time monitoring platform for industrial machines on Azure. AI is what excites me most, both what you can build with it and how it changes the way we build software. I use Claude Code with spec-driven workflows every day and experiment with building RAG apps and chatbots in my own time.",
+    "spoken_languages": ["Dutch (native)", "English (fluent)", "French (basic)"],
     "cv_last_updated": "November 2026"
   },
   "experience": [
@@ -12,17 +12,16 @@
       "id": "orise",
       "company": "Orise",
       "relation": "freelance",
-      "role": "Full-stack engineer",
+      "role": "Senior full-stack engineer",
       "period": "February 2024 – now",
-      "home_line": "Orise · Full-stack engineer",
+      "home_line": "Orise · Senior full-stack engineer",
       "note": "Formerly Inimco, which merged into Orise.",
-      "built": "A real-time monitoring platform for industrial machines and their digital twins.",
+      "built": "Real-time monitoring platform for industrial machines and digital twins.",
       "responsibilities": [
-        "Set up the frontend architecture (Nx, state management, component structure)",
-        "Built a base application that other teams use as their standard",
-        "Built the backend APIs and the telemetry ingestion pipelines in .NET",
-        "Stored and queried telemetry in Azure Data Explorer (ADX)",
-        "Built the real-time data flows with SignalR and Event Hub"
+        "Defined frontend architecture (Nx, state management, component structure)",
+        "Set up a base application used as a standard across teams",
+        "Built backend APIs and telemetry ingestion pipelines in .NET, with data stored and queried in ADX",
+        "Implemented real-time data flows (SignalR, Event Hub)"
       ],
       "stack": [
         "Angular",
@@ -30,8 +29,7 @@
         "TypeScript",
         ".NET",
         "Entity Framework",
-        "Azure (SignalR, ADX, Event Hub, Service Bus)",
-        "Bicep",
+        "Azure (SignalR, ADX, Event Hub)",
         "OAuth2"
       ]
     },
@@ -39,21 +37,23 @@
       "id": "codacious",
       "company": "Codacious",
       "relation": "employer",
-      "role": "Full-stack engineer",
+      "role": "Senior full-stack engineer",
       "period": "April 2018 – February 2024",
       "responsibilities": [
-        "Worked on enterprise projects for several clients, frontend and full-stack (listed below)",
-        "Coached developers and ran Angular trainings",
-        "Gave internal tech talks on React, GraphQL, OAuth2, NgRx and more"
+        "Consultant on frontend and full-stack projects for the clients below",
+        "Coached developers and gave Angular training sessions",
+        "Gave internal tech talks (React, GraphQL, OAuth2, NgRx)"
       ]
     },
     {
       "id": "digitaal-vlaanderen",
       "company": "Digitaal Vlaanderen",
       "relation": "via Codacious",
-      "role": "Full-stack engineer",
+      "role": "Frontend engineer",
       "period": "January 2023 – February 2024",
-      "built": "Features for Mijn Burgerprofiel, the Flemish citizen platform, for both the public site and the admin side.",
+      "responsibilities": [
+        "Developed features for Mijn Burgerprofiel, the Flemish citizen platform, in both the public and admin apps"
+      ],
       "stack": ["TypeScript", "Vue", "Nuxt", "Node.js", "NestJS"]
     },
     {
@@ -62,11 +62,11 @@
       "relation": "via Codacious",
       "role": "Full-stack engineer",
       "period": "March 2020 – December 2022",
-      "built": "An Angular application from scratch, and the backend services behind it.",
       "responsibilities": [
-        "Set up the Nx workspace, NgRx and the frontend architecture",
-        "Built shared components that other teams use too",
-        "Built the backend services and APIs"
+        "Built an Angular application from scratch",
+        "Set up an Nx workspace, NgRx and frontend architecture",
+        "Created shared components used across teams",
+        "Developed backend services and APIs"
       ],
       "stack": ["Angular", "TypeScript", "NgRx", "Nx", "C#", "ASP.NET", "Oracle"]
     },
@@ -76,7 +76,7 @@
       "relation": "via Codacious",
       "role": "Full-stack engineer",
       "period": "November 2018 – March 2020",
-      "built": "A citizen platform and admin tools.",
+      "responsibilities": ["Built a citizen platform and admin tools"],
       "stack": ["Angular", "RxJS", "Node.js", "Express"]
     },
     {
@@ -85,7 +85,7 @@
       "relation": "via Codacious",
       "role": "Full-stack engineer",
       "period": "April 2018 – October 2018",
-      "built": "An app that visualises the supply chain, and the CRUD APIs behind it.",
+      "responsibilities": ["Built a supply chain visualization app", "Developed CRUD APIs"],
       "stack": ["Angular", ".NET Web API", "SQL Server"]
     },
     {
@@ -93,7 +93,7 @@
       "company": "Attentia",
       "role": "Full-stack engineer",
       "period": "April 2014 – April 2018",
-      "built": "Modules for an HR platform, such as the calendar and workflows.",
+      "responsibilities": ["Developed HR platform modules (calendar, workflows)"],
       "stack": ["AngularJS", "TypeScript", "C#", "ASP.NET", "Oracle"]
     },
     {
@@ -101,21 +101,27 @@
       "company": "My-Websitebuilder",
       "role": "Web developer",
       "period": "November 2013 – April 2014",
-      "built": "Websites and invoicing apps for small businesses.",
+      "responsibilities": ["Created websites and invoicing apps for SMEs"],
       "stack": ["JavaScript", "PHP"]
     }
   ],
   "skills": [
     {
-      "id": "core",
-      "area": "Core",
-      "skills": ["TypeScript", "Angular", ".NET"],
-      "used_at": "Most roles since 2014"
+      "id": "backend-dotnet",
+      "area": "Backend",
+      "skills": [".NET", "C#", "Entity Framework"],
+      "used_at": "Orise, Attentia, ArcelorMittal"
+    },
+    {
+      "id": "backend-node",
+      "area": "Backend",
+      "skills": ["Node.js", "Express"],
+      "used_at": "Digitaal Vlaanderen, Digipolis"
     },
     {
       "id": "frontend-angular",
       "area": "Frontend",
-      "skills": ["Angular", "Nx", "NgRx", "RxJS"],
+      "skills": ["TypeScript", "Angular", "Nx"],
       "used_at": "Orise, Attentia, Digipolis, ArcelorMittal"
     },
     {
@@ -131,18 +137,6 @@
       "used_at": "Home projects"
     },
     {
-      "id": "backend-dotnet",
-      "area": "Backend",
-      "skills": [".NET", "C#", "ASP.NET", "Entity Framework"],
-      "used_at": "Orise, Attentia, ArcelorMittal"
-    },
-    {
-      "id": "backend-node",
-      "area": "Backend",
-      "skills": ["Node.js", "NestJS", "Express"],
-      "used_at": "Digitaal Vlaanderen, Digipolis"
-    },
-    {
       "id": "cloud-azure",
       "area": "Cloud & data",
       "skills": ["Azure", "SignalR", "Event Hub", "Service Bus", "Azure Data Explorer", "Bicep"],
@@ -151,8 +145,19 @@
     {
       "id": "databases",
       "area": "Cloud & data",
-      "skills": ["SQL Server", "Oracle"],
-      "used_at": "ArcelorMittal, Attentia"
+      "skills": ["SQL Server"],
+      "used_at": "ArcelorMittal"
+    },
+    {
+      "id": "ai",
+      "area": "AI",
+      "skills": [
+        "RAG (hybrid search, pgvector, citations)",
+        "embeddings",
+        "structured output",
+        "Claude Code"
+      ],
+      "used_at": "Daily work and own projects"
     },
     {
       "id": "devops",
@@ -165,24 +170,18 @@
       "area": "Other",
       "skills": ["Python"],
       "used_at": "Home projects"
-    },
-    {
-      "id": "ai",
-      "area": "AI",
-      "skills": ["Claude Code (daily)", "RAG", "chatbots", "AI in the development process"],
-      "used_at": "Daily work, own experiments, this site"
     }
   ],
   "education": [
     {
       "id": "informatics",
-      "degree": "Professional Bachelor in Informatics",
+      "degree": "Professional Bachelor Informatics",
       "school": "Hogeschool Gent",
       "period": "2010 – 2013"
     },
     {
       "id": "graphical-digital-media",
-      "degree": "Professional Bachelor in Graphical and Digital Media",
+      "degree": "Professional Bachelor Graphical and digital media",
       "school": "Artevelde Hogeschool",
       "period": "2006 – 2010"
     }
@@ -197,7 +196,7 @@
     {
       "id": "ai",
       "topic": "AI",
-      "text": "I'm an AI enthusiast who likes to experiment. My experiments include RAG setups, chatbots and ways AI can improve how we build software. I use Claude Code daily."
+      "text": "AI is what excites me most, both what you can build with it and how it changes the way we build software. I use Claude Code with spec-driven workflows every day and experiment with building RAG apps and chatbots in my own time."
     },
     {
       "id": "hobbies",

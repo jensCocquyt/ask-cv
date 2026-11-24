@@ -21,6 +21,7 @@ Jens Cocquyt's portfolio and CV site with an AI assistant that answers questions
 npm install
 npm --prefix api install
 npm run dev                 # site on http://localhost:5173
+npm run dev:mock            # same, with canned chat replies instead of /api (src/chat/mock.ts)
 ```
 
 For the API, install the Azure Functions Core Tools (v4), copy `api/local.settings.example.json` to `api/local.settings.json`, then:
@@ -31,11 +32,14 @@ npm --prefix api start      # functions on http://localhost:7071, proxied by Vit
 
 ## Chat function
 
-`POST /api/chat` takes `{ message, pasted?, history? }` and returns a reply with a source tag, the answer, numbered citations, job-match requirements and suggestions (`api/src/chat/types.ts`).
+A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Cloudflare Turnstile widget. The function checks it once and returns `{ visit, questions }`: a signed visit token and the question limit.
 
-1. The gate (Microsoft-Decision-1.1 in Microsoft Foundry) scores the new message and the last three turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
-2. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON.
-3. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer".
+`POST /api/chat` takes `{ visit, message, pasted?, history? }` and returns a reply with a source tag, the answer, numbered citations, job-match requirements and suggestions (`api/src/chat/types.ts`).
+
+1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the full output cap) and is booked at its real cost once the answer is in. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
+2. The gate (Microsoft-Decision-1.1 in Microsoft Foundry) scores the new message and the last three turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
+3. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON.
+4. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer".
 
 `npm --prefix api run build` copies `docs/content.json` into `api/content/`. The function turns it into passages with ids like `experience.orise.stack`; entries marked `draft: true` are left out.
 
@@ -68,6 +72,32 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` each | ...and all three stay below these |
 | `MAX_MESSAGE_CHARS` / `MAX_PASTED_CHARS` | `2000` / `12000` | Longest message and pasted text |
 | `MAX_HISTORY_TURNS` | `3` | Earlier turns sent with each question |
+| `STORAGE_CONNECTION_STRING` | | Storage account for the counters (`UseDevelopmentStorage=true` with Azurite locally) |
+| `CHAT_SECRET` | | Long random string. Signs visit tokens and keys the IP hashes; changing it ends every visit |
+| `TURNSTILE_SECRET_KEY` | | Cloudflare Turnstile secret key. Locally the test key `1x0000000000000000000000000000000AA` always passes |
+| `VISIT_HOURS` | `12` | How long a visit token lasts (at most 48, the counters are kept two days) |
+| `QUESTIONS_PER_VISIT` | `30` | Visit limit ("Limit reached") |
+| `QUESTIONS_PER_IP_HOUR` / `QUESTIONS_PER_IP_DAY` | `40` / `100` | Per IP address, across visits |
+| `QUESTIONS_PER_DAY` | `1000` | Site-wide cap per UTC day |
+| `DAILY_BUDGET_USD` | `0.5` | Site-wide spend per UTC day |
+| `ANSWER_PRICE_INPUT_PER_MTOK` / `ANSWER_PRICE_OUTPUT_PER_MTOK` | `0.1` / `0.5` | Answer model prices in dollars per million tokens (Claude Haiku 5.5) |
+| `GATE_PRICE_PER_CALL_USD` | `0` | Gate price per call, counted toward the budget |
+| `QUESTION_RETENTION_DAYS` | `30` | How long the question log keeps a question |
+
+## Question log
+
+Every question goes to the `questions` table in the same storage account, one partition per UTC day: the message, whether it was pasted, the reply's tag and text, cited passages, job-match requirements, the gate's scores, the limit that stopped it if any, the cost in micro-dollars and the visit id. No IP address or name.
+
+To read it:
+
+```sh
+STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions        # last 7 days
+STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions -- 30  # last 30 days
+```
+
+Or open the table in the Azure portal (storage account, Storage browser, Tables).
+
+Rows older than `QUESTION_RETENTION_DAYS` are deleted by the chat once a day, and by `.github/workflows/purge-questions.yml` every night (which also deletes counters older than 2 days), which needs the repository secret `STORAGE_CONNECTION_STRING`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too.
 
 ## Checks
 

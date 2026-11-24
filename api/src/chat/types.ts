@@ -6,6 +6,8 @@ export interface Turn {
 }
 
 export interface ChatRequest {
+  /** The visit token from POST /api/visit. */
+  visit: string;
   /** The visitor's new message. */
   message: string;
   /** True when the message is pasted text, such as a vacancy. */
@@ -15,15 +17,15 @@ export interface ChatRequest {
 }
 
 /** A request after validation: what the gate and the answer model get. */
-export type Question = Required<ChatRequest>;
+export type Question = Required<Omit<ChatRequest, 'visit'>>;
 
 /**
  * One source tag per assistant message (DESIGN.md 7.2):
  * from_cv "From the CV", checked_against_cv "Checked against the CV",
  * not_in_cv "Not in the CV", personal "Personal, kept out of the CV",
- * outside "Outside what I do", no_answer "No answer".
+ * outside "Outside what I do", no_answer "No answer", limit "Limit reached".
  */
-export type SourceTag = 'from_cv' | 'checked_against_cv' | 'not_in_cv' | 'personal' | 'outside' | 'no_answer';
+export type SourceTag = 'from_cv' | 'checked_against_cv' | 'not_in_cv' | 'personal' | 'outside' | 'no_answer' | 'limit';
 
 export interface Citation {
   /** The number on the citation card and on the mark in the CV. */

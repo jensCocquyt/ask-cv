@@ -109,7 +109,7 @@ describe('sendQuestion', () => {
 
   it('keeps the counters when the email may have gone out', async () => {
     const r = ready(async () => { throw new MaybeSent('slow'); });
-    expect((await ask(body(), '203.0.113.7', r))[0]).toBe(502);
+    expect(await ask(body(), '203.0.113.7', r)).toEqual([202, { sent: true, confirmed: false }]);
     expect(total(r)).toBe(3);
   });
 

@@ -41,7 +41,7 @@ A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Clou
 3. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON.
 4. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer".
 
-`POST /api/send-question` takes `{ visit, question, email }` and emails Jens the question with the visitor as reply-to. The address is not logged or stored.
+`POST /api/send-question` takes `{ visit, question, email }` and emails Jens the question with the visitor as reply-to. The address is not logged or stored. If ACS accepted the email but its delivery status is unknown (a timeout), the reply is `202 { sent: true, confirmed: false }`, so the visitor doesn't send it twice.
 
 `npm --prefix api run build` copies `docs/content.json` into `api/content/`. The function turns it into passages with ids like `experience.orise.stack`; entries marked `draft: true` are left out.
 

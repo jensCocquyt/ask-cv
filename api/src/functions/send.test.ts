@@ -80,9 +80,10 @@ describe('sendQuestion', () => {
     expect((await sendQuestion(body(), '3.3.3.3', r, log))[0]).toBe(429);
   });
 
-  it('applies only the per-visit limit without a client IP', async () => {
+  it('refuses to send without a client IP', async () => {
     const r = ready();
-    for (let i = 0; i < 4; i++) expect((await sendQuestion(body(), undefined, r, log))[0]).toBe(200);
+    expect((await sendQuestion(body(), undefined, r, log))[0]).toBe(403);
+    expect(r.counters.values.size).toBe(0);
   });
 
   it('gives the visit count back when storage fails on the IP count', async () => {

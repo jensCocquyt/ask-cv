@@ -1,3 +1,4 @@
+import { EmailClient } from '@azure/communication-email';
 import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions';
 import { readConfig } from '../chat/config';
 import { BadRequest } from '../chat/handle';
@@ -18,7 +19,7 @@ async function build(): Promise<Ready> {
     throw new Error('Set STORAGE_CONNECTION_STRING, CHAT_SECRET, ACS_CONNECTION_STRING, EMAIL_SENDER and EMAIL_TO.');
   }
   const counters = tableCounters(await openTable(storage, 'counters'));
-  return { config, secret, counters, mail: acsMailer(email.connectionString, email.sender, email.to) };
+  return { config, secret, counters, mail: acsMailer(new EmailClient(email.connectionString), email.sender, email.to) };
 }
 
 function deps(): Promise<Ready> {
@@ -55,8 +56,14 @@ export async function send(request: HttpRequest, context: InvocationContext): Pr
   }
 
   const ip = clientIp(request.headers.get('x-forwarded-for'));
-  const [status, json] = await sendQuestion(body, ip, ready, (msg, data) => context.log(msg, data));
-  return respond(status, json);
+  try {
+    const [status, json] = await sendQuestion(body, ip, ready, (msg, data) => context.log(msg, data));
+    return respond(status, json);
+  } catch (err) {
+    // Storage trouble while taking the counters.
+    context.error('send-question failed', (err as Error).message);
+    return respond(500, { error: 'Sending is not available.' });
+  }
 }
 
 type Count = [partition: string, row: string, max: number];
@@ -80,11 +87,14 @@ export async function sendQuestion(body: unknown, ip: string | undefined, ready:
     throw err;
   }
 
-  // Without a client IP the per-IP limit is skipped, so unknown visitors don't share one bucket.
+  // Unlike a question, an email has no per-IP limit to fall back on without an IP, and Azure always sets it.
+  if (!ip) {
+    log('send refused: no client IP', {});
+    return [403, { error: 'Sending is not available.' }];
+  }
   const day = new Date().toISOString().slice(0, 10);
   const { sendsPerVisit, sendsPerDay, sendsPerIpDay } = config.email;
-  const taken: Count[] = [['send', visit, sendsPerVisit], [`send-${day}`, 'site', sendsPerDay]];
-  if (ip) taken.push([`send-${day}`, hashIp(ip, secret), sendsPerIpDay]);
+  const taken: Count[] = [['send', visit, sendsPerVisit], [`send-${day}`, 'site', sendsPerDay], [`send-${day}`, hashIp(ip, secret), sendsPerIpDay]];
   for (const [i, [partition, row, max]] of taken.entries()) {
     let ok;
     try {

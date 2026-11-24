@@ -118,10 +118,29 @@ describe('handleChat with the free checks', () => {
     expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBeGreaterThan(1000);
   });
 
+  it('gives "No answer" without a model call when the limits cannot be checked', async () => {
+    const d = withQuota();
+    d.quota = { admit: async () => { throw new Error('too busy'); }, spend: d.quota!.spend };
+    expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
+    expect(d.answer).not.toHaveBeenCalled();
+  });
+
   it('still answers when booking the real cost fails', async () => {
     const d = withQuota();
     d.quota = { admit: d.quota!.admit, spend: async () => { throw new Error('storage down'); } };
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('from_cv');
+  });
+
+  it('gives "No answer" without a model call past the per-IP or site-wide limit', async () => {
+    for (const settings of [{ QUESTIONS_PER_IP_HOUR: '1' }, { QUESTIONS_PER_DAY: '1' }]) {
+      const config = readConfig(settings);
+      const counters = memoryCounters();
+      const d = (visit: string) => deps({ config, quota: quota(counters, config.quota, { visit, ipHash: 'ip' }) });
+      await handleChat({ message: 'One' }, d('a'));
+      const second = d('b');
+      expect((await handleChat({ message: 'Two' }, second)).tag).toBe('no_answer');
+      expect(second.answer).not.toHaveBeenCalled();
+    }
   });
 
   it('gives "No answer" without a model call when the day is over budget', async () => {

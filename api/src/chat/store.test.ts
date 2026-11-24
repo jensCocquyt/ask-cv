@@ -1,6 +1,6 @@
 import type { TableClient } from '@azure/data-tables';
 import { describe, expect, it } from 'vitest';
-import { tableCounters } from './store';
+import { purgeOlderThan, tableCounters } from './store';
 
 /** Just enough of TableClient: entities with ETags, 404 on a miss, 409/412 on a lost race. */
 function fakeTable() {
@@ -46,5 +46,32 @@ describe('tableCounters', () => {
     await counters.add('p', 'r', 3, 3);
     expect(await counters.add('p', 'r', -2, 3)).toBe(true);
     expect(table.rows.get('p/r')?.n).toBe(1);
+  });
+
+  it('never refunds below 0', async () => {
+    const table = fakeTable();
+    const counters = tableCounters(table as unknown as TableClient);
+    await counters.add('p', 'r', -2);
+    expect(table.rows.get('p/r')?.n).toBe(0);
+  });
+});
+
+describe('purgeOlderThan', () => {
+  it('deletes the rows the cutoff query returns', async () => {
+    const deleted: string[] = [];
+    let filter = '';
+    const table = {
+      async *listEntities(o: { queryOptions: { filter: string } }) {
+        filter = o.queryOptions.filter;
+        yield { partitionKey: 'p', rowKey: 'a' };
+        yield { partitionKey: 'p', rowKey: 'b' };
+      },
+      async deleteEntity(p: string, r: string) {
+        deleted.push(`${p}/${r}`);
+      },
+    };
+    expect(await purgeOlderThan(table as unknown as TableClient, 2, Date.parse('2026-11-24T00:00:00Z'))).toBe(2);
+    expect(filter).toBe("Timestamp lt datetime'2026-11-22T00:00:00.000Z'");
+    expect(deleted).toEqual(['p/a', 'p/b']);
   });
 });

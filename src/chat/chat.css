@@ -425,6 +425,12 @@
   .composer textarea {
     min-height: 1lh;
   }
+  /* Without field-sizing the box can't grow: keep it one line, as before. */
+  @supports not (field-sizing: content) {
+    .composer textarea {
+      height: calc(1lh + 14px);
+    }
+  }
   .citation blockquote,
   .citation__section {
     display: none;

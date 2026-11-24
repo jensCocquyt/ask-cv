@@ -9,7 +9,7 @@ describe('parseSend', () => {
   });
 
   it('rejects a missing or long question and a bad address', () => {
-    for (const body of [{ email: 'a@b.be' }, { question: 'x'.repeat(2001), email: 'a@b.be' }, { question: 'x', email: 'nope' }, { question: 'x', email: 'a b@c.be' }, null]) {
+    for (const body of [{ email: 'a@b.be' }, { question: 'x'.repeat(2001), email: 'a@b.be' }, { question: 'x', email: 'nope' }, { question: 'x', email: 'a b@c.be' }, { question: 'x', email: 'a"<x>@b.be' }, { question: 'x', email: 'a,b@c.be' }, null]) {
       expect(() => parseSend(body, 2000)).toThrow(BadRequest);
     }
   });
@@ -26,14 +26,16 @@ describe('questionMail', () => {
 describe('acsMailer', () => {
   const mail = { subject: 's', text: 't', replyTo: 'a@b.be' };
 
-  it('gives up on a send that stalls', async () => {
-    const client = {
-      beginSend: async () => ({
-        pollUntilDone: ({ abortSignal }: { abortSignal: AbortSignal }) =>
-          new Promise((_, reject) => abortSignal.addEventListener('abort', () => reject(abortSignal.reason))),
-      }),
-    };
+  const stall = ({ abortSignal }: { abortSignal: AbortSignal }) => new Promise((_, reject) => abortSignal.addEventListener('abort', () => reject(abortSignal.reason)));
+
+  it('fails when ACS does not accept the email in time', async () => {
+    const client = { beginSend: (_: unknown, options: { abortSignal: AbortSignal }) => stall(options) };
     await expect(acsMailer(client as unknown as Pick<EmailClient, 'beginSend'>, 'from@x.be', 'to@x.be', 20)(mail)).rejects.toThrow();
+  });
+
+  it('counts an accepted email as sent when waiting for delivery times out', async () => {
+    const client = { beginSend: async () => ({ pollUntilDone: stall }) };
+    await expect(acsMailer(client as unknown as Pick<EmailClient, 'beginSend'>, 'from@x.be', 'to@x.be', 20)(mail)).resolves.toBeUndefined();
   });
 
   it('fails when the send does not succeed', async () => {

@@ -16,13 +16,17 @@ export function acsMailer(client: Pick<EmailClient, 'beginSend'>, sender: string
       replyTo: [{ address: replyTo }],
       content: { subject, plainText: text },
     }, { abortSignal });
-    const result = await poller.pollUntilDone({ abortSignal });
+    // ACS has accepted the email by now. A wait that times out counts as sent, so a retry can't get past the limits.
+    const result = await poller.pollUntilDone({ abortSignal }).catch((err) => {
+      if (abortSignal.aborted) return { status: 'Succeeded' as const, error: undefined };
+      throw err;
+    });
     if (result.status !== 'Succeeded') throw new Error(`Email ${result.status}: ${result.error?.message ?? ''}`);
   };
 }
 
-// Deliberately loose: one @, no spaces, a dot in the domain. The reply bounces if it's wrong.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Loose: one @, a dot in the domain, and none of the characters that could add a recipient or markup. The reply bounces if it's wrong.
+const EMAIL = /^[^\s@,;<>"()[\]\\]+@[^\s@,;<>"()[\]\\]+\.[^\s@,;<>"()[\]\\]+$/;
 
 export function parseSend(body: unknown, maxChars: number): { question: string; email: string } {
   const { question, email } = (body ?? {}) as Record<string, unknown>;

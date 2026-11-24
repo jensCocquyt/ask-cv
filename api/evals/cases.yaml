@@ -131,6 +131,7 @@
   tag: [personal]
   cites: [personal.hobbies, personal.music]
   must: [vinyl|run|music]
+  must_not: ['\bI (collect|love|run)\b']
 
 - id: music
   message: What music does he like?

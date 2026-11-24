@@ -70,8 +70,13 @@ export async function purgeOlderThan(client: TableClient, days: number, now = Da
   let deleted = 0;
   const old = client.listEntities({ queryOptions: { filter: `Timestamp lt datetime'${cutoff}'`, select: ['PartitionKey', 'RowKey'] } });
   for await (const e of old) {
-    await client.deleteEntity(e.partitionKey!, e.rowKey!);
-    deleted++;
+    // Another instance's purge may have got there first.
+    try {
+      await client.deleteEntity(e.partitionKey!, e.rowKey!);
+      deleted++;
+    } catch (err) {
+      if (status(err) !== 404) throw err;
+    }
   }
   return deleted;
 }

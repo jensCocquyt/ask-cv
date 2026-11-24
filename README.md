@@ -41,6 +41,8 @@ A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Clou
 3. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON.
 4. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer".
 
+`POST /api/send-question` takes `{ visit, question, email }` and emails Jens the question with the visitor as reply-to. The address is not logged or stored.
+
 `npm --prefix api run build` copies `docs/content.json` into `api/content/`. The function turns it into passages with ids like `experience.orise.stack`; entries marked `draft: true` are left out.
 
 Rules for `docs/content.json` (JSON has no comments, so they live here):
@@ -70,7 +72,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `GATE_ENABLED` | `true` | `false` skips the gate |
 | `GATE_ON_TOPIC_MIN` / `GATE_FOLLOW_UP_MIN` | `0.5` / `0.5` | A message passes when either is reached... |
 | `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` each | ...and all three stay below these |
-| `MAX_MESSAGE_CHARS` / `MAX_PASTED_CHARS` | `2000` / `12000` | Longest message and pasted text |
+| `MAX_MESSAGE_CHARS` / `MAX_PASTED_CHARS` | `2000` / `12000` | Longest message and pasted text. The panel also caps sent questions at 2000 (`MAX_QUESTION_CHARS` in src/chat/copy.ts); change both together. |
 | `MAX_HISTORY_TURNS` | `3` | Earlier turns sent with each question |
 | `STORAGE_CONNECTION_STRING` | | Storage account for the counters (`UseDevelopmentStorage=true` with Azurite locally) |
 | `CHAT_SECRET` | | Long random string. Signs visit tokens and keys the IP hashes; changing it ends every visit |
@@ -82,6 +84,9 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `DAILY_BUDGET_USD` | `0.5` | Site-wide spend per UTC day |
 | `ANSWER_PRICE_INPUT_PER_MTOK` / `ANSWER_PRICE_OUTPUT_PER_MTOK` | `0.1` / `0.5` | Answer model prices in dollars per million tokens (Claude Haiku 5.5) |
 | `GATE_PRICE_PER_CALL_USD` | `0` | Gate price per call, counted toward the budget |
+| `ACS_CONNECTION_STRING` | | Azure Communication Services resource, for "Send Jens this question" |
+| `EMAIL_SENDER` / `EMAIL_TO` | | Verified sender (`DoNotReply@<domain>.azurecomm.net`) and Jens's address |
+| `SENDS_PER_VISIT` / `SENDS_PER_IP_DAY` / `SENDS_PER_DAY` | `3` / `10` / `50` | Limits for "Send Jens this question" (the last one site-wide) |
 | `QUESTION_RETENTION_DAYS` | `30` | How long the question log keeps a question |
 
 ## Question log

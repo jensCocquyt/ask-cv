@@ -23,7 +23,7 @@ jobs:
       - run: npm --prefix api ci
       - name: Purge
         run: |
-          if [ -z "$STORAGE_CONNECTION_STRING" ]; then echo "No STORAGE_CONNECTION_STRING secret yet."; exit 0; fi
+          if [ -z "$STORAGE_CONNECTION_STRING" ]; then echo "::warning::No STORAGE_CONNECTION_STRING secret yet, nothing purged."; exit 0; fi
           npm --prefix api run questions -- purge
         env:
           STORAGE_CONNECTION_STRING: ${{ secrets.STORAGE_CONNECTION_STRING }}

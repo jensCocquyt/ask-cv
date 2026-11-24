@@ -49,6 +49,12 @@ describe('Chat', () => {
     expect(screen.getByLabelText('Your message')).toHaveFocus();
   });
 
+  it('keeps the id "turnstile" free, so window.turnstile stays the Cloudflare script', () => {
+    open();
+    expect(document.getElementById('turnstile')).toBeNull();
+    expect(document.getElementById('turnstile-box')).not.toBeNull();
+  });
+
   it('shows the answer with its source tag and citation', async () => {
     open();
     respond(200, fromCv);

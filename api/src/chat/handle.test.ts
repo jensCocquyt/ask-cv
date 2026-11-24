@@ -131,6 +131,18 @@ describe('handleChat with the free checks', () => {
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('from_cv');
   });
 
+  it('gives "No answer" without a model call past the per-IP or site-wide limit', async () => {
+    for (const settings of [{ QUESTIONS_PER_IP_HOUR: '1' }, { QUESTIONS_PER_DAY: '1' }]) {
+      const config = readConfig(settings);
+      const counters = memoryCounters();
+      const d = (visit: string) => deps({ config, quota: quota(counters, config.quota, { visit, ipHash: 'ip' }) });
+      await handleChat({ message: 'One' }, d('a'));
+      const second = d('b');
+      expect((await handleChat({ message: 'Two' }, second)).tag).toBe('no_answer');
+      expect(second.answer).not.toHaveBeenCalled();
+    }
+  });
+
   it('gives "No answer" without a model call when the day is over budget', async () => {
     const d = deps({ config: readConfig({ DAILY_BUDGET_USD: '0.000001' }) });
     d.quota = quota(memoryCounters(), d.config.quota, { visit: 'v', ipHash: 'ip' });

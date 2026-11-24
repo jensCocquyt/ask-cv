@@ -102,6 +102,7 @@ describe('Chat', () => {
     await ask('Does he speak Spanish?');
     fireEvent.click(screen.getByRole('button', { name: 'Send Jens this question' }));
     expect(screen.getByLabelText('Your question')).toHaveValue('Does he speak Spanish?');
+    expect(screen.getByLabelText('Your question')).toHaveFocus();
 
     fireEvent.change(screen.getByLabelText('Your email, so Jens can answer'), { target: { value: 'a@b.be' } });
     respond(200, { sent: true });
@@ -109,7 +110,17 @@ describe('Chat', () => {
 
     expect(fetchMock.mock.calls[1][0]).toBe('/api/send-question');
     expect(sentBody(1)).toMatchObject({ question: 'Does he speak Spanish?', email: 'a@b.be' });
-    expect(screen.getByText('Sent. Jens will answer by email.')).toBeInTheDocument();
+    expect(screen.getByText('Sent. Jens will answer by email.')).toHaveFocus();
+  });
+
+  it('blocks a question that is too long to send', async () => {
+    open();
+    respond(200, notInCv);
+    await ask('Does he speak Spanish?');
+    fireEvent.click(screen.getByRole('button', { name: 'Send Jens this question' }));
+    fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'x'.repeat(2001) } });
+    expect(screen.getByText('Too long: 2001 of 2000 characters.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send to Jens' })).toBeDisabled();
   });
 
   it('offers email when sending a question fails', async () => {

@@ -1,6 +1,6 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { sendQuestion, type SendResult } from './api';
-import { mailto } from './copy';
+import { MAX_QUESTION_CHARS, mailto } from './copy';
 
 const RESULT: Record<SendResult, string> = {
   sent: 'Sent. Jens will answer by email.',
@@ -16,46 +16,84 @@ export function SendQuestion({ label, question }: { label: string; question: str
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<SendResult>();
+  const opener = useRef<HTMLButtonElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const status = useRef<HTMLParagraphElement>(null);
+  const touched = useRef(false);
+  const tooLong = text.trim().length > MAX_QUESTION_CHARS;
+
+  // Focus follows the form (DESIGN.md 11): into it on open, to the status once sent, back to the opener on cancel.
+  useEffect(() => {
+    if (result === 'sent') status.current?.focus();
+    else if (open) field.current?.focus();
+    else if (touched.current) opener.current?.focus();
+    touched.current = true;
+  }, [open, result]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (tooLong) return;
     setBusy(true);
     setResult(await sendQuestion(text.trim(), email.trim()));
     setBusy(false);
   }
 
-  if (!open) {
-    return (
-      <button type="button" className="text-button send-question__open" onClick={() => setOpen(true)}>
-        {label}
-      </button>
-    );
+  function cancel() {
+    setOpen(false);
+    setResult(undefined);
   }
-  if (result === 'sent') return <p role="status">{RESULT.sent}</p>;
 
   return (
-    <form className="send-question" onSubmit={submit}>
-      <label className="mono-label" htmlFor={`${id}-q`}>
-        Your question
-      </label>
-      <textarea id={`${id}-q`} rows={3} required maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
-      <label className="mono-label" htmlFor={`${id}-e`}>
-        Your email, so Jens can answer
-      </label>
-      <input id={`${id}-e`} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <div className="send-question__row">
-        <button type="submit" className="send" disabled={busy || result === 'limit'}>
-          {busy ? 'Sending' : 'Send to Jens'}
+    <>
+      {!open && (
+        <button ref={opener} type="button" className="text-button send-question__open" onClick={() => setOpen(true)}>
+          {label}
         </button>
-        <button type="button" className="text-button" onClick={() => setOpen(false)}>
-          Cancel
-        </button>
-      </div>
-      {result && (
-        <p role="status">
-          {RESULT[result]} <a href={mailto('A question from your site', text)}>Email Jens instead</a>
-        </p>
       )}
-    </form>
+      {open && result !== 'sent' && (
+        <form className="send-question" onSubmit={submit}>
+          <label className="mono-label" htmlFor={`${id}-q`}>
+            Your question
+          </label>
+          <textarea
+            ref={field}
+            id={`${id}-q`}
+            rows={3}
+            required
+            aria-invalid={tooLong}
+            aria-describedby={tooLong ? `${id}-long` : undefined}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          {tooLong && (
+            <p id={`${id}-long`} className="send-question__hint">
+              Too long: {text.trim().length} of {MAX_QUESTION_CHARS} characters.
+            </p>
+          )}
+          <label className="mono-label" htmlFor={`${id}-e`}>
+            Your email, so Jens can answer
+          </label>
+          <input id={`${id}-e`} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <div className="send-question__row">
+            <button type="submit" className="send" disabled={busy || tooLong || result === 'limit'}>
+              {busy ? 'Sending' : 'Send to Jens'}
+            </button>
+            <button type="button" className="text-button" onClick={cancel}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      {/* Always in the DOM, so screen readers announce the text when it arrives. */}
+      <p ref={status} role="status" tabIndex={-1} className="send-question__status">
+        {result && RESULT[result]}
+        {result && result !== 'sent' && (
+          <>
+            {' '}
+            <a href={mailto('A question from your site', text)}>Email Jens instead</a>
+          </>
+        )}
+      </p>
+    </>
   );
 }

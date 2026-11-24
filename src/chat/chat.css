@@ -328,6 +328,15 @@
 .send-question .mono-label:not(:first-child) {
   margin-top: 6px;
 }
+.send-question__hint {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--size-meta);
+}
+/* Empty, it stays in the DOM for screen readers but takes no space in the bubble. */
+.send-question__status:empty {
+  position: absolute;
+}
 .send-question__row {
   display: flex;
   align-items: center;

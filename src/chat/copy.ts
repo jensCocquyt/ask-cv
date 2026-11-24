@@ -28,6 +28,16 @@ export const TAGS = {
 
 export type PanelTag = keyof typeof TAGS;
 
+/** Mail clients drop or refuse mailto links much past 2000 characters, so a long body is cut (visibly, in the draft). */
+const MAX_MAILTO = 1900;
+
 export function mailto(subject: string, body = '') {
-  return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const start = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=`;
+  let chars = Array.from(body); // whole code points, so a cut never splits an emoji
+  let text = body;
+  while (start.length + encodeURIComponent(text).length > MAX_MAILTO) {
+    chars = chars.slice(0, Math.floor(chars.length * 0.9));
+    text = `${chars.join('')}…`;
+  }
+  return start + encodeURIComponent(text);
 }

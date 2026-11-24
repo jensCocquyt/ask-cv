@@ -12,18 +12,27 @@ if (!connection) {
 const table = TableClient.fromConnectionString(connection, 'questions', { allowInsecureConnection: connection.includes('UseDevelopmentStorage') });
 const arg = process.argv[2];
 
+function days(value, fallback) {
+  const n = Number(value ?? fallback);
+  if (!Number.isInteger(n) || n < 1) {
+    console.error(`Not a number of days: "${value}".`);
+    process.exit(1);
+  }
+  return n;
+}
+
 if (arg === 'purge') {
-  const days = Number(process.env.QUESTION_RETENTION_DAYS || 30);
-  const cutoff = new Date(Date.now() - days * 86_400_000).toISOString();
+  const keep = days(process.env.QUESTION_RETENTION_DAYS || undefined, 30);
+  const cutoff = new Date(Date.now() - keep * 86_400_000).toISOString();
   let deleted = 0;
   for await (const e of table.listEntities({ queryOptions: { filter: `Timestamp lt datetime'${cutoff}'`, select: ['PartitionKey', 'RowKey'] } })) {
     await table.deleteEntity(e.partitionKey, e.rowKey);
     deleted++;
   }
-  console.log(`Deleted ${deleted} questions older than ${days} days.`);
+  console.log(`Deleted ${deleted} questions older than ${keep} days.`);
 } else {
-  const days = Number(arg || 7);
-  const from = new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+  const span = days(arg, 7);
+  const from = new Date(Date.now() - (span - 1) * 86_400_000).toISOString().slice(0, 10);
   const rows = [];
   for await (const e of table.listEntities({ queryOptions: { filter: `PartitionKey ge '${from}'` } })) rows.push(e);
   for (const r of rows) {

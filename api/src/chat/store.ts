@@ -22,7 +22,8 @@ export function tableCounters(client: TableClient): Counters {
         } catch (err) {
           if (status(err) !== 404) throw err;
         }
-        const n = (current?.n ?? 0) + amount;
+        // A refund never goes below 0, so it can't add headroom (say, to a row the purge removed).
+        const n = Math.max(0, (current?.n ?? 0) + amount);
         if (amount > 0 && n > max) return false;
         const entity = { partitionKey, rowKey, n: { value: String(n), type: 'Double' as const } };
         try {
@@ -44,7 +45,7 @@ export function memoryCounters(): Counters & { values: Map<string, number> } {
     values,
     async add(partition, row, amount, max = Infinity) {
       const key = `${partition}/${row}`;
-      const n = (values.get(key) ?? 0) + amount;
+      const n = Math.max(0, (values.get(key) ?? 0) + amount);
       if (amount > 0 && n > max) return false;
       values.set(key, n);
       return true;

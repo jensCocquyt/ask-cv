@@ -9,6 +9,7 @@ import { quota } from '../chat/quota';
 import type { TableClient } from '@azure/data-tables';
 import { openTable, purgeOlderThan, tableCounters, type Counters } from '../chat/store';
 import { clientIp, hashIp, readVisit } from '../chat/visit';
+import { readBody } from './body';
 
 // POST /api/chat: { visit, message, pasted?, history? } → ChatReply (see chat/types.ts).
 // Free checks, in order: kill switch (CHAT_ENABLED), visit token (bot check), limits and budget.
@@ -60,8 +61,8 @@ export async function chat(request: HttpRequest, context: InvocationContext): Pr
   // Kill switch, read on every call so flipping the app setting needs no deploy.
   if (process.env.CHAT_ENABLED !== 'true') return respond(503, { error: 'The chat is switched off.' });
 
-  const text = await request.text();
-  if (Buffer.byteLength(text) > MAX_BODY_BYTES) return respond(413, { error: 'The request is too large.' });
+  const text = await readBody(request, MAX_BODY_BYTES);
+  if (text === null) return respond(413, { error: 'The request is too large.' });
   let body: unknown;
   try {
     body = JSON.parse(text);

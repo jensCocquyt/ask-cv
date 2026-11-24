@@ -47,6 +47,13 @@ describe('tableCounters', () => {
     expect(await counters.add('p', 'r', -2, 3)).toBe(true);
     expect(table.rows.get('p/r')?.n).toBe(1);
   });
+
+  it('never refunds below 0', async () => {
+    const table = fakeTable();
+    const counters = tableCounters(table as unknown as TableClient);
+    await counters.add('p', 'r', -2);
+    expect(table.rows.get('p/r')?.n).toBe(0);
+  });
 });
 
 describe('purgeOlderThan', () => {

@@ -67,6 +67,26 @@ ul {
   color: var(--text-3);
 }
 
+.top-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+/* Outlined button; a text link on phone (DESIGN.md 8) */
+.download {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--target);
+  padding: 0 14px;
+  border: var(--border);
+  border-radius: var(--radius);
+  font: 600 var(--size-small) var(--font-sans);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
 /* Header */
 .header {
   padding: 56px 0 48px;
@@ -257,6 +277,21 @@ details[open] .chevron {
 @media (max-width: 600px) {
   .page {
     padding: 0 var(--gutter-phone) 48px;
+  }
+
+  .top-links {
+    gap: 14px;
+  }
+
+  .download {
+    padding: 0;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .download svg {
+    display: none;
   }
 
   .header {

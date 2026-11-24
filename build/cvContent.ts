@@ -19,9 +19,15 @@ export function withoutDrafts<T>(value: T): T {
   return Object.fromEntries(kept.map(([key, item]) => [key, withoutDrafts(item)])) as T;
 }
 
+// The summary is cited by the assistant but not shown on the page.
+const IDENTITY_FIELDS = ['name', 'eyebrow', 'intro', 'cv_last_updated'];
+
 export function cvContent(yamlText: string) {
   const data = parse(yamlText) as Record<string, unknown>;
-  return withoutDrafts(Object.fromEntries(CV_SECTIONS.map((section) => [section, data[section]])));
+  const identity = data.identity as Record<string, unknown>;
+  const cv = Object.fromEntries(CV_SECTIONS.map((section) => [section, data[section]]));
+  cv.identity = Object.fromEntries(IDENTITY_FIELDS.map((field) => [field, identity[field]]));
+  return withoutDrafts(cv);
 }
 
 /** `import content from 'virtual:cv-content'` gives the CV subset of the given YAML file as JSON. */

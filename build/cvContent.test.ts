@@ -10,7 +10,7 @@ experience:
   - { id: b, company: B, draft: true }
 identity:
   name: Jens
-  portrait: { draft: true, src: x.jpg }
+  intro: { draft: true, text: x }
 `);
     expect(cv.experience).toEqual([{ id: 'a', company: 'A' }]);
     expect(cv.identity).toEqual({ name: 'Jens' });
@@ -18,7 +18,7 @@ identity:
 
   it('keeps personal facts, opinions and settings out of the browser bundle', () => {
     const cv = JSON.stringify(cvContent(readFileSync('docs/content.yaml', 'utf8')));
-    for (const assistantOnly of ['Rosalía', 'vinyl', 'accelerator', 'question_retention_days', 'off_limits']) {
+    for (const assistantOnly of ['Rosalía', 'vinyl', 'accelerator', 'question_retention_days', 'off_limits', 'summary', 'spoken_languages']) {
       expect(cv).not.toContain(assistantOnly);
     }
   });

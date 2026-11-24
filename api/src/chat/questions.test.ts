@@ -39,4 +39,11 @@ describe('questionRow', () => {
   it('clips text to what a Table storage property holds', () => {
     expect(questionRow('v', { ...question, message: 'x'.repeat(40_000) }, { reply }).message).toHaveLength(30_000);
   });
+
+  it('keeps the requirements valid JSON under the limit', () => {
+    const requirements = Array.from({ length: 200 }, () => ({ text: 'y'.repeat(1000), evidence: 'thin' as const, citations: [] }));
+    const json = questionRow('v', question, { reply: { ...reply, tag: 'job_match', requirements } }).requirements;
+    expect(json.length).toBeLessThanOrEqual(30_000);
+    expect(JSON.parse(json)[0].text).toHaveLength(500);
+  });
 });

@@ -1,13 +1,20 @@
 import { randomBytes } from 'node:crypto';
 import type { TableClient } from '@azure/data-tables';
 import type { Outcome } from './handle';
-import type { Question } from './types';
+import type { ChatReply, Question } from './types';
 
 // The question log (MIL-22): every question with its reply, gate result and cost, kept for review
 // in the "questions" table, one partition per UTC day. Rows older than QUESTION_RETENTION_DAYS are purged.
 
 /** Table storage caps a string property at 64 KiB (32K UTF-16 characters). */
 const clip = (text: string) => text.slice(0, 30_000);
+
+/** Valid JSON under the property limit: long texts are cut, and items past the limit are left out. */
+function requirementsJson(requirements: ChatReply['requirements']) {
+  const items = requirements.map((r) => ({ text: r.text.slice(0, 500), evidence: r.evidence }));
+  while (items.length && JSON.stringify(items).length > 30_000) items.pop();
+  return items.length ? JSON.stringify(items) : '';
+}
 
 export function questionRow(visit: string, question: Question, outcome: Outcome, now = new Date()) {
   const { reply, cost, gate, limit } = outcome;
@@ -22,7 +29,7 @@ export function questionRow(visit: string, question: Question, outcome: Outcome,
     tag: reply.tag,
     answer: clip(reply.answer),
     passages: [...new Set([...reply.citations.map((c) => c.passageId)])].join(' '),
-    requirements: reply.requirements.length ? JSON.stringify(reply.requirements.map((r) => ({ text: r.text, evidence: r.evidence }))) : '',
+    requirements: requirementsJson(reply.requirements),
     gatePass: gate?.pass ?? null,
     gateScores: gate ? JSON.stringify(gate.scores) : '',
     limit: limit ?? '',

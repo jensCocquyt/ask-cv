@@ -87,7 +87,7 @@ async function newVisit(): Promise<string> {
   return visit;
 }
 
-/** The visit limit /api/visit reported (the QUESTIONS_PER_VISIT app setting), or content.yaml's number. */
+/** The visit limit /api/visit reported (the QUESTIONS_PER_VISIT app setting), or content.json's number. */
 export function questionsPerVisit(): number {
   try {
     return Number(sessionStorage.getItem(QUESTIONS_KEY)) || QUESTIONS_PER_VISIT;

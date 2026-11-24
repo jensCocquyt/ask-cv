@@ -15,7 +15,6 @@
     "@anthropic-ai/sdk": "^1.12.0",
     "@azure/data-tables": "^13.3.2",
     "@azure/functions": "^4.17.0",
-    "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

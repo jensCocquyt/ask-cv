@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { parse } from 'yaml';
 import type { Plugin } from 'vite';
 
-// Only these sections of docs/content.yaml reach the browser. Personal facts, opinions and settings stay server side.
+// Only these sections of docs/content.json reach the browser. Personal facts, opinions and settings stay server side.
 const CV_SECTIONS = ['identity', 'experience', 'skills', 'education', 'contact'];
 const ID = 'virtual:cv-content';
 
@@ -32,21 +31,20 @@ function pick(section: string, value: unknown) {
   return Object.fromEntries(fields.map((field) => [field, entry[field]]));
 }
 
-export function cvContent(yamlText: string) {
-  const data = parse(yamlText) as Record<string, unknown>;
+export function cvContent(data: Record<string, unknown>) {
   return withoutDrafts(Object.fromEntries(CV_SECTIONS.map((section) => [section, pick(section, data[section])])));
 }
 
-/** `import content from 'virtual:cv-content'` gives the CV subset of the given YAML file as JSON. */
-export function cvContentPlugin(yamlPath: string): Plugin {
-  const file = resolve(yamlPath);
+/** `import content from 'virtual:cv-content'` gives the CV subset of the given content file. */
+export function cvContentPlugin(contentPath: string): Plugin {
+  const file = resolve(contentPath);
   return {
     name: 'cv-content',
     resolveId: (id) => (id === ID ? `\0${ID}` : undefined),
     load(id) {
       if (id !== `\0${ID}`) return;
       this.addWatchFile(file);
-      return `export default ${JSON.stringify(cvContent(readFileSync(file, 'utf8')))};`;
+      return `export default ${JSON.stringify(cvContent(JSON.parse(readFileSync(file, 'utf8'))))};`;
     },
   };
 }

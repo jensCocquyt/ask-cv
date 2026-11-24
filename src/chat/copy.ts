@@ -1,4 +1,4 @@
-// Chat copy from DESIGN.md 7 and 10. Settings mirror docs/content.yaml (copy.test.ts keeps them in sync).
+// Chat copy from DESIGN.md 7 and 10. Settings mirror docs/content.json (copy.test.ts keeps them in sync).
 
 export const EMAIL = 'cocquytjens@gmail.com';
 export const QUESTIONS_PER_VISIT = 30;

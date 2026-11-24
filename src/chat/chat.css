@@ -379,6 +379,16 @@
   min-height: var(--target);
   font-size: var(--size-small);
 }
+.composer__hint {
+  margin: 8px 0 0;
+  color: var(--ink);
+  font-size: var(--size-footnote);
+}
+/* Empty, it stays in the accessibility tree (so it is announced when filled) but takes no space. */
+.composer__hint:empty {
+  position: absolute;
+  margin: 0;
+}
 .composer__foot,
 .composer__privacy {
   margin: 8px 0 0;

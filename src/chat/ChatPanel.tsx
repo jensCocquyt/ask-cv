@@ -246,7 +246,9 @@ interface ComposerProps {
 function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProps) {
   const [text, setText] = useState('');
   const [privacy, setPrivacy] = useState(false);
-  const canSend = !limited && !busy && text.trim().length > 0;
+  const length = text.trim().length;
+  const tooLong = length > MAX_MESSAGE_CHARS;
+  const canSend = !limited && !busy && length > 0 && !tooLong;
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
@@ -271,7 +273,8 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
           id="chat-message"
           autoFocus
           rows={2}
-          maxLength={MAX_MESSAGE_CHARS}
+          aria-invalid={tooLong}
+          aria-describedby="chat-too-long"
           value={text}
           placeholder={placeholder}
           disabled={limited}
@@ -284,6 +287,10 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
           </button>
         </div>
       </div>
+      {/* Always in the DOM, so screen readers announce the text when it appears. */}
+      <p id="chat-too-long" role="status" className="composer__hint">
+        {tooLong && `Too long: ${length.toLocaleString('en')} of ${MAX_MESSAGE_CHARS.toLocaleString('en')} characters.`}
+      </p>
       <p className="composer__foot">
         Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for {RETENTION_DAYS} days.{' '}
         <button type="button" className="text-button" aria-expanded={privacy} onClick={() => setPrivacy(!privacy)}>

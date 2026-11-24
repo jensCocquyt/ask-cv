@@ -199,7 +199,10 @@ describe('Chat', () => {
     await ask('Does Jens fit this description?\nFrontend lead. We use Angular.');
     expect(sentBody(0)).not.toHaveProperty('pasted');
     expect(sentBody(0).message).toBe('Does Jens fit this description?\nFrontend lead. We use Angular.');
-    expect(screen.getByLabelText('Your message')).toHaveAttribute('maxLength', '12000');
+
+    fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'x'.repeat(12_001) } });
+    expect(screen.getByRole('status')).toHaveTextContent('Too long: 12,001 of 12,000 characters.');
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
   });
 });
 

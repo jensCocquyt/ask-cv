@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BadRequest } from './handle';
 import type { EmailClient } from '@azure/communication-email';
 import { acsMailer, MaybeSent, parseSend, questionMail } from './send';
@@ -37,9 +37,18 @@ describe('acsMailer', () => {
     await expect(acsMailer(client as unknown as Pick<EmailClient, 'beginSend'>, 'from@x.be', 'to@x.be', 20)(mail)).rejects.toBeInstanceOf(MaybeSent);
   });
 
-  it('counts an accepted email as sent when waiting for delivery times out', async () => {
+  it('fails as maybe sent when waiting for delivery times out', async () => {
     const client = { beginSend: async () => ({ pollUntilDone: stall }) };
-    await expect(acsMailer(client as unknown as Pick<EmailClient, 'beginSend'>, 'from@x.be', 'to@x.be', 20)(mail)).resolves.toBeUndefined();
+    await expect(acsMailer(client as unknown as Pick<EmailClient, 'beginSend'>, 'from@x.be', 'to@x.be', 20)(mail)).rejects.toBeInstanceOf(MaybeSent);
+  });
+
+  it('sends plain text from the sender to Jens, with the visitor as reply-to', async () => {
+    const beginSend = vi.fn(async () => ({ pollUntilDone: async () => ({ status: 'Succeeded' }) }));
+    await expect(acsMailer({ beginSend } as unknown as Pick<EmailClient, 'beginSend'>, 'from@x.be', 'to@x.be')(mail)).resolves.toBeUndefined();
+    expect(beginSend).toHaveBeenCalledWith(
+      { senderAddress: 'from@x.be', recipients: { to: [{ address: 'to@x.be' }] }, replyTo: [{ address: 'a@b.be' }], content: { subject: 's', plainText: 't' } },
+      expect.objectContaining({ abortSignal: expect.any(AbortSignal) }),
+    );
   });
 
   it('fails as maybe sent when polling breaks after ACS accepted the email', async () => {

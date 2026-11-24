@@ -1,16 +1,15 @@
 import { EmailClient } from '@azure/communication-email';
-import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions';
+import { app } from '@azure/functions';
 import { readConfig } from '../chat/config';
 import { BadRequest } from '../chat/handle';
 import { acsMailer, MaybeSent, parseSend, questionMail, type Mailer } from '../chat/send';
 import { openTable, tableCounters, type Counters } from '../chat/store';
-import { clientIp, hashIp, readVisit } from '../chat/visit';
-import { readBody } from './body';
+import { hashIp } from '../chat/visit';
+import { endpoint, once, type Call, type Reply } from './endpoint';
 
 // POST /api/send-question: { visit, question, email } → { sent: true }. Emails Jens the question.
 
 export type Ready = { config: ReturnType<typeof readConfig>; secret: string; counters: Counters; mail: Mailer };
-let cached: Promise<Ready> | undefined;
 
 async function build(): Promise<Ready> {
   const config = readConfig();
@@ -22,50 +21,6 @@ async function build(): Promise<Ready> {
   return { config, secret, counters, mail: acsMailer(new EmailClient(email.connectionString), email.sender, email.to) };
 }
 
-function deps(): Promise<Ready> {
-  cached ??= build().catch((err) => {
-    cached = undefined;
-    throw err;
-  });
-  return cached;
-}
-
-export async function send(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
-  const respond = (status: number, jsonBody: unknown) => ({ status, jsonBody, headers: { 'Cache-Control': 'no-store' } });
-  if (process.env.CHAT_ENABLED !== 'true') return respond(503, { error: 'The chat is switched off.' });
-
-  const text = await readBody(request, 16_384);
-  if (text === null) return respond(413, { error: 'The request is too large.' });
-  let body: unknown;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    return respond(400, { error: 'Send a JSON body.' });
-  }
-
-  let ready;
-  try {
-    // The visit is checked before anything touches storage or the mailer.
-    const { secret, visitHours } = readConfig();
-    if (!secret) throw new Error('Set CHAT_SECRET.');
-    if (!readVisit((body as { visit?: unknown } | null)?.visit, secret, visitHours)) return respond(401, { error: 'Start a visit first (POST /api/visit).' });
-    ready = await deps();
-  } catch (err) {
-    context.error('send-question is not configured', (err as Error).message);
-    return respond(500, { error: 'Sending is not available.' });
-  }
-
-  const ip = clientIp(request.headers.get('x-forwarded-for'));
-  try {
-    const [status, json] = await sendQuestion(body, ip, ready, (msg, data) => context.log(msg, data));
-    return respond(status, json);
-  } catch (err) {
-    // Storage trouble while taking the counters.
-    context.error('send-question failed', (err as Error).message);
-    return respond(500, { error: 'Sending is not available.' });
-  }
-}
-
 type Count = [partition: string, row: string, max: number];
 
 /** A give-back that fails leaves the counter too high, which is the safe side, so it doesn't stop the others. */
@@ -73,11 +28,10 @@ async function giveBack(counters: Counters, taken: Count[]) {
   for (const [partition, row] of taken) await counters.add(partition, row, -1).catch(() => false);
 }
 
-/** Visit, input, limits, then the email. Counters taken for a failed send are given back. */
-export async function sendQuestion(body: unknown, ip: string | undefined, ready: Ready, log: (msg: string, data: unknown) => void): Promise<[number, unknown]> {
+/** Input, limits, then the email. The visit was checked by endpoint(). Counters taken for a failed send are given back. */
+export async function sendQuestion({ body, visit, ip, ready, context }: Call<Ready>): Promise<Reply> {
   const { config, secret, counters, mail } = ready;
-  const visit = readVisit((body as { visit?: unknown } | null)?.visit, secret, config.visitHours);
-  if (!visit) return [401, { error: 'Start a visit first (POST /api/visit).' }];
+  const log = (msg: string, data: unknown) => context.log(msg, data);
 
   let message;
   try {
@@ -121,6 +75,15 @@ export async function sendQuestion(body: unknown, ip: string | undefined, ready:
   log('question sent', { visit });
   return [200, { sent: true }];
 }
+
+export const send = endpoint({
+  name: 'send-question',
+  maxBytes: 16_384,
+  needsVisit: true,
+  ready: once(build),
+  unavailable: { error: 'Sending is not available.' },
+  handle: sendQuestion,
+});
 
 app.http('send-question', {
   methods: ['POST'],

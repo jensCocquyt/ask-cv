@@ -5,7 +5,7 @@ import { parse } from 'yaml';
 import raw from '../../docs/content.yaml?raw';
 import type { ChatReply, Citation } from '../../api/src/chat/types';
 import { noAnswer, type Question } from './api';
-import { LIMIT } from './copy';
+import { QUESTIONS_PER_VISIT, limitText } from './copy';
 
 const content = parse(raw);
 const orise = content.experience.find((e: { id: string }) => e.id === 'orise');
@@ -41,7 +41,7 @@ function answerFor({ message, pasted }: Question): ChatReply {
   if (/outside|hobb/i.test(message)) return reply('personal', `In his words: "${hobbies.text}"`, { suggestions: ['What music does he like?'] });
   if (/fail/i.test(message)) return noAnswer;
   if (/weather/i.test(message)) return reply('outside', "I only answer questions about Jens: his work, his skills and what he's like to work with.", { suggestions: ['Has he built anything real-time?', 'Who is he outside work?'] });
-  if (/limit/i.test(message)) return reply('limit', LIMIT);
+  if (/limit/i.test(message)) return reply('limit', limitText(QUESTIONS_PER_VISIT));
   return reply('not_in_cv', "The CV doesn't say. That one is for Jens.");
 }
 

@@ -182,14 +182,17 @@ describe('Chat', () => {
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/chat', '/api/visit', '/api/chat']);
     expect(sentBody(1)).toEqual({ turnstile: 'ts' });
     expect(sentBody(2).visit).toBe('v2');
+    expect(sessionStorage.getItem('ask-jens.questions')).toBe('30');
     delete window.turnstile;
   });
 
   it('disables the message box at the visit limit', async () => {
+    sessionStorage.setItem('ask-jens.questions', '20');
     open();
     respond(200, { ...notInCv, tag: 'limit', answer: 'Limit' });
     await ask('Has he built anything real-time?');
     expect(screen.getByText('Limit reached')).toBeInTheDocument();
+    expect(screen.getByText(/limit for one visit: 20 questions/)).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toBeDisabled();
     expect(screen.getByRole('link', { name: 'Email Jens' })).toBeInTheDocument();
   });

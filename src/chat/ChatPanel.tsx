@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
-import { LIMIT, PRIVACY, RETENTION_DAYS, STARTERS, TAGS, WELCOME, WELCOME_MARKS, mailto, type PanelTag } from './copy';
+import { PRIVACY, RETENTION_DAYS, STARTERS, TAGS, WELCOME, WELCOME_MARKS, limitText, mailto, type PanelTag } from './copy';
 import { SendQuestion } from './SendQuestion';
+import { questionsPerVisit } from './visit';
 import type { Message, useChat } from './useChat';
 
 type ChatState = ReturnType<typeof useChat>;
@@ -71,7 +72,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
         )}
         {limited && (
           <AssistantMessage tag="limit">
-            <p>{LIMIT}</p>
+            <p>{limitText(questionsPerVisit())}</p>
             <a href={mailto('A question about your CV')}>Email Jens</a>
           </AssistantMessage>
         )}

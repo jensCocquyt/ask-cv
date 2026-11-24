@@ -13,7 +13,8 @@ export const WELCOME =
 export const WELCOME_MARKS = 'When an answer comes from the CV, I mark the passage on the left.';
 export const STARTERS = ['Has he built anything real-time?', 'Would Jens fit our team?', 'Who is he outside work?'];
 export const NO_ANSWER = "I couldn't get an answer just now. Your question is still here, nothing was lost.";
-export const LIMIT = `That's the limit for one visit: ${QUESTIONS_PER_VISIT} questions. The CV is all still here, and Jens answers email himself.`;
+export const limitText = (questions: number) =>
+  `That's the limit for one visit: ${questions} questions. The CV is all still here, and Jens answers email himself.`;
 
 export const TAGS = {
   from_cv: ['From the CV', 'tag--cv'],

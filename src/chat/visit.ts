@@ -1,3 +1,5 @@
+import { QUESTIONS_PER_VISIT } from './copy';
+
 // A visit starts with a Cloudflare Turnstile check: POST /api/visit { turnstile } → { visit, questions }.
 // The visit token goes with every question; a 401 means it expired, so the panel gets a new one.
 
@@ -13,6 +15,7 @@ declare global {
 }
 
 const KEY = 'ask-jens.token';
+const QUESTIONS_KEY = 'ask-jens.questions';
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 // Cloudflare's test key always passes. The real one comes from the Turnstile widget in the Cloudflare dashboard.
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || (import.meta.env.PROD ? '' : '1x00000000000000000000AA');
@@ -47,7 +50,11 @@ async function turnstileToken(): Promise<string> {
       sitekey: SITE_KEY,
       appearance: 'interaction-only',
       callback: resolve,
+      // Any of these would otherwise leave the promise, and every later question, waiting forever.
       'error-callback': () => reject(new Error('Turnstile failed')),
+      'timeout-callback': () => reject(new Error('Turnstile timed out')),
+      'expired-callback': () => reject(new Error('Turnstile expired')),
+      'unsupported-callback': () => reject(new Error('Turnstile is not supported')),
     });
   }).finally(() => turnstile.remove(id));
 }
@@ -69,14 +76,24 @@ async function newVisit(): Promise<string> {
     body: JSON.stringify({ turnstile: await turnstileToken() }),
   });
   if (!res.ok) throw new Error(`POST /api/visit: ${res.status}`);
-  const { visit } = (await res.json()) as { visit: string };
+  const { visit, questions } = (await res.json()) as { visit: string; questions?: number };
   token = visit;
   try {
     sessionStorage.setItem(KEY, visit);
+    if (questions) sessionStorage.setItem(QUESTIONS_KEY, String(questions));
   } catch {
     // Without storage the token lasts until the tab reloads.
   }
   return visit;
+}
+
+/** The visit limit /api/visit reported (the QUESTIONS_PER_VISIT app setting), or content.yaml's number. */
+export function questionsPerVisit(): number {
+  try {
+    return Number(sessionStorage.getItem(QUESTIONS_KEY)) || QUESTIONS_PER_VISIT;
+  } catch {
+    return QUESTIONS_PER_VISIT;
+  }
 }
 
 function stored(): string | null {

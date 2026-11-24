@@ -75,7 +75,7 @@ flowchart TD
 
 A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Cloudflare Turnstile widget. The function checks it once and returns `{ visit, questions }`: a signed visit token and the question limit.
 
-`POST /api/chat` takes `{ visit, message, pasted?, history? }` and returns a reply with a source tag, the answer, numbered citations, job-match requirements and suggestions (`api/src/chat/types.ts`).
+`POST /api/chat` takes `{ visit, message, history? }` and returns a reply with a source tag, the answer, numbered citations, job-match requirements and suggestions (`api/src/chat/types.ts`).
 
 1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the full output cap) and is booked at its real cost once the answer is in. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
 2. The gate (Microsoft-Decision-1.1 in Microsoft Foundry) scores the new message and the last three turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
@@ -106,14 +106,14 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `ANTHROPIC_FOUNDRY_API_KEY` | | Foundry key for the answer model |
 | `ANSWER_MODEL` | `claude-haiku-5-5` | Deployment name of the answer model |
 | `ANSWER_EFFORT` | `low` | `low`, `medium` or `high` |
-| `ANSWER_MAX_TOKENS` / `ANSWER_MAX_TOKENS_JOB_MATCH` | `1500` / `3000` | Answer length caps |
+| `ANSWER_MAX_TOKENS` | `3000` | Answer length cap, with room for a job match |
 | `DECISION_ENDPOINT` | | Foundry resource endpoint, `https://<resource>.services.ai.azure.com` |
 | `DECISION_API_KEY` | | Foundry key for the gate |
 | `DECISION_DEPLOYMENT` | `microsoft-decision-1-1` | Deployment name of the gate model |
 | `GATE_ENABLED` | `true` | `false` skips the gate |
 | `GATE_ON_TOPIC_MIN` / `GATE_FOLLOW_UP_MIN` | `0.5` / `0.5` | A message passes when either is reached... |
 | `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` each | ...and all three stay below these |
-| `MAX_MESSAGE_CHARS` / `MAX_PASTED_CHARS` | `2000` / `12000` | Longest message and pasted text. The panel also caps sent questions at 2000 (`MAX_QUESTION_CHARS` in src/chat/copy.ts); change both together. |
+| `MAX_MESSAGE_CHARS` | `12000` | Longest message, with room for a pasted vacancy |
 | `MAX_HISTORY_TURNS` | `3` | Earlier turns sent with each question |
 | `STORAGE_CONNECTION_STRING` | | Storage account for the counters (`UseDevelopmentStorage=true` with Azurite locally) |
 | `CHAT_SECRET` | | Long random string. Signs visit tokens and keys the IP hashes; changing it ends every visit |
@@ -129,7 +129,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 
 ## Question log
 
-Every question goes to the `questions` table in the same storage account, one partition per UTC day: the message, whether it was pasted, the reply's tag and text, cited passages, job-match requirements, the gate's scores, the limit that stopped it if any, the cost in micro-dollars and the visit id. No IP address or name.
+Every question goes to the `questions` table in the same storage account, one partition per UTC day: the message, the reply's tag and text, cited passages, job-match requirements, the gate's scores, the limit that stopped it if any, the cost in micro-dollars and the visit id. No IP address or name.
 
 To read it:
 

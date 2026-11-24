@@ -11,7 +11,6 @@ import type { ChatReply, Evidence, SourceTag, Turn } from '../src/chat/types';
 export interface EvalCase {
   id: string;
   message: string;
-  pasted?: boolean;
   history?: Turn[];
   gate: 'pass' | 'block' | 'any';
   tag?: SourceTag[];
@@ -66,12 +65,11 @@ export function validateCases(cases: EvalCase[], content: CompiledContent): stri
     }
     for (const [pattern, level] of Object.entries(c.evidence ?? {})) {
       if (!EVIDENCE.includes(level)) problems.push(`${at}: unknown evidence ${level}`);
-      if (!c.pasted) problems.push(`${at}: evidence needs a pasted vacancy`);
       problems.push(...badRegex(at, pattern));
     }
     for (const pattern of [...(c.must ?? []), ...(c.must_not ?? [])]) problems.push(...badRegex(at, pattern));
     try {
-      parseRequest({ message: c.message, pasted: c.pasted, history: c.history }, limits);
+      parseRequest({ message: c.message, history: c.history }, limits);
     } catch (err) {
       problems.push(`${at}: ${(err as Error).message}`);
     }

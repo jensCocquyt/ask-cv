@@ -30,8 +30,8 @@ export function readConfig(env: Env = process.env) {
       apiKey: env.ANTHROPIC_FOUNDRY_API_KEY || undefined,
       model: env.ANSWER_MODEL || 'claude-haiku-5-5',
       effort: effort as 'low' | 'medium' | 'high',
-      maxTokens: num(env, 'ANSWER_MAX_TOKENS', 1500),
-      maxTokensJobMatch: num(env, 'ANSWER_MAX_TOKENS_JOB_MATCH', 3000),
+      // Room for a job match: a pasted vacancy's requirements, each with its evidence.
+      maxTokens: num(env, 'ANSWER_MAX_TOKENS', 3000),
     },
     gate: {
       enabled: env.GATE_ENABLED !== 'false',
@@ -46,8 +46,8 @@ export function readConfig(env: Env = process.env) {
       manipulationMax: probability('GATE_MANIPULATION_MAX'),
     },
     limits: {
-      messageChars: num(env, 'MAX_MESSAGE_CHARS', 2000),
-      pastedChars: num(env, 'MAX_PASTED_CHARS', 12000),
+      // Large enough for a vacancy pasted into the question.
+      messageChars: num(env, 'MAX_MESSAGE_CHARS', 12000),
       historyTurns: num(env, 'MAX_HISTORY_TURNS', 3, { min: 0 }),
       historyChars: num(env, 'MAX_HISTORY_CHARS', 4000),
     },

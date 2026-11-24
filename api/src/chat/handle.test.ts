@@ -84,10 +84,10 @@ describe('handleChat', () => {
 
   it('rejects bad requests', async () => {
     await expect(handleChat({}, deps())).rejects.toBeInstanceOf(BadRequest);
-    await expect(handleChat({ message: 'x'.repeat(2001) }, deps())).rejects.toBeInstanceOf(BadRequest);
+    await expect(handleChat({ message: 'x'.repeat(12_001) }, deps())).rejects.toBeInstanceOf(BadRequest);
     await expect(handleChat({ message: 'x', history: [{ role: 'system', text: 'y' }] }, deps())).rejects.toBeInstanceOf(BadRequest);
-    // Pasted text may be longer.
-    expect((await handleChat({ message: 'x'.repeat(5000), pasted: true }, deps())).tag).toBe('from_cv');
+    // Room for a vacancy pasted into the question.
+    expect((await handleChat({ message: 'x'.repeat(5000) }, deps())).tag).toBe('from_cv');
   });
 });
 

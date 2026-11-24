@@ -11,7 +11,7 @@ import { openTable, purgeOlderThan, tableCounters, type Counters } from '../chat
 import { hashIp } from '../chat/visit';
 import { endpoint, once, type Call, type Reply } from './endpoint';
 
-// POST /api/chat: { visit, message, pasted?, history? } → ChatReply (see chat/types.ts).
+// POST /api/chat: { visit, message, history? } → ChatReply (see chat/types.ts).
 // Free checks, in order: kill switch (CHAT_ENABLED), visit token (bot check), limits and budget.
 
 type Ready = Omit<ChatDeps, 'log' | 'quota' | 'record'> & {

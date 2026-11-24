@@ -2,7 +2,7 @@ import { useEffect, useReducer, type Dispatch } from 'react';
 import type { ChatReply, Turn } from '../../api/src/chat/types';
 import { isReply, noAnswer, postChat } from './api';
 
-export type VisitorMessage = { role: 'visitor'; text: string; pasted: boolean };
+export type VisitorMessage = { role: 'visitor'; text: string };
 export type Message = VisitorMessage | { role: 'assistant'; reply: ChatReply };
 
 /** One visit: kept in sessionStorage, so it survives closing the chat and reloading the tab. */
@@ -86,7 +86,7 @@ async function ask(visit: Visit, dispatch: Dispatch<Action>, question?: VisitorM
   if (last?.role !== 'visitor') return;
 
   dispatch({ type: 'ask', question });
-  const reply = await postChat({ message: last.text, pasted: last.pasted, history: historyOf(messages.slice(0, -1)) });
+  const reply = await postChat({ message: last.text, history: historyOf(messages.slice(0, -1)) });
   dispatch({ type: 'reply', reply });
 }
 
@@ -96,7 +96,7 @@ export function useChat() {
 
   return {
     visit,
-    send: (text: string, pasted = false) => ask(visit, dispatch, { role: 'visitor', text, pasted }),
+    send: (text: string) => ask(visit, dispatch, { role: 'visitor', text }),
     retry: () => ask(visit, dispatch),
     startOver: () => dispatch({ type: 'reset' }),
   };

@@ -1,5 +1,5 @@
 // Canned replies for `npm run dev:mock`. Quotes come from docs/content.json; never part of the production build.
-// Trigger words: "real-time", "outside"/"hobbies", a pasted vacancy, "fail", "weather", "limit". Anything else is "Not in the CV".
+// Trigger words: "real-time", "outside"/"hobbies", "fit"/"vacancy", "fail", "weather", "limit". Anything else is "Not in the CV".
 import content from '../../docs/content.json';
 import type { ChatReply, Citation } from '../../api/src/chat/types';
 import { noAnswer, type Question } from './api';
@@ -14,8 +14,8 @@ function reply(tag: ChatReply['tag'], answer: string, extra: Partial<ChatReply> 
   return { tag, answer, citations: [], requirements: [], suggestions: [], ...extra };
 }
 
-function answerFor({ message, pasted }: Question): ChatReply {
-  if (pasted) {
+function answerFor({ message }: Question): ChatReply {
+  if (/\bfit|vacancy/i.test(message)) {
     return reply('checked_against_cv', 'A good part of this vacancy is backed by the CV. One requirement has nothing behind it.', {
       requirements: [
         { ref: 'R1', text: 'Angular and TypeScript', evidence: 'backed', passageIds: ['experience.orise.stack'] },

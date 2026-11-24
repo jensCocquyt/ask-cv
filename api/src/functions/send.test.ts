@@ -7,7 +7,7 @@ import { issueVisit } from '../chat/visit';
 import { send, sendQuestion, type Ready } from './send';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as InvocationContext;
-const req = { json: async () => ({}), headers: new Headers() } as unknown as HttpRequest;
+const req = { text: async () => '{}', headers: new Headers() } as unknown as HttpRequest;
 
 describe('POST /api/send-question', () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -15,6 +15,12 @@ describe('POST /api/send-question', () => {
   it('is off with the chat', async () => {
     vi.stubEnv('CHAT_ENABLED', '');
     expect((await send(req, context)).status).toBe(503);
+  });
+
+  it('rejects an oversized body', async () => {
+    vi.stubEnv('CHAT_ENABLED', 'true');
+    const big = { text: async () => 'x'.repeat(20_000), headers: new Headers() } as unknown as HttpRequest;
+    expect((await send(big, context)).status).toBe(413);
   });
 
   it('fails loudly without its settings', async () => {
@@ -63,6 +69,13 @@ describe('sendQuestion', () => {
   it('applies only the per-visit limit without a client IP', async () => {
     const r = ready();
     for (let i = 0; i < 4; i++) expect((await sendQuestion(body(), undefined, r, log))[0]).toBe(200);
+  });
+
+  it('gives the visit count back when storage fails on the IP count', async () => {
+    const r = ready();
+    const counters = { add: (p: string, row: string, a: number, m?: number) => (p.startsWith('send-') && a > 0 ? Promise.reject(new Error('busy')) : r.counters.add(p, row, a, m)) };
+    await expect(sendQuestion(body(), '203.0.113.7', { ...r, counters }, log)).rejects.toThrow('busy');
+    expect(total(r)).toBe(0);
   });
 
   it('gives the counters back when the email fails', async () => {

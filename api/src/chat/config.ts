@@ -56,7 +56,7 @@ export function readConfig(env: Env = process.env) {
     /** Signs visit tokens and keys the IP hashes. */
     secret: env.CHAT_SECRET || undefined,
     turnstileSecret: env.TURNSTILE_SECRET_KEY || undefined,
-    visitHours: num(env, 'VISIT_HOURS', 12),
+    visitHours: num(env, 'VISIT_HOURS', 12, { max: 48 }), // Counters are kept two days.
     // "Send Jens this question" (MIL-28), through Azure Communication Services Email.
     email: {
       connectionString: env.ACS_CONNECTION_STRING || undefined,

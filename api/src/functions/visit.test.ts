@@ -5,7 +5,7 @@ import { visit } from './visit';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as InvocationContext;
 function req(body: unknown): HttpRequest {
-  return { json: async () => body, headers: new Headers({ 'x-forwarded-for': '203.0.113.7:5000' }) } as unknown as HttpRequest;
+  return { text: async () => JSON.stringify(body), headers: new Headers({ 'x-forwarded-for': '203.0.113.7:5000' }) } as unknown as HttpRequest;
 }
 
 describe('POST /api/visit', () => {
@@ -39,6 +39,11 @@ describe('POST /api/visit', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ success: false })));
     expect((await visit(req({ turnstile: 't' }), context)).status).toBe(403);
     expect((await visit(req({}), context)).status).toBe(400);
+  });
+
+  it('rejects an oversized body', async () => {
+    on();
+    expect((await visit(req({ turnstile: 'x'.repeat(5000) }), context)).status).toBe(413);
   });
 
   it('fails loudly without its settings', async () => {

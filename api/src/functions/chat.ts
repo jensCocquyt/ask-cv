@@ -60,8 +60,13 @@ export async function chat(request: HttpRequest, context: InvocationContext): Pr
     return respond(400, { error: 'Send a JSON body.' });
   }
 
-  let ready;
+  let ready, visit;
   try {
+    // The visit is checked before anything touches storage or a model.
+    const { secret, visitHours } = readConfig();
+    if (!secret) throw new Error('Set CHAT_SECRET.');
+    visit = readVisit((body as { visit?: unknown } | null)?.visit, secret, visitHours);
+    if (!visit) return respond(401, { error: 'Start a visit first (POST /api/visit).' });
     ready = await deps();
   } catch (err) {
     // A setup fault fails loudly with a 500, not a quiet "No answer".
@@ -71,8 +76,6 @@ export async function chat(request: HttpRequest, context: InvocationContext): Pr
   // Logged on every request, so a gate left off by mistake shows up in the logs straight away.
   if (!ready.gate) context.warn('GATE_ENABLED=false: the chat runs without the topic and abuse gate.');
 
-  const visit = readVisit((body as { visit?: unknown } | null)?.visit, ready.secret, ready.config.visitHours);
-  if (!visit) return respond(401, { error: 'Start a visit first (POST /api/visit).' });
   const ip = clientIp(request.headers.get('x-forwarded-for'));
   const visitor = { visit, ipHash: ip && hashIp(ip, ready.secret) };
 

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatReply } from '../../api/src/chat/types';
 import { Chat } from './Chat';
-import { historyOf, type Message } from './useChat';
+import { historyOf, loadVisit, type Message } from './useChat';
 
 const fromCv: ChatReply = {
   tag: 'from_cv',
@@ -117,6 +117,13 @@ describe('Chat', () => {
     expect(screen.getByText(fromCv.answer)).toBeInTheDocument();
   });
 
+  it('shows "No answer" for a malformed reply', async () => {
+    open();
+    respond(200, { tag: 'from_cv', answer: 'x' });
+    await ask('Has he built anything real-time?');
+    expect(screen.getByText('No answer')).toBeInTheDocument();
+  });
+
   it('shows "No answer" on a failure and retries the same question', async () => {
     open();
     respond(503, { error: 'The chat is switched off.' });
@@ -163,6 +170,13 @@ describe('Chat', () => {
     expect(sentBody(0).pasted).toBe(true);
     expect(screen.getByText('Pasted vacancy')).toBeInTheDocument();
     expect(screen.getByText('Frontend lead')).toBeInTheDocument();
+  });
+});
+
+describe('stored visit', () => {
+  it('starts fresh when the stored shape is from an older build', () => {
+    sessionStorage.setItem('ask-jens.visit', JSON.stringify({ messages: [{ role: 'assistant', reply: { tag: 'from_cv' } }] }));
+    expect(loadVisit().messages).toEqual([]);
   });
 });
 

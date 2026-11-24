@@ -23,6 +23,7 @@ function deps(over: Partial<ChatDeps> = {}): ChatDeps {
       usage: { input_tokens: 1000, output_tokens: 100 },
     })),
     quota: null,
+    record: null,
     log: () => {},
     ...over,
   };
@@ -148,5 +149,32 @@ describe('handleChat with the free checks', () => {
     d.quota = quota(memoryCounters(), d.config.quota, { visit: 'v', ipHash: 'ip' });
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
     expect(d.answer).not.toHaveBeenCalled();
+  });
+});
+
+describe('handleChat question log', () => {
+  it('records each question with its outcome', async () => {
+    const record = vi.fn(async () => {});
+    await handleChat({ message: 'Name?' }, deps({ record }));
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Name?' }),
+      expect.objectContaining({ reply: expect.objectContaining({ tag: 'from_cv' }), cost: 150, gate: { pass: true, scores } }),
+    );
+  });
+
+  it('does not record a question stopped by a limit', async () => {
+    const record = vi.fn(async () => {});
+    const config = readConfig({ QUESTIONS_PER_VISIT: '1' });
+    const counters = memoryCounters();
+    const d = () => deps({ config, record, quota: quota(counters, config.quota, { visit: 'v', ipHash: 'ip' }) });
+    await handleChat({ message: 'One' }, d());
+    await handleChat({ message: 'Two' }, d());
+    // A visit past its limit could otherwise keep writing rows for free.
+    expect(record).toHaveBeenCalledTimes(1);
+  });
+
+  it('still answers when logging fails', async () => {
+    const out = await handleChat({ message: 'Name?' }, deps({ record: async () => { throw new Error('storage down'); } }));
+    expect(out.tag).toBe('from_cv');
   });
 });

@@ -1,0 +1,33 @@
+// Chat copy from DESIGN.md 7 and 10. Settings mirror docs/content.yaml (copy.test.ts keeps them in sync).
+
+export const EMAIL = 'cocquytjens@gmail.com';
+export const QUESTIONS_PER_VISIT = 30;
+export const RETENTION_DAYS = 30;
+export const PRIVACY =
+  "The assistant on this site is an AI model, hosted on Microsoft Azure. When you ask it something, your question goes to that model to get an answer. I keep the questions for 30 days so I can see what people ask and improve the answers, and then they're deleted. I don't store your name or track you across other sites. If you use \"Send Jens this question\", I get your question and the email address you fill in, and I only use it to answer you. Questions about your data: cocquytjens@gmail.com.";
+
+export const WELCOME =
+  "Hi. I've read Jens's CV and a few things he approved beyond it. Ask about his work, paste a vacancy to see where he fits and where he doesn't, or ask what he's like outside work.";
+export const WELCOME_MARKS = 'When an answer comes from the CV, I mark the passage on the left.';
+export const STARTERS = ['Has he built anything real-time?', 'Would Jens fit our team?', 'Who is he outside work?'];
+export const NO_ANSWER = "I couldn't get an answer just now. Your question is still here, nothing was lost.";
+export const limitText = (questions: number) =>
+  `That's the limit for one visit: ${questions} questions. The CV is all still here, and Jens answers email himself.`;
+
+export const TAGS = {
+  from_cv: ['From the CV', 'tag--cv'],
+  checked_against_cv: ['Checked against the CV', 'tag--cv'],
+  not_in_cv: ['Not in the CV', 'tag--missing'],
+  personal: ['Personal, kept out of the CV', 'tag--personal'],
+  outside: ['Outside what I do', 'tag--personal'],
+  no_answer: ['No answer', 'tag--missing'],
+  welcome: ['AI assistant', 'tag--status'],
+  waiting: ['Reading the CV', 'tag--status'],
+  limit: ['Limit reached', 'tag--personal'],
+} as const;
+
+export type PanelTag = keyof typeof TAGS;
+
+export function mailto(subject: string, body = '') {
+  return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}

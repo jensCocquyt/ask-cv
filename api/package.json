@@ -7,7 +7,8 @@
     "build": "node scripts/copy-content.mjs && tsc",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "start": "npm run build && func start"
+    "start": "npm run build && func start",
+    "questions": "node scripts/questions.mjs"
   },
   "dependencies": {
     "@anthropic-ai/foundry-sdk": "^1.1.1",

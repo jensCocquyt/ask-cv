@@ -22,8 +22,13 @@ export const ModelReply = z.object({
 });
 export type ModelReply = z.infer<typeof ModelReply>;
 
-/** Calls the answer model. Returns null for a refusal or a cut-off reply, and throws on any other failure. */
-export type AnswerModel = (question: Question) => Promise<ModelReply | null>;
+export interface Usage {
+  input_tokens: number;
+  output_tokens: number;
+}
+
+/** Calls the answer model. The reply is null for a refusal; any other failure throws. */
+export type AnswerModel = (question: Question) => Promise<{ reply: ModelReply | null; usage: Usage }>;
 
 /** Claude Haiku in Microsoft Foundry. */
 export function foundryAnswerModel(config: ChatConfig['answer'], content: CompiledContent, fetchFn?: typeof fetch): AnswerModel {
@@ -42,7 +47,7 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
       messages: [{ role: 'user', content: buildUserMessage(message, pasted, history) }],
       output_config: { effort: config.effort, format: zodOutputFormat(ModelReply) },
     });
-    return response.stop_reason === 'end_turn' ? response.parsed_output : null;
+    return { reply: response.stop_reason === 'end_turn' ? response.parsed_output : null, usage: response.usage };
   };
 }
 

@@ -4,6 +4,8 @@ import { readConfig } from './config';
 import type { CompiledContent } from './content';
 import type { Gate } from './gate';
 import { BadRequest, handleChat, NO_ANSWER, OUTSIDE, type ChatDeps } from './handle';
+import { quota } from './quota';
+import { memoryCounters } from './store';
 
 const content: CompiledContent = {
   passages: [{ id: 'identity.name', kind: 'cv', location: 'Identity', label: 'Name', text: 'Jens Cocquyt' }],
@@ -17,12 +19,10 @@ function deps(over: Partial<ChatDeps> = {}): ChatDeps {
     content,
     gate: vi.fn<Gate>(async () => ({ pass: true, scores })),
     answer: vi.fn<AnswerModel>(async () => ({
-      tag: 'from_cv',
-      answer: 'His name is Jens Cocquyt.',
-      passage_ids: ['identity.name'],
-      requirements: [],
-      follow_ups: [],
+      reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [], follow_ups: [] },
+      usage: { input_tokens: 1000, output_tokens: 100 },
     })),
+    quota: null,
     log: () => {},
     ...over,
   };
@@ -71,10 +71,13 @@ describe('handleChat', () => {
 
   it('gives "No answer" for an ungrounded, empty or failed answer', async () => {
     const ungrounded = deps({
-      answer: async () => ({ tag: 'from_cv', answer: 'He worked at NASA.', passage_ids: ['experience.nasa'], requirements: [], follow_ups: [] }),
+      answer: async () => ({
+        reply: { tag: 'from_cv', answer: 'He worked at NASA.', passage_ids: ['experience.nasa'], requirements: [], follow_ups: [] },
+        usage: { input_tokens: 1000, output_tokens: 100 },
+      }),
     });
     expect((await handleChat({ message: 'Where?' }, ungrounded)).tag).toBe('no_answer');
-    expect((await handleChat({ message: 'x' }, deps({ answer: async () => null }))).tag).toBe('no_answer');
+    expect((await handleChat({ message: 'x' }, deps({ answer: async () => ({ reply: null, usage: { input_tokens: 1000, output_tokens: 100 } }) }))).tag).toBe('no_answer');
     expect((await handleChat({ message: 'x' }, deps({ answer: async () => { throw new Error('500'); } }))).tag).toBe('no_answer');
   });
 
@@ -84,5 +87,66 @@ describe('handleChat', () => {
     await expect(handleChat({ message: 'x', history: [{ role: 'system', text: 'y' }] }, deps())).rejects.toBeInstanceOf(BadRequest);
     // Pasted text may be longer.
     expect((await handleChat({ message: 'x'.repeat(5000), pasted: true }, deps())).tag).toBe('from_cv');
+  });
+});
+
+describe('handleChat with the free checks', () => {
+  const config = readConfig({ QUESTIONS_PER_VISIT: '1', DAILY_BUDGET_USD: '1' });
+  const withQuota = (counters = memoryCounters()) => deps({ config, quota: quota(counters, config.quota, { visit: 'v', ipHash: 'ip' }) });
+
+  it('gives "Limit reached" after the visit limit, without a model call', async () => {
+    const counters = memoryCounters();
+    expect((await handleChat({ message: 'Name?' }, withQuota(counters))).tag).toBe('from_cv');
+    const d = withQuota(counters);
+    const out = await handleChat({ message: 'Again?' }, d);
+    expect(out).toMatchObject({ tag: 'limit', answer: expect.stringContaining('1 questions') });
+    expect(d.gate).not.toHaveBeenCalled();
+    expect(d.answer).not.toHaveBeenCalled();
+  });
+
+  it('books the real cost once the answer is in', async () => {
+    const counters = memoryCounters();
+    await handleChat({ message: 'Name?' }, withQuota(counters));
+    // 1000 input and 100 output tokens at Haiku 5.5 prices.
+    expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBe(150);
+  });
+
+  it('keeps the reservation when the answer call fails', async () => {
+    const counters = memoryCounters();
+    const d = { ...withQuota(counters), answer: vi.fn<AnswerModel>(async () => { throw new Error('500'); }) };
+    expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
+    expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBeGreaterThan(1000);
+  });
+
+  it('gives "No answer" without a model call when the limits cannot be checked', async () => {
+    const d = withQuota();
+    d.quota = { admit: async () => { throw new Error('too busy'); }, spend: d.quota!.spend };
+    expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
+    expect(d.answer).not.toHaveBeenCalled();
+  });
+
+  it('still answers when booking the real cost fails', async () => {
+    const d = withQuota();
+    d.quota = { admit: d.quota!.admit, spend: async () => { throw new Error('storage down'); } };
+    expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('from_cv');
+  });
+
+  it('gives "No answer" without a model call past the per-IP or site-wide limit', async () => {
+    for (const settings of [{ QUESTIONS_PER_IP_HOUR: '1' }, { QUESTIONS_PER_DAY: '1' }]) {
+      const config = readConfig(settings);
+      const counters = memoryCounters();
+      const d = (visit: string) => deps({ config, quota: quota(counters, config.quota, { visit, ipHash: 'ip' }) });
+      await handleChat({ message: 'One' }, d('a'));
+      const second = d('b');
+      expect((await handleChat({ message: 'Two' }, second)).tag).toBe('no_answer');
+      expect(second.answer).not.toHaveBeenCalled();
+    }
+  });
+
+  it('gives "No answer" without a model call when the day is over budget', async () => {
+    const d = deps({ config: readConfig({ DAILY_BUDGET_USD: '0.000001' }) });
+    d.quota = quota(memoryCounters(), d.config.quota, { visit: 'v', ipHash: 'ip' });
+    expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
+    expect(d.answer).not.toHaveBeenCalled();
   });
 });

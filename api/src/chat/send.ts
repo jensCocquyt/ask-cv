@@ -21,7 +21,8 @@ export function acsMailer(client: Pick<EmailClient, 'beginSend'>, sender: string
     // ACS has accepted the email by now. A wait that times out counts as sent, so a retry can't get past the limits.
     const result = await poller.pollUntilDone({ abortSignal }).catch((err) => {
       if (abortSignal.aborted) return { status: 'Succeeded' as const, error: undefined };
-      throw err;
+      // Any other polling error: the email may still go out, so its counters are kept.
+      throw new MaybeSent(`Polling failed: ${(err as Error).message}`);
     });
     if (result.status !== 'Succeeded') throw new Error(`Email ${result.status}: ${result.error?.message ?? ''}`);
   };

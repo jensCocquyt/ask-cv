@@ -1,5 +1,6 @@
 import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions';
 import { readConfig } from '../chat/config';
+import { readBody } from './body';
 import { clientIp, issueVisit, verifyTurnstile } from '../chat/visit';
 
 // POST /api/visit: { turnstile } → { visit, questions }. Runs the bot check once per visit.

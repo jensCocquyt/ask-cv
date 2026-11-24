@@ -72,7 +72,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `GATE_ENABLED` | `true` | `false` skips the gate |
 | `GATE_ON_TOPIC_MIN` / `GATE_FOLLOW_UP_MIN` | `0.5` / `0.5` | A message passes when either is reached... |
 | `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` each | ...and all three stay below these |
-| `MAX_MESSAGE_CHARS` / `MAX_PASTED_CHARS` | `2000` / `12000` | Longest message and pasted text |
+| `MAX_MESSAGE_CHARS` / `MAX_PASTED_CHARS` | `2000` / `12000` | Longest message and pasted text. The panel also caps sent questions at 2000 (`MAX_QUESTION_CHARS` in src/chat/copy.ts); change both together. |
 | `MAX_HISTORY_TURNS` | `3` | Earlier turns sent with each question |
 | `STORAGE_CONNECTION_STRING` | | Storage account for the counters (`UseDevelopmentStorage=true` with Azurite locally) |
 | `CHAT_SECRET` | | Long random string. Signs visit tokens and keys the IP hashes; changing it ends every visit |
@@ -109,6 +109,17 @@ Rows older than `QUESTION_RETENTION_DAYS` are deleted by the chat once a day, an
 ```sh
 npm run check   # lint, type check, tests (site and API), build
 ```
+
+## Test set
+
+`api/evals/cases.yaml` holds about 40 questions with expected outcomes: CV and not-in-CV questions, personal, money and family, Dutch and French, follow-ups, job match, pasted instructions, off-topic, abuse and manipulation. Run it after every change to the prompt, the gate or `content.json`:
+
+```sh
+npm --prefix api run eval                    # calls the gate and Haiku in Foundry; lists each failed case and why
+npm --prefix api run eval -- -t vacancy      # only cases whose id matches
+```
+
+It reads the Foundry settings from the environment or `api/local.settings.json`, and skips the gate or the answer checks when that model isn't configured. Besides the expectations in the file, every answer goes to a judge (`EVAL_JUDGE_MODEL`, default `ANSWER_MODEL`) that lists claims the content doesn't support. `npm test` checks the cases themselves against `content.json` without keys.
 
 ## Pull requests
 

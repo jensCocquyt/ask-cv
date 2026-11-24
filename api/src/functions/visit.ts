@@ -1,43 +1,38 @@
-import { app, type HttpRequest, type HttpResponseInit, type InvocationContext } from '@azure/functions';
+import { app } from '@azure/functions';
 import { readConfig } from '../chat/config';
-import { readBody } from './body';
-import { clientIp, issueVisit, verifyTurnstile } from '../chat/visit';
+import { issueVisit, verifyTurnstile } from '../chat/visit';
+import { endpoint, type Call, type Reply } from './endpoint';
 
 // POST /api/visit: { turnstile } → { visit, questions }. Runs the bot check once per visit.
 
-export async function visit(request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
-  const respond = (status: number, jsonBody: unknown) => ({ status, jsonBody, headers: { 'Cache-Control': 'no-store' } });
-  if (process.env.CHAT_ENABLED !== 'true') return respond(503, { error: 'The chat is switched off.' });
+type Ready = ReturnType<typeof readConfig> & { secret: string; turnstileSecret: string };
 
-  let config;
-  try {
-    config = readConfig();
-    if (!config.secret || !config.turnstileSecret) throw new Error('Set CHAT_SECRET and TURNSTILE_SECRET_KEY.');
-  } catch (err) {
-    context.error('visit is not configured', (err as Error).message);
-    return respond(500, { error: 'The chat is not available.' });
-  }
+function settings(): Ready {
+  const config = readConfig();
+  const { secret, turnstileSecret } = config;
+  if (!secret || !turnstileSecret) throw new Error('Set CHAT_SECRET and TURNSTILE_SECRET_KEY.');
+  return { ...config, secret, turnstileSecret };
+}
 
-  const text = await readBody(request, 4096);
-  if (text === null) return respond(413, { error: 'The request is too large.' });
-  let token: unknown;
+async function start({ body, ip, ready, context }: Call<Ready>): Promise<Reply> {
+  const token = (body as { turnstile?: unknown } | null)?.turnstile;
+  if (typeof token !== 'string' || !token || token.length > 2048) return [400, { error: 'Send the Turnstile token as "turnstile".' }];
   try {
-    token = (JSON.parse(text) as { turnstile?: unknown } | null)?.turnstile;
-  } catch {
-    return respond(400, { error: 'Send a JSON body.' });
-  }
-  if (typeof token !== 'string' || !token || token.length > 2048) return respond(400, { error: 'Send the Turnstile token as "turnstile".' });
-
-  try {
-    if (!(await verifyTurnstile(token, clientIp(request.headers.get('x-forwarded-for')), config.turnstileSecret))) {
-      return respond(403, { error: 'The bot check failed.' });
-    }
+    if (!(await verifyTurnstile(token, ip, ready.turnstileSecret))) return [403, { error: 'The bot check failed.' }];
   } catch (err) {
     context.error('Turnstile failed', (err as Error).message);
-    return respond(502, { error: 'The bot check is not available.' });
+    return [502, { error: 'The bot check is not available.' }];
   }
-  return respond(200, { visit: issueVisit(config.secret), questions: config.quota.perVisit });
+  return [200, { visit: issueVisit(ready.secret), questions: ready.quota.perVisit }];
 }
+
+export const visit = endpoint({
+  name: 'visit',
+  maxBytes: 4096,
+  ready: settings,
+  unavailable: { error: 'The chat is not available.' },
+  handle: start,
+});
 
 app.http('visit', {
   methods: ['POST'],

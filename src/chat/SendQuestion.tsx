@@ -5,7 +5,7 @@ import { MAX_QUESTION_CHARS, mailto } from './copy';
 const RESULT: Record<SendResult, string> = {
   sent: 'Sent. Jens will answer by email.',
   // The API answers 429 for the per-visit and the daily limits alike.
-  limit: 'Sending is limited for now.',
+  limit: 'Sending limit reached for now.',
   failed: "That didn't send.",
 };
 

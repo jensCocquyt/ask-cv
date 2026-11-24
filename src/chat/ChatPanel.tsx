@@ -296,7 +296,7 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
         />
         <div className="composer__row">
           <button type="button" className="text-button" disabled={limited} onClick={() => setPasting(!pasting)}>
-            {pasting ? 'Type a question instead' : 'Paste a job description'}
+            {pasting ? 'Type a question instead' : 'Paste a vacancy'}
           </button>
           <button type="submit" className="send" disabled={!canSend}>
             Send

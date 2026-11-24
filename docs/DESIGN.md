@@ -171,7 +171,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 
 **Follow-up suggestions.** Right-aligned group under the last answer, mono label "Ask next" (or "Start with one of these" in the welcome state). Each suggestion is an outlined bubble (1px ink, radius 14 14 4 14, min-height 44px): it looks like a visitor message that hasn't been sent yet. Two or three at most.
 
-**Message box.** `--paper` strip with a 1px ink top border. Mono label "Your message". White box, 1px ink border with a 4px bottom border: a two-line textarea, then a row with a "Paste a job description" text button on the left and a yellow "Send" button on the right. Footnote (12.5px): "Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy" and a "Start over" text button.
+**Message box.** `--paper` strip with a 1px ink top border. Mono label "Your message". White box, 1px ink border with a 4px bottom border: a two-line textarea, then a row with a "Paste a vacancy" text button on the left and a yellow "Send" button on the right. Footnote (12.5px): "Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy" and a "Start over" text button.
 
 ### 7.3 Marking the CV
 
@@ -199,10 +199,10 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 |---|---|
 | Just opened | Welcome message (tag "AI assistant"): what the assistant knows, what to ask, and "When an answer comes from the CV, I mark the passage on the left." Three starter questions as outlined bubbles. |
 | Waiting | Assistant message with the tag "Reading the CV" and three dots. `role="status"`. |
-| Answer failed | Tag "No answer". "I couldn't get an answer just now. Your question is still here, nothing was lost." and a "Try again" button. |
+| Answer failed | Tag "No answer". "I couldn't get an answer just now. Your question is still here, so you can try again." and a "Try again" button. |
 | Off-topic or hostile | Tag "Outside what I do". "I only answer questions about Jens: his work, his skills and what he's like to work with." plus one or two suggestions under "Try instead". |
 | Visit limit | Tag "Limit reached". "That's the limit for one visit: [N] questions. The CV is all still here, and Jens answers email himself." with an "Email Jens" link. The message box is disabled (`--disabled-bg`, `--disabled-border`, placeholder "Limit reached for this visit"). |
-| Send Jens this question | The button opens a form in the answer: the question (prefilled, editable, max 2000 characters) and "Your email, so Jens can answer", with "Send to Jens" and "Cancel". Results, announced in a `role="status"` line: "Sent. Jens will answer by email." · "Sending is limited for now." · "That didn't send." The last two keep the form and add an "Email Jens instead" link. |
+| Send Jens this question | The button opens a form in the answer: the question (prefilled, editable, max 2000 characters) and "Your email, so Jens can answer", with "Send to Jens" and "Cancel". Results, announced in a `role="status"` line: "Sent. Jens will answer by email." · "Sending limit reached for now." · "That didn't send." The last two keep the form and add an "Email Jens instead" link. |
 
 ## 8. Phone (390px)
 
@@ -229,8 +229,8 @@ The assistant is an AI **about** Jens, never Jens himself.
 
 | Place | Copy |
 |---|---|
-| Eyebrow | Senior software engineer · Ghent, Belgium |
-| Intro sentence (draft) | Ten years of building web platforms with Angular, TypeScript and Azure. |
+| Eyebrow | Freelance full-stack engineer · Ghent (from content.json) |
+| Intro sentence | Full-stack engineer who likes to build things from start to finish. (from content.json) |
 | CV heading | The CV at a glance |
 | Quiet links | Read the roles · Open the projects · Where each was used |
 | Ask button | Ask about Jens / Back to the conversation |
@@ -238,7 +238,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Assistant's name on messages | Ask Jens |
 | Welcome | Hi. I've read Jens's CV and a few things he approved beyond it. Ask about his work, paste a vacancy to see where he fits and where he doesn't, or ask what he's like outside work. |
 | Starters | Has he built anything real-time? · Would Jens fit our team? · Who is he outside work? |
-| Message box | Your message · Ask a follow-up · Paste a job description · Send · Start over |
+| Message box | Your message · Ask a follow-up · Paste a vacancy · Send · Start over |
 | Footnote | Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy |
 | Marks | 1 passage marked for the latest answer. The rest is dimmed, never hidden. · Show full CV · Clear marks |
 | Citation | Show in CV |

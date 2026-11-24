@@ -3,7 +3,7 @@
     "name": "Jens Cocquyt",
     "eyebrow": "Freelance full-stack engineer · Ghent",
     "intro": "Full-stack engineer who likes to build things from start to finish.",
-    "summary": "I've been a developer for over ten years. I work on the front-end, the backend and the cloud. Most of my work has been on large applications, often setting up how they're structured. Right now I'm working on a real-time platform on Azure. I'm also an AI enthusiast and I like to experiment with it. So far I've played with RAG setups, chatbots and ways AI can improve how we build software. The assistant on this site is one of those experiments.",
+    "summary": "I've been a developer for over ten years. I work on the frontend, the backend and the cloud. Most of my work has been on large applications, often setting up their architecture. Right now I'm working on a real-time platform on Azure. I'm also an AI enthusiast who likes to experiment. So far I've played with RAG setups, chatbots and ways AI can improve how we build software. The assistant on this site is one of those experiments.",
     "spoken_languages": ["Dutch", "English"],
     "cv_last_updated": "November 2026"
   },
@@ -15,10 +15,10 @@
       "role": "Full-stack engineer",
       "period": "February 2024 – now",
       "home_line": "Orise · Full-stack engineer",
-      "note": "Orise was formerly Inimco, which merged into Orise.",
+      "note": "Formerly Inimco, which merged into Orise.",
       "built": "A real-time monitoring platform for industrial machines and their digital twins.",
       "responsibilities": [
-        "Set up the front-end architecture (Nx, state management, component structure)",
+        "Set up the frontend architecture (Nx, state management, component structure)",
         "Built a base application that other teams use as their standard",
         "Built the backend APIs and the telemetry ingestion pipelines in .NET",
         "Stored and queried telemetry in Azure Data Explorer (ADX)",
@@ -42,7 +42,7 @@
       "role": "Full-stack engineer",
       "period": "April 2018 – February 2024",
       "responsibilities": [
-        "Worked on enterprise projects for several clients, front-end and full-stack (listed below)",
+        "Worked on enterprise projects for several clients, frontend and full-stack (listed below)",
         "Coached developers and ran Angular trainings",
         "Gave internal tech talks on React, GraphQL, OAuth2, NgRx and more"
       ]
@@ -64,7 +64,7 @@
       "period": "March 2020 – December 2022",
       "built": "An Angular application from scratch, and the backend services behind it.",
       "responsibilities": [
-        "Set up the Nx workspace, NgRx and the front-end architecture",
+        "Set up the Nx workspace, NgRx and the frontend architecture",
         "Built shared components that other teams use too",
         "Built the backend services and APIs"
       ],
@@ -93,7 +93,7 @@
       "company": "Attentia",
       "role": "Full-stack engineer",
       "period": "April 2014 – April 2018",
-      "built": "Modules for an HR platform, like the calendar and workflows.",
+      "built": "Modules for an HR platform, such as the calendar and workflows.",
       "stack": ["AngularJS", "TypeScript", "C#", "ASP.NET", "Oracle"]
     },
     {
@@ -197,7 +197,7 @@
     {
       "id": "ai",
       "topic": "AI",
-      "text": "I'm an AI enthusiast and I like to experiment with it. My experiments include RAG setups, chatbots and ways AI can improve how we build software. I use Claude Code daily."
+      "text": "I'm an AI enthusiast who likes to experiment. My experiments include RAG setups, chatbots and ways AI can improve how we build software. I use Claude Code daily."
     },
     {
       "id": "hobbies",

@@ -60,7 +60,7 @@ export async function sendQuestion({ body, visit, ip, ready, context }: Call<Rea
     }
     if (ok) continue;
     await giveBack(counters, taken.slice(0, i));
-    return [429, { error: i === 0 ? 'Sent enough for one visit.' : 'Sent enough for today.' }];
+    return [429, { error: i === 0 ? 'Send limit reached for this visit.' : 'Send limit reached for today.' }];
   }
 
   try {

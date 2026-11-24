@@ -64,14 +64,14 @@ describe('sendQuestion', () => {
     const r = ready();
     const b = body();
     for (let i = 0; i < 2; i++) await ask(b, '203.0.113.7', r);
-    expect(await ask(b, '203.0.113.7', r)).toEqual([429, { error: 'Sent enough for one visit.' }]);
+    expect(await ask(b, '203.0.113.7', r)).toEqual([429, { error: 'Send limit reached for this visit.' }]);
   });
 
   it('limits sends per IP and gives the visit its send back', async () => {
     const r = ready();
     for (let i = 0; i < 2; i++) await ask(body(), '203.0.113.7', r);
     const b = body();
-    expect(await ask(b, '203.0.113.7', r)).toEqual([429, { error: 'Sent enough for today.' }]);
+    expect(await ask(b, '203.0.113.7', r)).toEqual([429, { error: 'Send limit reached for today.' }]);
     // Another IP can still use the same visit.
     expect((await ask(b, '198.51.100.1', r))[0]).toBe(200);
   });

@@ -7,7 +7,7 @@ import { answerCost, worstCase, type Admission, type Quota } from './quota';
 import type { ChatReply, Question } from './types';
 
 // Copy from DESIGN.md 7.5 and 10.
-export const NO_ANSWER = "I couldn't get an answer just now. Your question is still here, nothing was lost.";
+export const NO_ANSWER = "I couldn't get an answer just now. Your question is still here, so you can try again.";
 export const OUTSIDE = "I only answer questions about Jens: his work, his skills and what he's like to work with.";
 export const TRY_INSTEAD = ['Has he built anything real-time?', 'Who is he outside work?'];
 

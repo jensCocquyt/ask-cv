@@ -209,7 +209,7 @@ describe('Chat', () => {
 
   it('sends a pasted vacancy as pasted text', async () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: 'Paste a job description' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Paste a vacancy' }));
     respond(200, notInCv);
     await ask('Frontend lead\nWe use Angular.');
     expect(sentBody(0).pasted).toBe(true);

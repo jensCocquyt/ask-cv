@@ -18,6 +18,11 @@ describe('quota', () => {
     expect(await quota(counters, config.quota, { visit: 'v3', ipHash: 'ip' }, now).admit(1)).toBe('ip');
   });
 
+  it('skips the IP limits without a client IP', async () => {
+    const counters = memoryCounters();
+    for (const visit of ['a', 'b', 'c', 'd']) expect(await quota(counters, config.quota, { visit }, now).admit(1)).toBe('ok');
+  });
+
   it('counts nothing when a later check fails', async () => {
     const counters = memoryCounters();
     const q = quota(counters, config.quota, { visit: 'v1', ipHash: 'ip' }, now);

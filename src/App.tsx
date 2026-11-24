@@ -20,7 +20,7 @@ export function App() {
           <p className="eyebrow" data-passage="identity.eyebrow">
             {identity.eyebrow}
           </p>
-          <nav className="top-links">
+          <nav className="top-links" aria-label="Page links">
             <a className="quiet-link" href="#contact">
               Contact
             </a>

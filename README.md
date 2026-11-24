@@ -32,6 +32,30 @@ npm --prefix api start      # functions on http://localhost:7071, proxied by Vit
 
 ## Chat function
 
+```mermaid
+flowchart TD
+  panel[Chat panel] -->|no visit token yet| ts[Cloudflare Turnstile]
+  ts --> visit["POST /api/visit<br/>checks Turnstile, returns signed visit token"]
+  visit --> chat
+  panel -->|question + visit token| chat[POST /api/chat]
+  chat --> on{CHAT_ENABLED?}
+  on -->|no| off[503]
+  on -->|yes| token{visit token valid?}
+  token -->|no| e401[401]
+  e401 -->|once: new Turnstile check, same request again| ts
+  token -->|yes| limits{"limits in Table storage<br/>30/visit · 40/h, 100/day per IP hash<br/>1000/day site · $0.50/day budget"}
+  limits -->|visit limit| limit["Limit reached (not logged)"]
+  limits -->|other limit| stopped["No answer (not logged)"]
+  limits -->|ok| gate{"gate: Microsoft-Decision-1.1<br/>message + last 3 turns"}
+  gate -->|blocked| outside[Outside what I do]
+  gate -->|error| noans[No answer]
+  gate -->|pass| model["answer: Claude Haiku 5.5 in Foundry<br/>DESIGN.md §9 rules + every passage of content.json<br/>(no retrieval)"]
+  model --> ground{passage ids valid?}
+  ground -->|no| noans
+  ground -->|yes| reply[Reply to panel]
+  outside & noans & reply --> log[(question log)]
+```
+
 A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Cloudflare Turnstile widget. The function checks it once and returns `{ visit, questions }`: a signed visit token and the question limit.
 
 `POST /api/chat` takes `{ visit, message, pasted?, history? }` and returns a reply with a source tag, the answer, numbered citations, job-match requirements and suggestions (`api/src/chat/types.ts`).

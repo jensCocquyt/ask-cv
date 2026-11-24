@@ -54,6 +54,7 @@
   --border: 1px solid var(--ink);
   --border-heavy-bottom: 4px;  /* message box */
   --rule-section: 3px solid var(--ink);
+  --focus-ring: 2px solid var(--ink);
 
   /* Layout */
   --container: 1200px;

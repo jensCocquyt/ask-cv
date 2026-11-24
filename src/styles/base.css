@@ -16,6 +16,11 @@ a {
   color: inherit;
 }
 
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
 ul {
   margin: 0;
   padding: 0;
@@ -165,12 +170,6 @@ summary::-webkit-details-marker {
 
 details[open] .chevron {
   transform: rotate(180deg);
-}
-
-summary:focus-visible,
-[tabindex='-1']:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
 }
 
 .role-detail {

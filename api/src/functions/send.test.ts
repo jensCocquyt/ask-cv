@@ -112,9 +112,9 @@ describe('sendQuestion', () => {
   });
 
   it('keeps the address out of the log when the error quotes it', async () => {
-    const r = ready(async () => { throw new Error('Invalid reply-to a@b.be'); });
+    const r = ready(async () => { throw new Error('Invalid reply-to A@B.BE and a%40b.be'); });
     const logged = vi.fn();
     await sendQuestion(body(), '203.0.113.7', r, logged);
-    expect(JSON.stringify(logged.mock.calls)).not.toContain('a@b.be');
+    expect(JSON.stringify(logged.mock.calls).toLowerCase()).not.toMatch(/a@b\.be|a%40b/);
   });
 });

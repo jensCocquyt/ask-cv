@@ -82,7 +82,8 @@ export async function chat(request: HttpRequest, context: InvocationContext): Pr
   const today = new Date().toISOString().slice(0, 10);
   if (purgedOn !== today) {
     purgedOn = today;
-    ready.purge().catch((err) => context.warn('purging old counters failed', err));
+    // Try again on the next request if it fails.
+    ready.purge().catch((err) => { purgedOn = ''; context.warn('purging old counters failed', err); });
   }
 
   try {

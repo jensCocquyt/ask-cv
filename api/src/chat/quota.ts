@@ -17,8 +17,9 @@ export interface Quota {
 
 type Step = [Admission, string, string, number, number];
 
+/** A refund that fails leaves the counter too high, which is the safe side, so it doesn't stop the others. */
 async function refund(counters: Counters, steps: Step[]) {
-  for (const [, partition, row, amount] of steps) await counters.add(partition, row, -amount);
+  for (const [, partition, row, amount] of steps) await counters.add(partition, row, -amount).catch(() => false);
 }
 
 export function quota(counters: Counters, config: ChatConfig['quota'], visitor: { visit: string; ipHash?: string }, now = new Date()): Quota {

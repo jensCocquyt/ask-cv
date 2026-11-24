@@ -13,7 +13,9 @@ const status = (err: unknown) => (err as { statusCode?: number }).statusCode;
 export function tableCounters(client: TableClient): Counters {
   return {
     async add(partitionKey, rowKey, amount, max = Infinity) {
-      for (let attempt = 0; attempt < 8; attempt++) {
+      for (let attempt = 0; attempt < 12; attempt++) {
+        // The site-wide rows are shared by every request: back off a little, with jitter, after a lost race.
+        if (attempt) await new Promise((resolve) => setTimeout(resolve, Math.random() * 20 * attempt));
         let current: TableEntityResult<{ n: number }> | undefined;
         try {
           current = await client.getEntity<{ n: number }>(partitionKey, rowKey);

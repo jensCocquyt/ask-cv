@@ -66,7 +66,9 @@ export async function handleChat(body: unknown, deps: ChatDeps): Promise<ChatRep
   if (!quota) return (await ask(question, deps)).reply;
 
   const reserved = worstCase(question, buildSystemPrompt(content).length, config);
-  const admitted = await quota.admit(reserved);
+  // Storage trouble fails closed, but as "No answer" rather than a 500.
+  const admitted = await quota.admit(reserved).catch((err) => log('limits not checked', { error: (err as Error).message }));
+  if (!admitted) return noAnswer();
   if (admitted === 'visit') return limitReached(config.quota.perVisit);
   if (admitted !== 'ok') {
     log('limit', { reason: admitted });

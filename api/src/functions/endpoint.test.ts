@@ -1,9 +1,18 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HttpRequest, InvocationContext } from '@azure/functions';
+import { issueVisit } from '../chat/visit';
 import { endpoint, once } from './endpoint';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as InvocationContext;
-const request = { body: new Blob(['{}']).stream(), headers: new Headers() } as unknown as HttpRequest;
+function req(body: string): HttpRequest {
+  return { body: new Blob([body]).stream(), headers: new Headers() } as unknown as HttpRequest;
+}
+
+function spec(over: Partial<Parameters<typeof endpoint<number>>[0]> = {}) {
+  const ready = vi.fn(() => 1);
+  const handle = vi.fn(async () => [200, { ok: true }] as [number, unknown]);
+  return { ready, handle, handler: endpoint({ name: 't', maxBytes: 1000, needsVisit: true, ready, handle, unavailable: { error: 'down' }, ...over }) };
+}
 
 describe('once', () => {
   it('keeps a good build and retries a failed one', async () => {
@@ -17,13 +26,61 @@ describe('once', () => {
 });
 
 describe('endpoint', () => {
-  it('turns a handler failure into a 500 with the unavailable body', async () => {
+  afterEach(() => vi.unstubAllEnvs());
+  function on() {
     vi.stubEnv('CHAT_ENABLED', 'true');
-    const handler = endpoint({ name: 't', maxBytes: 100, ready: () => 1, unavailable: { error: 'down' }, handle: () => Promise.reject(new Error('x')) });
-    const res = await handler(request, context);
+    vi.stubEnv('CHAT_SECRET', 's3cret');
+  }
+
+  it('is off unless CHAT_ENABLED=true', async () => {
+    vi.stubEnv('CHAT_ENABLED', '');
+    const { handler, ready } = spec();
+    expect((await handler(req('{}'), context)).status).toBe(503);
+    expect(ready).not.toHaveBeenCalled();
+  });
+
+  it('rejects an oversized body and a body that is not JSON', async () => {
+    on();
+    const { handler, ready } = spec();
+    expect((await handler(req('x'.repeat(2000)), context)).status).toBe(413);
+    expect((await handler(req('not json'), context)).status).toBe(400);
+    expect(ready).not.toHaveBeenCalled();
+  });
+
+  it('checks the visit before setup or the handler run', async () => {
+    on();
+    const { handler, ready, handle } = spec();
+    for (const visit of [undefined, 'forged.1.x', issueVisit('other')]) {
+      expect((await handler(req(JSON.stringify({ visit })), context)).status).toBe(401);
+    }
+    expect(ready).not.toHaveBeenCalled();
+    expect(handle).not.toHaveBeenCalled();
+  });
+
+  it('passes the visit id to the handler', async () => {
+    on();
+    const { handler, handle } = spec();
+    const visit = issueVisit('s3cret');
+    const res = await handler(req(JSON.stringify({ visit })), context);
+    expect(res.status).toBe(200);
+    expect(res.headers).toEqual({ 'Cache-Control': 'no-store' });
+    expect(handle.mock.calls[0][0].visit).toBe(visit.split('.')[0]);
+  });
+
+  it('fails loudly with a 500 when setup fails', async () => {
+    on();
+    const { handler, handle } = spec({ needsVisit: false, ready: () => { throw new Error('Set X.'); } });
+    const res = await handler(req('{}'), context);
     expect(res.status).toBe(500);
     expect(res.jsonBody).toEqual({ error: 'down' });
-    expect(res.headers).toEqual({ 'Cache-Control': 'no-store' });
-    vi.unstubAllEnvs();
+    expect(handle).not.toHaveBeenCalled();
+  });
+
+  it('turns a handler failure into a 500 with the unavailable body', async () => {
+    on();
+    const { handler } = spec({ needsVisit: false, handle: () => Promise.reject(new Error('x')) });
+    const res = await handler(req('{}'), context);
+    expect(res.status).toBe(500);
+    expect(res.jsonBody).toEqual({ error: 'down' });
   });
 });

@@ -323,7 +323,7 @@ details[open] .chevron {
   }
 }
 
-/* Narrow column: a phone, or a small window with the chat docked. The page is the container. */
+/* Narrow column: a phone, a window up to about 720px, or the chat docked (DESIGN.md 8). The page is the container. */
 @container (max-width: 640px) {
   .skill-row {
     grid-template-columns: minmax(0, 1fr);

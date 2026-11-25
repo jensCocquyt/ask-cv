@@ -60,41 +60,30 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  background: var(--accent);
+  padding: 6px 6px 6px 14px;
   border-bottom: var(--border);
 }
 .chat__title {
   flex: 1;
-}
-.chat__title h2 {
   margin: 0;
   font: italic 400 var(--size-chat-title) / 1.2 var(--font-serif);
 }
-.chat__title p {
-  margin: 0;
-  font-size: var(--size-footnote);
-  color: var(--ink);
+.chat__title span {
+  display: block;
+  color: var(--muted);
+  font: 400 var(--size-footnote) var(--font-sans);
 }
 .chat__close {
-  min-height: var(--target);
-  padding: 0 14px;
+  display: inline-grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
   background: transparent;
-  border: var(--border);
+  border: 0;
   border-radius: var(--radius);
   color: var(--ink);
-  font: 600 var(--size-small) var(--font-sans);
   cursor: pointer;
 }
-.chat__close-desktop {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.chat__close-phone {
-  display: none;
-}
-
 /* Messages */
 .chat__log {
   flex: 1;
@@ -156,44 +145,16 @@
 .dots i:nth-child(2) { background: var(--dot-2); }
 .dots i:nth-child(3) { background: var(--dot-3); }
 
-/* "From the CV: Orise" under an answer */
-.sources {
-  color: var(--muted);
-  font-size: var(--size-meta);
-}
-.sources a {
-  color: var(--ink);
-}
-
 /* Job match */
-.requirements h3 {
-  margin: 0 0 2px;
-  font-size: var(--size-meta);
-  font-weight: 600;
-}
-.requirements section + section {
-  margin-top: 10px;
-}
-.requirements ul {
+.requirements {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.requirements li {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+.requirements strong {
+  font-weight: 600;
 }
-.dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border: var(--border);
-  border-radius: 50%;
-}
-.dot--backed { background: var(--ink); }
-.dot--thin { background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
-.dot--none { border-style: dashed; }
+
 .chat__retry,
 .send {
   min-height: var(--target);
@@ -332,11 +293,5 @@
     z-index: 20;
     width: auto;
     border-left: 0;
-  }
-  .chat__close-desktop {
-    display: none;
-  }
-  .chat__close-phone {
-    display: inline;
   }
 }

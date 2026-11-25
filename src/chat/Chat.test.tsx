@@ -42,9 +42,8 @@ function open() {
 }
 
 describe('Chat', () => {
-  it('opens with the welcome message and starters, and focuses the message box', () => {
+  it('opens with starter questions and focuses the message box', () => {
     open();
-    expect(screen.getByText(/Ask me anything about Jens's work/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Has he built anything real-time?' })).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toHaveFocus();
   });
@@ -55,7 +54,7 @@ describe('Chat', () => {
     expect(document.getElementById('turnstile-box')).not.toBeNull();
   });
 
-  it('shows the answer with a link to its source in the CV', async () => {
+  it('shows the answer', async () => {
     open();
     respond(200, fromCv);
     await ask('Has he built anything real-time?');
@@ -63,29 +62,7 @@ describe('Chat', () => {
     expect(sentBody(0)).toMatchObject({ message: 'Has he built anything real-time?', history: [] });
     expect(sentBody(0).visit).toMatch(/^v/);
     expect(screen.getByText(fromCv.answer)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Orise' })).toHaveAttribute('href', '#experience.orise.built');
-    expect(screen.getByRole('button', { name: 'Which stack did he use there?' })).toBeInTheDocument();
-  });
-
-  it('the source link opens the passage\'s details and focuses it', async () => {
-    Element.prototype.scrollIntoView = vi.fn();
-    vi.stubGlobal('requestAnimationFrame', (cb: () => void) => cb());
-    render(
-      <Chat>
-        <details>
-          <summary>Orise</summary>
-          <p data-passage="experience.orise.built">A real-time monitoring platform.</p>
-        </details>
-      </Chat>,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Ask about Jens' }));
-    respond(200, fromCv);
-    await ask('Has he built anything real-time?');
-    fireEvent.click(screen.getByRole('link', { name: 'Orise' }));
-
-    const passage = document.querySelector<HTMLElement>('[data-passage="experience.orise.built"]')!;
-    expect(passage.closest('details')!.open).toBe(true);
-    expect(passage).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Which stack did he use there?' })).toBeNull();
   });
 
   it('sends earlier turns with the next question', async () => {
@@ -167,7 +144,7 @@ describe('Chat', () => {
     expect(screen.getByRole('link', { name: 'Email Jens' })).toBeInTheDocument();
   });
 
-  it('links the open questions of a vacancy to an email to Jens', async () => {
+  it('groups the requirements of a vacancy by evidence', async () => {
     open();
     respond(200, {
       tag: 'checked_against_cv',
@@ -181,10 +158,8 @@ describe('Chat', () => {
       suggestions: [],
     } satisfies ChatReply);
     await ask('Does he fit?');
-    const href = screen.getByRole('link', { name: 'Ask Jens about the gaps' }).getAttribute('href') ?? '';
-    const params = new URLSearchParams(href.split('?')[1]);
-    expect(params.get('subject')).toBe('Open questions from a vacancy');
-    expect(params.get('body')).toBe('Kotlin\nGo');
+    expect(screen.getByText('Not found:').parentElement).toHaveTextContent('Not found: Kotlin, Go');
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('sends a vacancy as an ordinary question', async () => {

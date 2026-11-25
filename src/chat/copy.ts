@@ -8,7 +8,6 @@ export const MAX_MESSAGE_CHARS = 12_000;
 export const PRIVACY =
   "The assistant on this site is an AI model, hosted on Microsoft Azure. When you ask it something, your question goes to that model to get an answer. I keep the questions for 30 days so I can see what people ask and improve the answers, and then they're deleted. I don't store your name or track you across other sites. Questions about your data: cocquytjens@gmail.com.";
 
-export const WELCOME = "Hi. Ask me anything about Jens's work, or paste a vacancy and ask whether he fits.";
 export const STARTERS = ['Has he built anything real-time?', 'Would Jens fit our team?', 'Who is he outside work?'];
 export const NO_ANSWER = "I couldn't get an answer just now. Your question is still here, so you can try again.";
 export const limitText = (questions: number) =>

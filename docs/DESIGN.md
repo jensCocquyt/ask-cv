@@ -136,7 +136,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 ### 7.1 Opening and closing
 
 - Tapping the Ask button docks the chat on the right: a full-height column, 480px wide, `--surface` background, 1px ink left border. The page content narrows to the remaining width. **Nothing else moves**: the top bar, name and CV stay where they are and reflow to the narrower column.
-- In the narrower column the CV keeps its order and columns; the line on what was built gets shorter.
+- In the narrower column the CV keeps its order and columns; the line on what was built gets shorter. When the column is 640px or narrower (a small window with the chat docked), the CV rows stack as on the phone (section 8).
 - The chat column is the height of the window; the message list scrolls inside it and the message box stays at the bottom. (The canvas frames are drawn taller only to show a whole thread.)
 - "Close" returns to the full-width page. The conversation and any marks are kept for the visit. "Start over" clears both.
 - Motion: one slide of about 250ms; with `prefers-reduced-motion`, a cross-fade.

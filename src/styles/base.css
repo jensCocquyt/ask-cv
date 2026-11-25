@@ -118,31 +118,15 @@ ul {
 }
 
 .cv h3 {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   font: 500 var(--size-h3) / 1.2 var(--font-serif);
 }
 
-.cv-columns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--cv-gap);
-}
-
-.cv-wide {
-  flex: 1.7 1 440px;
-  min-width: 0;
-}
-
-.cv-narrow {
-  flex: 1 1 260px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--cv-section-gap);
+.cv > section + section {
+  margin-top: var(--cv-section-gap);
 }
 
 .row {
-  padding: var(--row-pad) 0;
   border-top: 1px solid var(--rule);
 }
 
@@ -150,11 +134,33 @@ ul {
   border-bottom: 1px solid var(--rule);
 }
 
-/* Experience: hanging date, one line per role, opens in place. The summary carries the row padding. */
-.role-row {
-  padding: 0;
+/* Years in Experience and Education */
+.row .date {
+  font: 500 var(--size-year) / 1.3 var(--font-serif);
+  font-variant-numeric: tabular-nums; /* the font shorthand resets it */
+  letter-spacing: -0.01em;
 }
 
+.row strong {
+  font-weight: 600;
+}
+
+/* Skills: one line per area, on the same columns as Experience */
+.skill-row {
+  display: grid;
+  grid-template-columns: var(--skill-label) minmax(0, 1fr);
+  column-gap: var(--col-gap);
+  align-items: baseline;
+  padding: var(--skill-pad) 0;
+}
+
+.skill-area {
+  font: 500 var(--size-label) / 1.4 var(--font-mono);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* Experience: year, company, one line on what was built; opens in place. */
 summary {
   list-style: none;
   cursor: pointer;
@@ -167,23 +173,48 @@ summary::-webkit-details-marker {
 /* Grid sits on an inner span: some browsers drop disclosure semantics when summary isn't block. */
 .role-line {
   display: grid;
-  grid-template-columns: var(--date-gutter) 1fr auto;
+  grid-template-columns: var(--date-gutter) var(--company-col) minmax(0, 1fr) auto;
+  column-gap: var(--col-gap);
   align-items: baseline;
   min-height: var(--target);
   padding: var(--row-pad) 0;
 }
 
-.role-line .date {
-  font-size: var(--size-meta);
-  color: var(--muted);
+/* One line while closed (DESIGN.md 2); the full sentence when open. */
+.built {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-3);
 }
 
-.role-name strong {
-  font-weight: 600;
+details[open] .built {
+  white-space: normal;
+}
+
+/* A first responsibility on the line: the open row has it in the list. */
+details[open] .built:not([data-passage]) {
+  visibility: hidden;
+}
+
+/* A client reached through the employer in the row above it */
+.client .company {
+  position: relative;
+  padding-left: var(--client-indent);
+}
+
+.client .company::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.2em;
+  width: var(--client-mark);
+  height: 0.6em;
+  border-left: 1px solid var(--muted);
+  border-bottom: 1px solid var(--muted);
 }
 
 .chevron {
-  margin-left: 12px;
   color: var(--muted);
   align-self: center;
 }
@@ -193,7 +224,7 @@ details[open] .chevron {
 }
 
 .role-detail {
-  padding: 0 0 var(--row-pad) var(--date-gutter);
+  padding: 0 0 var(--row-pad) calc(var(--date-gutter) + var(--company-col) + 2 * var(--col-gap));
 }
 
 .role-detail p,
@@ -211,34 +242,13 @@ details[open] .chevron {
   color: var(--text-3);
 }
 
-/* Skills */
-.skill-row {
-  display: grid;
-  grid-template-columns: var(--skill-label) 1fr;
-  gap: 12px;
-  align-items: baseline;
-}
-
-.skill-area {
-  font: 500 var(--size-label) var(--font-mono);
-  text-transform: uppercase;
-  color: var(--text-3);
-}
-
-.skill-entry {
-  display: block;
-}
-
 /* Education */
-.split-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 16px;
-}
-
-.split-row strong {
-  font-weight: 600;
+.degree-row {
+  display: grid;
+  grid-template-columns: var(--date-gutter) minmax(0, 1fr) auto;
+  column-gap: var(--col-gap);
+  align-items: baseline;
+  padding: var(--row-pad) 0;
 }
 
 /* Footer */
@@ -311,31 +321,59 @@ details[open] .chevron {
     margin-bottom: 20px;
   }
 
-  /* The first section sits under the CV heading's rule. */
-  .cv-narrow section {
-    border-top: var(--rule-section);
-    padding-top: 12px;
+  .skill-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Date moves to the right of the line */
+  /* Company and year on the line; what was built shows when the row is open */
   .role-line {
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
   }
 
   .role-line .date {
-    order: 2;
-    margin-left: 12px;
+    grid-column: 2;
+    grid-row: 1;
   }
 
-  .role-name {
-    order: 1;
+  .company {
+    grid-column: 1;
+    grid-row: 1;
   }
 
   .chevron {
-    order: 3;
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .built {
+    display: none;
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  details[open] .built[data-passage] {
+    display: block;
   }
 
   .role-detail {
     padding-left: 0;
+  }
+
+  .degree-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .degree-row .date {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .degree-row strong {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .degree-row .meta {
+    grid-column: 1 / -1;
   }
 }

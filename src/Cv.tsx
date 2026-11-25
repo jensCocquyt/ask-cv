@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { Degree, Role, SkillEntry } from './content';
 
 // "The CV at a glance". data-passage holds the passage id the assistant cites (see api/src/chat/content.ts).
@@ -21,31 +22,64 @@ function Chevron() {
   );
 }
 
-function RoleRow({ role }: { role: Role }) {
-  const passage = `experience.${role.id}`;
+function Skills({ skills }: { skills: SkillEntry[] }) {
   return (
-    <li className="row role-row" id={passage} tabIndex={-1}>
+    <ul className="skill-rows">
+      {byArea(skills).map(([area, entries]) => (
+        <li className="skill-row" key={area}>
+          <span className="skill-area">{area}</span>
+          <span>
+            {entries.map((entry, i) => (
+              <Fragment key={entry.id}>
+                {i > 0 && ', '}
+                <span id={`skills.${entry.id}`} tabIndex={-1} data-passage={`skills.${entry.id}`}>
+                  {entry.skills.join(', ')}
+                </span>
+              </Fragment>
+            ))}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** True for a client reached through the employer listed above it: "via Codacious" under Codacious. */
+function underEmployer(experience: Role[], index: number) {
+  const employers = experience.slice(0, index).filter((role) => !role.relation?.startsWith('via'));
+  return experience[index].relation === `via ${employers.at(-1)?.company}`;
+}
+
+function RoleRow({ role, client }: { role: Role; client: boolean }) {
+  const passage = `experience.${role.id}`;
+  // The line shows what was built. A role without it shows its first responsibility, which the open row repeats in the list.
+  const lead = role.built ?? role.responsibilities?.[0];
+  const viaEmployer = role.relation?.startsWith('via');
+  return (
+    <li className={client ? 'row role-row client' : 'row role-row'} id={passage} tabIndex={-1}>
       <details>
         <summary>
           <span className="role-line">
             <span className="date">{years(role.period)}</span>
-            <span className="role-name">
-              <strong>{role.company}</strong> · <span data-passage={`${passage}.role`}>{role.role}</span>
-              {role.relation?.startsWith('via') && (
-                <span className="meta">
-                  {' · '}
-                  <span data-passage={`${passage}.relation`}>{role.relation}</span>
-                </span>
-              )}
+            <strong className="company">{role.company}</strong>
+            <span className="built" data-passage={role.built && `${passage}.built`}>
+              {lead}
             </span>
             <Chevron />
           </span>
         </summary>
         <div className="role-detail">
-          <p className="meta" data-passage={`${passage}.period`}>
-            {role.period}
+          <p className="meta">
+            <span data-passage={`${passage}.role`}>{role.role}</span>
+            {viaEmployer && (
+              <>
+                {' · '}
+                <span data-passage={`${passage}.relation`}>{role.relation}</span>
+              </>
+            )}
+            {' · '}
+            <span data-passage={`${passage}.period`}>{role.period}</span>
           </p>
-          {role.built && <p data-passage={`${passage}.built`}>{role.built}</p>}
           {role.responsibilities && (
             <ul data-passage={`${passage}.responsibilities`}>
               {role.responsibilities.map((line) => (
@@ -73,50 +107,30 @@ export function Cv({ experience, skills, education }: { experience: Role[]; skil
   return (
     <section className="cv" aria-labelledby="cv-title">
       <h2 id="cv-title">The CV at a glance</h2>
-      <div className="cv-columns">
-        <div className="cv-wide">
-          <section aria-labelledby="experience-title">
-            <h3 id="experience-title">Experience</h3>
-            <ul className="rows">
-              {experience.map((role) => (
-                <RoleRow key={role.id} role={role} />
-              ))}
-            </ul>
-          </section>
-        </div>
-        <div className="cv-narrow">
-          <section aria-labelledby="skills-title">
-            <h3 id="skills-title">Skills</h3>
-            <ul className="rows">
-              {byArea(skills).map(([area, entries]) => (
-                <li className="row skill-row" key={area}>
-                  <span className="skill-area">{area}</span>
-                  <span>
-                    {entries.map((entry) => (
-                      <span className="skill-entry" key={entry.id} id={`skills.${entry.id}`} tabIndex={-1} data-passage={`skills.${entry.id}`}>
-                        {entry.skills.join(', ')}
-                      </span>
-                    ))}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section aria-labelledby="education-title">
-            <h3 id="education-title">Education</h3>
-            <ul className="rows">
-              {education.map((degree) => (
-                <li className="row split-row" key={degree.id} id={`education.${degree.id}`} tabIndex={-1} data-passage={`education.${degree.id}`}>
-                  <strong>{degree.degree}</strong>
-                  <span className="meta">
-                    {degree.school}, <span className="date">{degree.period}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      </div>
+      <section aria-labelledby="skills-title">
+        <h3 id="skills-title">Skills</h3>
+        <Skills skills={skills} />
+      </section>
+      <section aria-labelledby="experience-title">
+        <h3 id="experience-title">Experience</h3>
+        <ul className="rows">
+          {experience.map((role, i) => (
+            <RoleRow key={role.id} role={role} client={underEmployer(experience, i)} />
+          ))}
+        </ul>
+      </section>
+      <section aria-labelledby="education-title">
+        <h3 id="education-title">Education</h3>
+        <ul className="rows">
+          {education.map((degree) => (
+            <li className="row degree-row" key={degree.id} id={`education.${degree.id}`} tabIndex={-1} data-passage={`education.${degree.id}`}>
+              <span className="date">{degree.period}</span>
+              <strong>{degree.degree}</strong>
+              <span className="meta">{degree.school}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </section>
   );
 }

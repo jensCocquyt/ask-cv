@@ -196,6 +196,11 @@ details[open] .built {
   white-space: normal;
 }
 
+/* A first responsibility on the line: the open row has it in the list. */
+details[open] .built:not([data-passage]) {
+  visibility: hidden;
+}
+
 /* A client reached through the employer in the row above it */
 .client .company {
   position: relative;
@@ -350,7 +355,7 @@ details[open] .chevron {
     grid-row: 2;
   }
 
-  details[open] .built {
+  details[open] .built[data-passage] {
     display: block;
   }
 

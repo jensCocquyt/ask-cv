@@ -52,8 +52,8 @@ function underEmployer(experience: Role[], index: number) {
 
 function RoleRow({ role, client }: { role: Role; client: boolean }) {
   const passage = `experience.${role.id}`;
-  // The line shows what was built; a role without it shows its first responsibility, which starts that passage.
-  const [lead, ...more] = role.built ? [role.built, ...(role.responsibilities ?? [])] : (role.responsibilities ?? []);
+  // The line shows what was built. A role without it shows its first responsibility, which the open row repeats in the list.
+  const lead = role.built ?? role.responsibilities?.[0];
   const viaEmployer = role.relation?.startsWith('via');
   return (
     <li className={client ? 'row role-row client' : 'row role-row'} id={passage} tabIndex={-1}>
@@ -62,7 +62,7 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
           <span className="role-line">
             <span className="date">{years(role.period)}</span>
             <strong className="company">{role.company}</strong>
-            <span className="built" data-passage={lead && `${passage}.${role.built ? 'built' : 'responsibilities'}`}>
+            <span className="built" data-passage={role.built && `${passage}.built`}>
               {lead}
             </span>
             <Chevron />
@@ -80,9 +80,9 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
             {' · '}
             <span data-passage={`${passage}.period`}>{role.period}</span>
           </p>
-          {more.length > 0 && (
+          {role.responsibilities && (
             <ul data-passage={`${passage}.responsibilities`}>
-              {more.map((line) => (
+              {role.responsibilities.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>

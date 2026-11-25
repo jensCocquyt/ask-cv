@@ -25,11 +25,14 @@ describe('App', () => {
     expect(titles).toEqual(['Skills', 'Experience', 'Education']);
     const orise = content.experience[0];
     expect(document.getElementById(`experience.${orise.id}`)!.querySelector('summary')).toHaveTextContent(orise.built!);
-    // No `built`: the first responsibility is on the line and carries the responsibilities passage.
+    // No `built`: the first responsibility is on the line, and the whole list stays one passage in the opened row.
     const codacious = content.experience.find((role) => !role.built)!;
-    const line = document.getElementById(`experience.${codacious.id}`)!.querySelector('summary [data-passage]')!;
-    expect(line).toHaveAttribute('data-passage', `experience.${codacious.id}.responsibilities`);
-    expect(line).toHaveTextContent(codacious.responsibilities![0]);
+    const row = document.getElementById(`experience.${codacious.id}`)!;
+    expect(row.querySelector('summary')).toHaveTextContent(codacious.responsibilities![0]);
+    expect(row.querySelector('summary [data-passage]')).toBeNull();
+    const cited = row.querySelectorAll(`[data-passage="experience.${codacious.id}.responsibilities"]`);
+    expect(cited).toHaveLength(1);
+    expect(cited[0].querySelectorAll('li')).toHaveLength(codacious.responsibilities!.length);
   });
 
   it('marks a client only under the employer it was reached through', () => {

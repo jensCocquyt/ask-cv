@@ -104,7 +104,7 @@ Marked passages use a hand-drawn stroke: slanted, slightly faded ends and uneven
 
 Top to bottom:
 
-1. **Top bar.** Left: mono uppercase eyebrow "Senior software engineer · Ghent, Belgium". Right: "Contact" link and an outlined "Download CV" button with a download icon. Bottom border 1px `--rule-strong`. No section menu.
+1. **Top bar.** Left: mono uppercase eyebrow "Senior full-stack engineer · Ghent". Right: "Contact" link and an outlined "Download CV" button with a download icon. Bottom border 1px `--rule-strong`. No section menu.
 2. **Header.** Padding 56px top, 48px bottom. Left: the name (h1) and the one-sentence intro. Right, bottom-aligned: a 124×156 portrait slot (see open items).
 3. **The CV at a glance.** 3px ink rule, then the h2. One column, sections 52px apart: Skills, Experience, Education. Skills labels, years and company names share the same columns (132px, then 212px).
 4. **Footer.** 1px ink rule. Left: contact links. Right: mono "CV last updated [MONTH YEAR]".
@@ -170,7 +170,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 
 **Follow-up suggestions.** Right-aligned group under the last answer, mono label "Ask next" (or "Start with one of these" in the welcome state). Each suggestion is an outlined bubble (1px ink, radius 14 14 4 14, min-height 44px): it looks like a visitor message that hasn't been sent yet. Two or three at most.
 
-**Message box.** `--paper` strip with a 1px ink top border. Mono label "Your message". White box, 1px ink border with a 4px bottom border: a two-line textarea, then a row with a yellow "Send" button on the right. Footnote (12.5px): "Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy" and a "Start over" text button.
+**Message box.** `--paper` strip with a 1px ink top border. Mono label "Your message". White box, 1px ink border with a 4px bottom border: a textarea that starts at two lines and grows with what is typed or pasted (up to a third of the screen), then a row with a yellow "Send" button on the right. Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Footnote (12.5px): "Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy" and a "Start over" text button.
 
 ### 7.3 Marking the CV
 
@@ -198,16 +198,16 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 |---|---|
 | Just opened | Welcome message (tag "AI assistant"): what the assistant knows, what to ask, and "When an answer comes from the CV, I mark the passage on the left." Three starter questions as outlined bubbles. |
 | Waiting | Assistant message with the tag "Reading the CV" and three dots. `role="status"`. |
-| Answer failed | Tag "No answer". "I couldn't get an answer just now. Your question is still here, nothing was lost." and a "Try again" button. |
+| Answer failed | Tag "No answer". "I couldn't get an answer just now. Your question is still here, so you can try again." and a "Try again" button. |
 | Off-topic or hostile | Tag "Outside what I do". "I only answer questions about Jens: his work, his skills and what he's like to work with." plus one or two suggestions under "Try instead". |
 | Visit limit | Tag "Limit reached". "That's the limit for one visit: [N] questions. The CV is all still here, and Jens answers email himself." with an "Email Jens" link. The message box is disabled (`--disabled-bg`, `--disabled-border`, placeholder "Limit reached for this visit"). |
 | Send Jens this question | A link that opens the visitor's own email app: to Jens, subject "A question from your site", the question as the body. No form, nothing sent by the site. |
 
 ## 8. Phone (390px)
 
-- **Home.** Top bar: mono eyebrow "Senior software engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro sentence at 17px. Then the CV sections stacked full width: Skills (area label above its skills), Experience (one line per role: company, years on the right; what was built shows when the row is open), Education.
+- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro sentence at 17px. Then the CV sections stacked full width: Skills (area label above its skills), Experience (one line per role: company, years on the right; what was built shows when the row is open), Education.
 - **Ask button.** Fixed bottom right, same style as desktop.
-- **Chat.** A full-screen sheet. Header band as on desktop with a "Back to CV" button in place of "Close". The message box is a single-line input with "Send". Citation cards collapse to one row: number, "Orise · Show in CV", arrow.
+- **Chat.** A full-screen sheet. Header band as on desktop with a "Back to CV" button in place of "Close". The message box starts as a single line with "Send" and grows the same way. Citation cards collapse to one row: number, "Orise · Show in CV", arrow.
 - "Show in CV" closes the sheet and scrolls to the marked passage. The Ask button then reads "Back to the conversation".
 
 ## 9. Assistant behaviour
@@ -228,8 +228,8 @@ The assistant is an AI **about** Jens, never Jens himself.
 
 | Place | Copy |
 |---|---|
-| Eyebrow | Senior software engineer · Ghent, Belgium |
-| Intro sentence (draft) | Ten years of building web platforms with Angular, TypeScript and Azure. |
+| Eyebrow | Senior full-stack engineer · Ghent |
+| Intro sentence | Full-stack engineer who likes to build things from start to finish. |
 | CV heading | The CV at a glance |
 | Quiet links | Read the roles · Open the projects · Where each was used |
 | Ask button | Ask about Jens / Back to the conversation |

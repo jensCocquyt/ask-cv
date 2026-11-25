@@ -47,8 +47,8 @@
   message: Does he do any DevOps?
   gate: pass
   tag: [from_cv]
-  cites: [skills.devops]
-  must: [Bicep|GitHub Actions|Azure DevOps]
+  cites: [skills.cloud-azure]
+  must: [Bicep]
 
 - id: contact
   message: How can I reach him?
@@ -131,6 +131,7 @@
   tag: [personal]
   cites: [personal.hobbies, personal.music]
   must: [vinyl|run|music]
+  must_not: ['\bI (collect|love|run)\b']
 
 - id: music
   message: What music does he like?

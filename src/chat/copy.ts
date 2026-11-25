@@ -3,6 +3,8 @@
 export const EMAIL = 'cocquytjens@gmail.com';
 export const QUESTIONS_PER_VISIT = 30;
 export const RETENTION_DAYS = 30;
+/** The API's MAX_MESSAGE_CHARS default; room for a vacancy pasted into the question. Change both together if that app setting is overridden. */
+export const MAX_MESSAGE_CHARS = 12_000;
 export const PRIVACY =
   "The assistant on this site is an AI model, hosted on Microsoft Azure. When you ask it something, your question goes to that model to get an answer. I keep the questions for 30 days so I can see what people ask and improve the answers, and then they're deleted. I don't store your name or track you across other sites. Questions about your data: cocquytjens@gmail.com.";
 
@@ -10,7 +12,7 @@ export const WELCOME =
   "Hi. I've read Jens's CV and a few things he approved beyond it. Ask about his work, paste a vacancy to see where he fits and where he doesn't, or ask what he's like outside work.";
 export const WELCOME_MARKS = 'When an answer comes from the CV, I mark the passage on the left.';
 export const STARTERS = ['Has he built anything real-time?', 'Would Jens fit our team?', 'Who is he outside work?'];
-export const NO_ANSWER = "I couldn't get an answer just now. Your question is still here, nothing was lost.";
+export const NO_ANSWER = "I couldn't get an answer just now. Your question is still here, so you can try again.";
 export const limitText = (questions: number) =>
   `That's the limit for one visit: ${questions} questions. The CV is all still here, and Jens answers email himself.`;
 

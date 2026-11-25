@@ -46,7 +46,7 @@ function Skills({ skills }: { skills: SkillEntry[] }) {
 
 function RoleRow({ role }: { role: Role }) {
   const passage = `experience.${role.id}`;
-  // The line shows what was built; a role without it shows its first responsibility.
+  // The line shows what was built; a role without it shows its first responsibility, which starts that passage.
   const [lead, ...more] = role.built ? [role.built, ...(role.responsibilities ?? [])] : (role.responsibilities ?? []);
   const viaEmployer = role.relation?.startsWith('via');
   return (
@@ -56,7 +56,7 @@ function RoleRow({ role }: { role: Role }) {
           <span className="role-line">
             <span className="date">{years(role.period)}</span>
             <strong className="company">{role.company}</strong>
-            <span className="built" data-passage={role.built && `${passage}.built`}>
+            <span className="built" data-passage={lead && `${passage}.${role.built ? 'built' : 'responsibilities'}`}>
               {lead}
             </span>
             <Chevron />

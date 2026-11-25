@@ -25,6 +25,11 @@ describe('App', () => {
     expect(titles).toEqual(['Skills', 'Experience', 'Education']);
     const orise = content.experience[0];
     expect(document.getElementById(`experience.${orise.id}`)!.querySelector('summary')).toHaveTextContent(orise.built!);
+    // No `built`: the first responsibility is on the line and carries the responsibilities passage.
+    const codacious = content.experience.find((role) => !role.built)!;
+    const line = document.getElementById(`experience.${codacious.id}`)!.querySelector('summary [data-passage]')!;
+    expect(line).toHaveAttribute('data-passage', `experience.${codacious.id}.responsibilities`);
+    expect(line).toHaveTextContent(codacious.responsibilities![0]);
   });
 
   it('keeps assistant-only content and the phone number off the page', () => {

@@ -338,6 +338,10 @@
   resize: none;
   color: var(--ink);
   font: 400 var(--size-chat) / 1.5 var(--font-sans);
+  /* Grows with a pasted vacancy, up to a third of the screen. */
+  field-sizing: content;
+  min-height: 2lh;
+  max-height: 33vh;
 }
 .composer textarea::placeholder {
   color: var(--muted);
@@ -375,6 +379,16 @@
   min-height: var(--target);
   font-size: var(--size-small);
 }
+.composer__hint {
+  margin: 8px 0 0;
+  color: var(--ink);
+  font-size: var(--size-footnote);
+}
+/* Empty, it stays in the accessibility tree (so it is announced when filled) but takes no space. */
+.composer__hint:empty {
+  position: absolute;
+  margin: 0;
+}
 .composer__foot,
 .composer__privacy {
   margin: 8px 0 0;
@@ -407,9 +421,15 @@
     gap: 8px;
     padding: 8px 10px;
   }
-  /* A single line on phone */
+  /* One line on phone until there is more to show */
   .composer textarea {
-    height: calc(1.5em + 14px);
+    min-height: 1lh;
+  }
+  /* Without field-sizing the box can't grow: keep it one line, as before. */
+  @supports not (field-sizing: content) {
+    .composer textarea {
+      height: calc(1lh + 14px);
+    }
   }
   .citation blockquote,
   .citation__section {

@@ -95,29 +95,6 @@
   display: none;
 }
 
-.ai-badge {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  background: var(--accent);
-  border: var(--border);
-  border-radius: var(--radius);
-  color: var(--ink);
-  font: 500 var(--size-tag) var(--font-mono);
-}
-.ai-badge--ink {
-  background: var(--ink);
-  color: var(--accent);
-}
-
-.mono-label {
-  margin: 0 0 4px;
-  font: 500 var(--size-label) var(--font-mono);
-  color: var(--text-3);
-}
-
 /* Messages */
 .chat__log {
   flex: 1;
@@ -130,29 +107,6 @@
   line-height: 1.55;
 }
 
-.msg--you {
-  align-self: flex-end;
-  max-width: 84%;
-  text-align: right;
-}
-.msg--ai {
-  display: flex;
-  gap: 10px;
-  max-width: 96%;
-}
-.msg__body {
-  min-width: 0;
-}
-.msg__who {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 3px 0 6px;
-  font-size: var(--size-eyebrow);
-  font-weight: 600;
-}
-
 .bubble {
   padding: 10px 14px;
   text-align: left;
@@ -161,11 +115,15 @@
   margin: 0;
 }
 .bubble--you {
+  align-self: flex-end;
+  max-width: 84%;
   background: var(--ink);
   color: var(--paper);
   border-radius: var(--radius-bubble-you);
 }
 .bubble--ai {
+  align-self: flex-start;
+  max-width: 92%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -198,47 +156,20 @@
 .dots i:nth-child(2) { background: var(--dot-2); }
 .dots i:nth-child(3) { background: var(--dot-3); }
 
-/* Citation card */
-.citation {
-  align-self: stretch;
-  margin: 0;
-  padding: 10px 12px;
-  background: var(--surface);
-  border: var(--border);
-  border-radius: var(--radius);
+/* "From the CV: Orise" under an answer */
+.sources {
+  color: var(--muted);
+  font-size: var(--size-meta);
 }
-.citation figcaption {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--size-eyebrow);
-  font-weight: 600;
-}
-.citation__n {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--paper);
-  font: 500 var(--size-tag) var(--font-mono);
-}
-.citation blockquote {
-  margin: 10px 0;
-  line-height: 1.7;
-}
-.citation__show {
-  font-size: var(--size-small);
+.sources a {
+  color: var(--ink);
 }
 
 /* Job match */
-.requirements {
-  align-self: stretch;
-  padding: 10px 12px;
-  background: var(--surface);
-  border: var(--border);
-  border-radius: var(--radius);
+.requirements h3 {
+  margin: 0 0 2px;
+  font-size: var(--size-meta);
+  font-weight: 600;
 }
 .requirements section + section {
   margin-top: 10px;
@@ -253,9 +184,6 @@
   align-items: baseline;
   gap: 8px;
 }
-.requirements__ref {
-  font: 500 var(--size-tag) var(--font-mono);
-}
 .dot {
   flex: none;
   width: 10px;
@@ -266,11 +194,6 @@
 .dot--backed { background: var(--ink); }
 .dot--thin { background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
 .dot--none { border-style: dashed; }
-.chat__aside {
-  color: var(--muted);
-  font-size: var(--size-meta);
-}
-
 .chat__retry,
 .send {
   min-height: var(--target);
@@ -319,6 +242,10 @@
   border-top: var(--border);
 }
 .composer__box {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 4px;
   background: var(--field);
   border: var(--border);
   border-bottom-width: var(--border-heavy-bottom);
@@ -329,9 +256,9 @@
   border-color: var(--disabled-border);
 }
 .composer textarea {
-  display: block;
-  width: 100%;
-  padding: 10px 12px 4px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
   background: transparent;
   border: 0;
   outline: none;
@@ -340,7 +267,7 @@
   font: 400 var(--size-chat) / 1.5 var(--font-sans);
   /* Grows with a pasted vacancy, up to a third of the screen. */
   field-sizing: content;
-  min-height: 2lh;
+  min-height: 1lh;
   max-height: 33vh;
 }
 .composer textarea::placeholder {
@@ -349,12 +276,6 @@
 .composer__box:focus-within {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
-}
-.composer__row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 4px 6px 6px 12px;
 }
 .send:disabled {
   background: var(--disabled-bg);
@@ -375,10 +296,6 @@
   color: var(--muted);
   cursor: default;
 }
-.composer__row .text-button {
-  min-height: var(--target);
-  font-size: var(--size-small);
-}
 .composer__hint {
   margin: 8px 0 0;
   color: var(--ink);
@@ -394,6 +311,13 @@
   margin: 8px 0 0;
   color: var(--muted);
   font-size: var(--size-footnote);
+}
+
+/* Without field-sizing the box can't grow: keep it one line. */
+@supports not (field-sizing: content) {
+  .composer textarea {
+    height: calc(1lh + 16px);
+  }
 }
 
 /* Phone: a full-screen sheet */
@@ -414,25 +338,5 @@
   }
   .chat__close-phone {
     display: inline;
-  }
-  .citation {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-  }
-  /* One line on phone until there is more to show */
-  .composer textarea {
-    min-height: 1lh;
-  }
-  /* Without field-sizing the box can't grow: keep it one line, as before. */
-  @supports not (field-sizing: content) {
-    .composer textarea {
-      height: calc(1lh + 14px);
-    }
-  }
-  .citation blockquote,
-  .citation__section {
-    display: none;
   }
 }

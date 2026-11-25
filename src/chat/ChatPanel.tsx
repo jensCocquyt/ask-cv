@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
-import { MAX_MESSAGE_CHARS, PRIVACY, RETENTION_DAYS, STARTERS, TAGS, WELCOME, WELCOME_MARKS, limitText, mailto, type PanelTag } from './copy';
+import type { ChatReply, Citation, Evidence, Requirement } from '../../api/src/chat/types';
+import { MAX_MESSAGE_CHARS, PRIVACY, STARTERS, WELCOME, limitText, mailto } from './copy';
 import { questionsPerVisit } from './visit';
 import type { Message, useChat } from './useChat';
 
@@ -12,7 +12,6 @@ const GROUPS: [Evidence, string][] = [
   ['thin', 'Mentioned, but thin'],
   ['none', 'Nothing found'],
 ];
-const COUNT_WORDS = ['', 'one', 'two', 'three', 'four', 'five'];
 
 export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => void }) {
   const { visit, send, retry, startOver } = chat;
@@ -34,7 +33,6 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   return (
     <aside className="chat" aria-label="Ask about Jens">
       <header className="chat__header">
-        <span className="ai-badge ai-badge--ink" aria-hidden="true">AI</span>
         <div className="chat__title">
           <h2>Ask about Jens</h2>
           <p>AI assistant, not Jens himself</p>
@@ -48,11 +46,10 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
       </header>
 
       <div className="chat__log" role="log" ref={log}>
-        <AssistantMessage tag="welcome">
+        <AssistantMessage>
           <p>{WELCOME}</p>
-          <p>{WELCOME_MARKS}</p>
         </AssistantMessage>
-        {visit.messages.length === 0 && <Suggestions label="Start with one of these" items={STARTERS} onPick={send} />}
+        {visit.messages.length === 0 && <Suggestions items={STARTERS} onPick={send} />}
 
         {visit.messages.map((m, i) =>
           m.role === 'visitor' ? (
@@ -63,14 +60,14 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
         )}
 
         {visit.pending && (
-          <AssistantMessage tag="waiting" status>
+          <AssistantMessage status>
             <span className="dots" aria-label="Waiting for the answer">
               <i /> <i /> <i />
             </span>
           </AssistantMessage>
         )}
         {limited && (
-          <AssistantMessage tag="limit">
+          <AssistantMessage>
             <p>{limitText(questionsPerVisit())}</p>
             <a href={mailto('A question about your CV')}>Email Jens</a>
           </AssistantMessage>
@@ -100,28 +97,24 @@ function Reply({ reply, question, latest, onRetry, onPick, onClose }: ReplyProps
   const open = reply.requirements.filter((r) => r.evidence === 'none');
   return (
     <>
-      <AssistantMessage tag={reply.tag}>
+      <AssistantMessage>
         <p>{reply.answer}</p>
-        {reply.citations.map((c) => (
-          <figure className="citation" key={c.n}>
-            <figcaption>
-              <span className="citation__n">{c.n}</span>
-              <Location text={c.location} />
-            </figcaption>
-            <blockquote>
-              <mark className="mark">{c.text}</mark>
-            </blockquote>
-            <a className="citation__show" href={`#${c.passageId}`} onClick={(e) => showInCv(e, c.passageId, onClose)}>
-              Show in CV <span aria-hidden="true">→</span>
-            </a>
-          </figure>
-        ))}
         {reply.requirements.length > 0 && <Requirements items={reply.requirements} />}
-        {reply.requirements.length > 0 && <p className="chat__aside">No score, on purpose.</p>}
+        {reply.citations.length > 0 && (
+          <p className="sources">
+            From the CV:{' '}
+            {uniquePlaces(reply.citations).map((c, i) => (
+              <span key={c.n}>
+                {i > 0 && ', '}
+                <a href={`#${c.passageId}`} onClick={(e) => showInCv(e, c.passageId, onClose)}>
+                  {place(c.location)}
+                </a>
+              </span>
+            ))}
+          </p>
+        )}
         {open.length > 0 && (
-          <a href={mailto('Open questions from a vacancy', open.map((r) => `${r.ref}: ${r.text}`).join('\n'))}>
-            {open.length === 1 ? 'Send Jens the open question' : `Send Jens the ${COUNT_WORDS[open.length] ?? open.length} open questions`}
-          </a>
+          <a href={mailto('Open questions from a vacancy', open.map((r) => r.text).join('\n'))}>Ask Jens about the gaps</a>
         )}
         {reply.tag === 'not_in_cv' && <a href={mailto('A question from your site', question)}>Send Jens this question</a>}
         {reply.tag === 'no_answer' && latest && (
@@ -130,22 +123,19 @@ function Reply({ reply, question, latest, onRetry, onPick, onClose }: ReplyProps
           </button>
         )}
       </AssistantMessage>
-      {latest && reply.suggestions.length > 0 && (
-        <Suggestions label={reply.tag === 'outside' ? 'Try instead' : 'Ask next'} items={reply.suggestions} onPick={onPick} />
-      )}
+      {latest && reply.suggestions.length > 0 && <Suggestions items={reply.suggestions.slice(0, 2)} onPick={onPick} />}
     </>
   );
 }
 
-/** "Experience · Orise": on phone only "Orise" shows (DESIGN.md 8). */
-function Location({ text }: { text: string }) {
-  const [section, place] = text.includes(' · ') ? text.split(' · ') : ['', text];
-  return (
-    <span className="citation__where">
-      {section && <span className="citation__section">{section} · </span>}
-      {place}
-    </span>
-  );
+/** "Experience · Orise" → "Orise". */
+function place(location: string) {
+  return location.split(' · ').at(-1);
+}
+
+/** One link per place: the first passage cited there. */
+function uniquePlaces(citations: Citation[]) {
+  return citations.filter((c, i) => citations.findIndex((d) => place(d.location) === place(c.location)) === i);
 }
 
 /**
@@ -180,12 +170,12 @@ function Requirements({ items }: { items: Requirement[] }) {
         if (!group.length) return null;
         return (
           <section key={evidence}>
-            <h3 className="mono-label">{label}</h3>
+            <h3>{label}</h3>
             <ul>
               {group.map((r) => (
                 <li key={r.ref}>
                   <span className={`dot dot--${evidence}`} aria-hidden="true" />
-                  <span className="requirements__ref">{r.ref}</span> {r.text}
+                  {r.text}
                 </li>
               ))}
             </ul>
@@ -196,37 +186,26 @@ function Requirements({ items }: { items: Requirement[] }) {
   );
 }
 
-function AssistantMessage({ tag, status, children }: { tag: PanelTag; status?: boolean; children: ReactNode }) {
-  const [label, className] = TAGS[tag];
+function AssistantMessage({ status, children }: { status?: boolean; children: ReactNode }) {
   return (
-    <div className="msg msg--ai" role={status ? 'status' : undefined}>
-      <span className="ai-badge" aria-hidden="true">AI</span>
-      <div className="msg__body">
-        <p className="msg__who">
-          <span>Ask Jens</span> <span className={`tag ${className}`}>{label}</span>
-        </p>
-        <div className="bubble bubble--ai">{children}</div>
-      </div>
+    <div className="bubble bubble--ai" role={status ? 'status' : undefined}>
+      {children}
     </div>
   );
 }
 
 function VisitorMessage({ text }: { text: string }) {
   return (
-    <div className="msg msg--you">
-      <p className="mono-label">You</p>
-      <div className="bubble bubble--you">
-        <p className="bubble__full">{text}</p>
-      </div>
+    <div className="bubble bubble--you">
+      <p className="bubble__full">{text}</p>
     </div>
   );
 }
 
-function Suggestions({ label, items, onPick }: { label: string; items: string[]; onPick: (question: string) => void }) {
+function Suggestions({ items, onPick }: { items: string[]; onPick: (question: string) => void }) {
   return (
     <div className="suggestions">
-      <p className="mono-label">{label}</p>
-      {items.slice(0, 3).map((s) => (
+      {items.map((s) => (
         <button type="button" key={s} className="suggestion" onClick={() => onPick(s)}>
           {s}
         </button>
@@ -261,18 +240,16 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
     if (e.key === 'Enter' && !e.shiftKey) submit(e);
   }
 
-  const placeholder = limited ? 'Limit reached for this visit' : followUp ? 'Ask a follow-up' : undefined;
+  const placeholder = limited ? 'Limit reached for this visit' : followUp ? 'Ask a follow-up' : 'Ask about Jens';
 
   return (
     <form className="composer" onSubmit={submit}>
-      <label className="mono-label" htmlFor="chat-message">
-        Your message
-      </label>
       <div className="composer__box" data-disabled={limited || undefined}>
         <textarea
           id="chat-message"
           autoFocus
-          rows={2}
+          rows={1}
+          aria-label="Your message"
           aria-invalid={tooLong}
           aria-describedby="chat-too-long"
           value={text}
@@ -281,24 +258,27 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
         />
-        <div className="composer__row">
-          <button type="submit" className="send" disabled={!canSend}>
-            Send
-          </button>
-        </div>
+        <button type="submit" className="send" disabled={!canSend}>
+          Send
+        </button>
       </div>
       {/* Always in the DOM, so screen readers announce the text when it appears. */}
       <p id="chat-too-long" role="status" className="composer__hint">
         {tooLong && `Too long: ${length.toLocaleString('en')} of ${MAX_MESSAGE_CHARS.toLocaleString('en')} characters.`}
       </p>
       <p className="composer__foot">
-        Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for {RETENTION_DAYS} days.{' '}
+        Answers come from Jens's CV.{' '}
         <button type="button" className="text-button" aria-expanded={privacy} onClick={() => setPrivacy(!privacy)}>
           Privacy
-        </button>{' '}
-        <button type="button" className="text-button" disabled={busy || !followUp} onClick={onStartOver}>
-          Start over
         </button>
+        {followUp && (
+          <>
+            {' · '}
+            <button type="button" className="text-button" disabled={busy} onClick={onStartOver}>
+              Start over
+            </button>
+          </>
+        )}
       </p>
       {privacy && <p className="composer__privacy">{PRIVACY}</p>}
     </form>

@@ -44,7 +44,7 @@ function open() {
 describe('Chat', () => {
   it('opens with the welcome message and starters, and focuses the message box', () => {
     open();
-    expect(screen.getByText('AI assistant')).toBeInTheDocument();
+    expect(screen.getByText(/Ask me anything about Jens's work/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Has he built anything real-time?' })).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toHaveFocus();
   });
@@ -55,20 +55,19 @@ describe('Chat', () => {
     expect(document.getElementById('turnstile-box')).not.toBeNull();
   });
 
-  it('shows the answer with its source tag and citation', async () => {
+  it('shows the answer with a link to its source in the CV', async () => {
     open();
     respond(200, fromCv);
     await ask('Has he built anything real-time?');
 
     expect(sentBody(0)).toMatchObject({ message: 'Has he built anything real-time?', history: [] });
     expect(sentBody(0).visit).toMatch(/^v/);
-    expect(screen.getByText('From the CV')).toBeInTheDocument();
-    expect(screen.getByText('A real-time monitoring platform.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Show in CV/ })).toHaveAttribute('href', '#experience.orise.built');
-    expect(screen.getByText('Ask next')).toBeInTheDocument();
+    expect(screen.getByText(fromCv.answer)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Orise' })).toHaveAttribute('href', '#experience.orise.built');
+    expect(screen.getByRole('button', { name: 'Which stack did he use there?' })).toBeInTheDocument();
   });
 
-  it('"Show in CV" opens the passage\'s details and focuses it', async () => {
+  it('the source link opens the passage\'s details and focuses it', async () => {
     Element.prototype.scrollIntoView = vi.fn();
     vi.stubGlobal('requestAnimationFrame', (cb: () => void) => cb());
     render(
@@ -82,7 +81,7 @@ describe('Chat', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask about Jens' }));
     respond(200, fromCv);
     await ask('Has he built anything real-time?');
-    fireEvent.click(screen.getByRole('link', { name: /Show in CV/ }));
+    fireEvent.click(screen.getByRole('link', { name: 'Orise' }));
 
     const passage = document.querySelector<HTMLElement>('[data-passage="experience.orise.built"]')!;
     expect(passage.closest('details')!.open).toBe(true);
@@ -124,23 +123,21 @@ describe('Chat', () => {
     expect(screen.getByText(fromCv.answer)).toBeInTheDocument();
   });
 
-  it('shows "No answer" for a malformed reply', async () => {
+  it('offers "Try again" for a malformed reply', async () => {
     open();
     respond(200, { tag: 'from_cv', answer: 'x' });
     await ask('Has he built anything real-time?');
-    expect(screen.getByText('No answer')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
-  it('shows "No answer" on a failure and retries the same question', async () => {
+  it('retries the same question after a failure', async () => {
     open();
     respond(503, { error: 'The chat is switched off.' });
     await ask('Has he built anything real-time?');
-    expect(screen.getByText('No answer')).toBeInTheDocument();
-
     respond(200, fromCv);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })));
     expect(sentBody(1).message).toBe('Has he built anything real-time?');
-    expect(screen.queryByText('No answer')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
     expect(screen.getAllByText('Has he built anything real-time?')).toHaveLength(1);
   });
 
@@ -152,8 +149,7 @@ describe('Chat', () => {
     respond(200, fromCv);
     await ask('Has he built anything real-time?');
 
-
-    expect(await screen.findByText('From the CV')).toBeInTheDocument();
+    expect(await screen.findByText(fromCv.answer)).toBeInTheDocument();
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/chat', '/api/visit', '/api/chat']);
     expect(sentBody(1)).toEqual({ turnstile: 'ts' });
     expect(sentBody(2).visit).toBe('v2');
@@ -166,7 +162,6 @@ describe('Chat', () => {
     open();
     respond(200, { ...notInCv, tag: 'limit', answer: 'Limit' });
     await ask('Has he built anything real-time?');
-    expect(screen.getByText('Limit reached')).toBeInTheDocument();
     expect(screen.getByText(/limit for one visit: 20 questions/)).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toBeDisabled();
     expect(screen.getByRole('link', { name: 'Email Jens' })).toBeInTheDocument();
@@ -186,10 +181,10 @@ describe('Chat', () => {
       suggestions: [],
     } satisfies ChatReply);
     await ask('Does he fit?');
-    const href = screen.getByRole('link', { name: 'Send Jens the two open questions' }).getAttribute('href') ?? '';
+    const href = screen.getByRole('link', { name: 'Ask Jens about the gaps' }).getAttribute('href') ?? '';
     const params = new URLSearchParams(href.split('?')[1]);
     expect(params.get('subject')).toBe('Open questions from a vacancy');
-    expect(params.get('body')).toBe('R2: Kotlin\nR3: Go');
+    expect(params.get('body')).toBe('Kotlin\nGo');
   });
 
   it('sends a vacancy as an ordinary question', async () => {

@@ -32,7 +32,7 @@ function Skills({ skills }: { skills: SkillEntry[] }) {
             {entries.map((entry, i) => (
               <Fragment key={entry.id}>
                 {i > 0 && ', '}
-                <span className={entry.id === 'core' ? 'core' : undefined} id={`skills.${entry.id}`} tabIndex={-1} data-passage={`skills.${entry.id}`}>
+                <span id={`skills.${entry.id}`} tabIndex={-1} data-passage={`skills.${entry.id}`}>
                   {entry.skills.join(', ')}
                 </span>
               </Fragment>

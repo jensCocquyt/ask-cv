@@ -116,7 +116,7 @@ Top to bottom:
 
 | Row type | Structure |
 |---|---|
-| Skills | One line per area, no dividers: mono uppercase area label in the 132px column, then the skills. The Core line is 600. |
+| Skills | One line per area, no dividers: mono uppercase area label in the 132px column, then the skills. |
 | Experience | Years in serif 18px in a 132px left gutter, company name (600) in a 212px column, then one line on what was built (cut with an ellipsis when it doesn't fit; the full sentence shows when the row is open). A client reached through an employer sits under that employer with a small corner mark. The role title, relation and full period are in the opened row. |
 | Selected work | Project name (600) left, year or status right. |
 | Education | Years in serif 18px, degree (600), school on the right. |

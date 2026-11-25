@@ -160,10 +160,6 @@ ul {
   color: var(--text-3);
 }
 
-.core {
-  font-weight: 600;
-}
-
 /* Experience: year, company, one line on what was built; opens in place. */
 summary {
   list-style: none;

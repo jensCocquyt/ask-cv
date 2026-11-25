@@ -12,7 +12,7 @@ export const WELCOME =
   "Hi. I've read Jens's CV and a few things he approved beyond it. Ask about his work, paste a vacancy to see where he fits and where he doesn't, or ask what he's like outside work.";
 export const WELCOME_MARKS = 'When an answer comes from the CV, I mark the passage on the left.';
 export const STARTERS = ['Has he built anything real-time?', 'Would Jens fit our team?', 'Who is he outside work?'];
-export const NO_ANSWER = "I couldn't get an answer just now. Your question is still here, nothing was lost.";
+export const NO_ANSWER = "I couldn't get an answer just now. Your question is still here, so you can try again.";
 export const limitText = (questions: number) =>
   `That's the limit for one visit: ${questions} questions. The CV is all still here, and Jens answers email himself.`;
 

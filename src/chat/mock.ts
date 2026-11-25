@@ -30,7 +30,7 @@ function answerFor({ message }: Question): ChatReply {
     return reply('from_cv', 'Yes. At Orise he built a real-time monitoring platform for industrial machines, with the data flows on SignalR and Event Hub.', {
       citations: [
         cite(1, 'experience.orise.built', 'Experience · Orise', orise.built!),
-        cite(2, 'experience.orise.responsibilities', 'Experience · Orise', orise.responsibilities![4]),
+        cite(2, 'experience.orise.responsibilities', 'Experience · Orise', orise.responsibilities![3]),
       ],
       suggestions: ['Which stack did he use there?', 'Did he set up the architecture?'],
     });

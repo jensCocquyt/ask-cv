@@ -82,7 +82,8 @@ Yellow is never the only signal: tags also differ by border style, marks carry n
 | Intro | Instrument Sans | 20 / 1.45 | 400 | one sentence, max 620px wide |
 | Body | Instrument Sans | 16 / 1.5 | 400 | names in rows are 600 |
 | Chat text | Instrument Sans | 15.5 / 1.55 | 400 | |
-| Meta, dates | Instrument Sans | 14 | 400 | tabular numerals for dates |
+| Meta | Instrument Sans | 14 | 400 | |
+| Years | IBM Plex Serif | 18 / 1.3 | 500 | Experience and Education rows; tabular numerals |
 | Label | IBM Plex Mono | 12–13.5 | 500 | uppercase for eyebrow and skill areas; mono is for labels only, never for sentences or dates |
 
 Fonts are loaded from Google Fonts: `IBM Plex Serif` (400, 500, 600, italic 400), `Instrument Sans` (400, 500, 600), `IBM Plex Mono` (400, 500).
@@ -105,22 +106,20 @@ Top to bottom:
 
 1. **Top bar.** Left: mono uppercase eyebrow "Senior software engineer · Ghent, Belgium". Right: "Contact" link and an outlined "Download CV" button with a download icon. Bottom border 1px `--rule-strong`. No section menu.
 2. **Header.** Padding 56px top, 48px bottom. Left: the name (h1) and the one-sentence intro. Right, bottom-aligned: a 124×156 portrait slot (see open items).
-3. **The CV at a glance.** 3px ink rule, then the h2. Two columns with a 64px gap:
-   - **Wide column** (`flex: 1.7 1 440px`): Experience, then Selected work, 36px apart.
-   - **Narrow column** (`flex: 1 1 260px`): Skills, then Education.
+3. **The CV at a glance.** 3px ink rule, then the h2. One column, sections 52px apart: Skills, Experience, Education. Skills labels, years and company names share the same columns (132px, then 212px).
 4. **Footer.** 1px ink rule. Left: contact links. Right: mono "CV last updated [MONTH YEAR]".
 5. **Ask button.** Sticky, 24px from the bottom, right-aligned to the container.
 
 **Column head.** Serif h3 on the left. On the right a quiet underlined link to the full section: "Read the roles", "Open the projects", "Where each was used". Education has none.
 
-**Rows.** 12px vertical padding, 1px divider above each, and below the last.
+**Rows.** Experience and Education rows have 14px vertical padding, a 1px divider above each, and one below the last.
 
 | Row type | Structure |
 |---|---|
-| Experience | Date in a 104px left gutter (hanging date, as on a paper CV), then client name (600) + " · role". One line per role on the home screen. |
+| Skills | One line per area, no dividers: mono uppercase area label in the 132px column, then the skills. The Core line is 600. |
+| Experience | Years in serif 18px in a 132px left gutter, company name (600) in a 212px column, then one line on what was built (cut with an ellipsis when it doesn't fit; the full sentence shows when the row is open). A client reached through an employer sits under that employer with a small corner mark. The role title, relation and full period are in the opened row. |
 | Selected work | Project name (600) left, year or status right. |
-| Skills | Mono uppercase area label in an 84px column (Frontend, Backend, Cloud, Exploring), then the skills. |
-| Education | Degree (600) left, school and year right. |
+| Education | Years in serif 18px, degree (600), school on the right. |
 
 The full sections that the quiet links lead to are **not designed yet** (section 12).
 
@@ -137,7 +136,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 ### 7.1 Opening and closing
 
 - Tapping the Ask button docks the chat on the right: a full-height column, 480px wide, `--surface` background, 1px ink left border. The page content narrows to the remaining width. **Nothing else moves**: the top bar, name and CV stay where they are and reflow to the narrower column.
-- In the narrower column the CV stacks: Experience, Selected work, then Skills and Education side by side.
+- In the narrower column the CV keeps its order and columns; the line on what was built gets shorter.
 - The chat column is the height of the window; the message list scrolls inside it and the message box stays at the bottom. (The canvas frames are drawn taller only to show a whole thread.)
 - "Close" returns to the full-width page. The conversation and any marks are kept for the visit. "Start over" clears both.
 - Motion: one slide of about 250ms; with `prefers-reduced-motion`, a cross-fade.
@@ -206,7 +205,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 
 ## 8. Phone (390px)
 
-- **Home.** Top bar: mono eyebrow "Senior software engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro sentence at 17px. Then the CV sections stacked full width, each under a 3px ink rule: Experience (one line per role: client · role, date on the right), Skills, and the rest below.
+- **Home.** Top bar: mono eyebrow "Senior software engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro sentence at 17px. Then the CV sections stacked full width: Skills (area label above its skills), Experience (one line per role: company, years on the right; what was built shows when the row is open), Education.
 - **Ask button.** Fixed bottom right, same style as desktop.
 - **Chat.** A full-screen sheet. Header band as on desktop with a "Back to CV" button in place of "Close". The message box is a single-line input with "Send". Citation cards collapse to one row: number, "Orise · Show in CV", arrow.
 - "Show in CV" closes the sheet and scrolls to the marked passage. The Ask button then reads "Back to the conversation".

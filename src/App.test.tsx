@@ -19,6 +19,14 @@ describe('App', () => {
     expect(skills.querySelectorAll('.skill-row')).toHaveLength(new Set(content.skills.map((s) => s.area)).size);
   });
 
+  it('puts skills first and shows what was built on each role line', () => {
+    render(<App />);
+    const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(titles).toEqual(['Skills', 'Experience', 'Education']);
+    const orise = content.experience[0];
+    expect(document.getElementById(`experience.${orise.id}`)!.querySelector('summary')).toHaveTextContent(orise.built!);
+  });
+
   it('keeps assistant-only content and the phone number off the page', () => {
     const { container } = render(<App />);
     expect(container).not.toHaveTextContent('vinyl');

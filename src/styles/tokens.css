@@ -67,7 +67,10 @@
   --company-col: 212px;
   --skill-label: 132px;        /* same column as the years */
   --col-gap: 20px;
-  --row-pad: 12px;
+  --client-indent: 16px;       /* a client under its employer */
+  --client-mark: 8px;          /* its corner mark */
+  --row-pad: 14px;             /* Experience and Education rows */
+  --skill-pad: 6px;            /* Skills lines */
   --target: 44px;              /* minimum touch target */
 
   /* Elevation */

@@ -112,7 +112,7 @@ Top to bottom:
 
 **Column head.** Serif h3 on the left. On the right a quiet underlined link to the full section: "Read the roles", "Open the projects", "Where each was used". Education has none.
 
-**Rows.** Experience and Education rows have 14px vertical padding, a 1px divider above each, and one below the last.
+**Rows.** Experience and Education rows have 14px vertical padding (`--row-pad`), a 1px divider above each, and one below the last.
 
 | Row type | Structure |
 |---|---|

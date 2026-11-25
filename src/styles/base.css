@@ -137,6 +137,7 @@ ul {
 /* Years in Experience and Education */
 .row .date {
   font: 500 var(--size-year) / 1.3 var(--font-serif);
+  font-variant-numeric: tabular-nums; /* the font shorthand resets it */
   letter-spacing: -0.01em;
 }
 
@@ -150,7 +151,7 @@ ul {
   grid-template-columns: var(--skill-label) minmax(0, 1fr);
   column-gap: var(--col-gap);
   align-items: baseline;
-  padding: 6px 0;
+  padding: var(--skill-pad) 0;
 }
 
 .skill-area {
@@ -180,7 +181,7 @@ summary::-webkit-details-marker {
   column-gap: var(--col-gap);
   align-items: baseline;
   min-height: var(--target);
-  padding: 14px 0;
+  padding: var(--row-pad) 0;
 }
 
 /* One line while closed (DESIGN.md 2); the full sentence when open. */
@@ -198,15 +199,15 @@ details[open] .built {
 /* A client reached through the employer in the row above it */
 .client .company {
   position: relative;
-  padding-left: 18px;
+  padding-left: var(--client-indent);
 }
 
 .client .company::before {
   content: '';
   position: absolute;
-  left: 2px;
+  left: 0;
   top: 0.2em;
-  width: 8px;
+  width: var(--client-mark);
   height: 0.6em;
   border-left: 1px solid var(--muted);
   border-bottom: 1px solid var(--muted);
@@ -246,7 +247,7 @@ details[open] .chevron {
   grid-template-columns: var(--date-gutter) minmax(0, 1fr) auto;
   column-gap: var(--col-gap);
   align-items: baseline;
-  padding: 14px 0;
+  padding: var(--row-pad) 0;
 }
 
 /* Footer */

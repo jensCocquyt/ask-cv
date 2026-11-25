@@ -32,6 +32,20 @@ describe('App', () => {
     expect(line).toHaveTextContent(codacious.responsibilities![0]);
   });
 
+  it('marks a client only under the employer it was reached through', () => {
+    render(<App />);
+    const marked = content.experience.filter((role) => document.getElementById(`experience.${role.id}`)!.classList.contains('client'));
+    expect(marked.map((role) => role.relation)).toEqual(marked.map(() => 'via Codacious'));
+    expect(marked.length).toBe(content.experience.filter((role) => role.relation === 'via Codacious').length);
+    expect(document.getElementById('experience.codacious')).not.toHaveClass('client');
+  });
+
+  it('puts the years first on a degree row', () => {
+    render(<App />);
+    const degree = content.education[0];
+    expect(document.getElementById(`education.${degree.id}`)!.firstElementChild).toHaveTextContent(degree.period);
+  });
+
   it('keeps assistant-only content and the phone number off the page', () => {
     const { container } = render(<App />);
     expect(container).not.toHaveTextContent('vinyl');

@@ -44,13 +44,19 @@ function Skills({ skills }: { skills: SkillEntry[] }) {
   );
 }
 
-function RoleRow({ role }: { role: Role }) {
+/** True for a client reached through the employer listed above it: "via Codacious" under Codacious. */
+function underEmployer(experience: Role[], index: number) {
+  const employers = experience.slice(0, index).filter((role) => !role.relation?.startsWith('via'));
+  return experience[index].relation === `via ${employers.at(-1)?.company}`;
+}
+
+function RoleRow({ role, client }: { role: Role; client: boolean }) {
   const passage = `experience.${role.id}`;
   // The line shows what was built; a role without it shows its first responsibility, which starts that passage.
   const [lead, ...more] = role.built ? [role.built, ...(role.responsibilities ?? [])] : (role.responsibilities ?? []);
   const viaEmployer = role.relation?.startsWith('via');
   return (
-    <li className={viaEmployer ? 'row role-row client' : 'row role-row'} id={passage} tabIndex={-1}>
+    <li className={client ? 'row role-row client' : 'row role-row'} id={passage} tabIndex={-1}>
       <details>
         <summary>
           <span className="role-line">
@@ -108,8 +114,8 @@ export function Cv({ experience, skills, education }: { experience: Role[]; skil
       <section aria-labelledby="experience-title">
         <h3 id="experience-title">Experience</h3>
         <ul className="rows">
-          {experience.map((role) => (
-            <RoleRow key={role.id} role={role} />
+          {experience.map((role, i) => (
+            <RoleRow key={role.id} role={role} client={underEmployer(experience, i)} />
           ))}
         </ul>
       </section>

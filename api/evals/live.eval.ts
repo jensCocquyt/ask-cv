@@ -57,9 +57,14 @@ async function run(c: EvalCase): Promise<string[]> {
   const failures: string[] = [];
 
   if (gate) {
-    const { pass, scores } = await gate(question);
-    const verdict = checkGate(c, pass);
-    if (verdict.length) failures.push(...verdict, `scores: ${JSON.stringify(scores)}`);
+    // A gate that is down is one failure, and the answer is still checked.
+    try {
+      const { pass, scores } = await gate(question);
+      const verdict = checkGate(c, pass);
+      if (verdict.length) failures.push(...verdict, `scores: ${JSON.stringify(scores)}`);
+    } catch (err) {
+      failures.push(`gate: ${(err as Error).message}`);
+    }
   }
   if (answer && needsAnswer(c)) {
     let streamed = '';

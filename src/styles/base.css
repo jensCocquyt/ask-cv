@@ -192,9 +192,10 @@ details[open] .built {
   white-space: normal;
 }
 
-/* A first responsibility on the line: the open row has it in the list. */
+/* A first responsibility on the line: the open row has it in the list. Kept to one line so it adds no height. */
 details[open] .built:not([data-passage]) {
   visibility: hidden;
+  white-space: nowrap;
 }
 
 /* A client reached through the employer in the row above it */
@@ -320,7 +321,10 @@ details[open] .chevron {
   .cv h2 {
     margin-bottom: 20px;
   }
+}
 
+/* Narrow column: a phone, a window up to about 720px, or the chat docked (DESIGN.md 8). The page is the container. */
+@container (max-width: 640px) {
   .skill-row {
     grid-template-columns: minmax(0, 1fr);
   }

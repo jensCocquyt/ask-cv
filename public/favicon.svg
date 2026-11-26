@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <!-- Colours are the accent and ink tokens from tokens.css. A favicon can't read them, so keep these in sync. -->
   <rect width="32" height="32" rx="4" fill="#FFDF57" />
-  <!-- "J" from IBM Plex Serif 600, as a path so it needs no font -->
+  <!-- "J" from Instrument Sans 700, as a path so it needs no font -->
   <path
     fill="#16181B"
-    transform="translate(8.92 26.29) scale(0.03 -0.03)"
-    d="M168 -12Q90 -12 51.5 18.5Q13 49 13 97Q13 127 32 149Q51 171 86 171Q115 171 134 153Q153 135 153 107Q153 87 145 73Q137 59 126 54V50Q134 47 144.500 46Q155 45 166 45Q207 45 227.500 70Q248 95 248 152V638H153V698H459V638H388V191Q388 98 336 43Q284 -12 168 -12Z"
+    transform="translate(10.84 25.76) scale(0.0275 -0.0275)"
+    d="M134 -10Q96 -10 61 -4.500Q26 1 10 9V127Q28 120 53 115Q78 110 104 110Q160 110 185.500 128.500Q211 147 211 196V720H365V189Q365 89 306 39.500Q247 -10 134 -10Z"
   />
 </svg>

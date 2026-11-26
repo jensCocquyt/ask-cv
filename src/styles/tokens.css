@@ -69,6 +69,7 @@
   --col-gap: 20px;
   --client-indent: 16px;       /* a client under its employer */
   --client-mark: 8px;          /* its corner mark */
+  --chevron-pad: 5px;          /* around the arrow in its square button */
   --row-pad: 14px;             /* Experience and Education rows */
   --card-pad: 16px 20px 18px;  /* the card in an opened Experience row */
   --card-gap: 12px;            /* between its blocks */
@@ -86,6 +87,8 @@
   --ask-offset-phone: 16px;
   --ask-clearance: calc(var(--ask-height) + 2 * var(--ask-offset));
   --ask-clearance-phone: calc(var(--ask-height) + 2 * var(--ask-offset-phone));
+
+  --button-underline: 0 3px 0 var(--accent);  /* yellow line under an outlined button */
 
   /* The highlighter stroke: under links (base.css) and .mark below */
   --highlighter: linear-gradient(

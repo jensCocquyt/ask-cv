@@ -22,7 +22,7 @@ The CV must be fully usable by someone who never opens the chat.
 | Chat position | A column docked on the right. It can be closed and reopened; the conversation is kept for the visit. |
 | Chat style | Bubbles. It must always be obvious who said what. No badges, names or source tags on messages (Jens, 2026-11-26: "way too complex"). |
 | Personal content | Never printed in the visible CV. It appears only inside chat answers. |
-| Typeface | IBM Plex Serif for the name and headings, Instrument Sans for text, IBM Plex Mono for small labels only. |
+| Typeface | IBM Plex Serif for the name, headings, years and the company and degree names in the CV rows (Jens, 2026-11-26), Instrument Sans for text, IBM Plex Mono for small labels only. |
 | Colour | Off-white paper, near-black ink, one yellow. Jens rejected blue ink and tinted paper. |
 | Corners | 4px on controls and cards. |
 | Ask button | A plain, straight yellow button. A tilted sticky-note version was rejected as ugly. |
@@ -60,7 +60,7 @@ All values are in `tokens.css`. Summary:
 | `--text-3` | `#3D434A` | Secondary text, labels |
 | `--muted` | `#4F555C` | Dates, meta, footnotes |
 | `--dim` | `#5C6269` | Dimmed text (still 4.5:1). Was for CV marking (7.3, dropped) |
-| `--rule` | `#D6D9D3` | Row dividers |
+| `--rule` | `#D6D9D3` | Line above a client row |
 | `--rule-strong` | `#C6CAC3` | Header divider |
 | `--border-quiet` | `#5A6068` | Quiet outline |
 | `--surface` | `#FBFBF8` | Chat panel |
@@ -80,10 +80,11 @@ Yellow is never the only signal.
 | Column title (h3) | IBM Plex Serif | 20 | 500 | Experience, Selected work, Skills, Education |
 | Chat title | IBM Plex Serif italic | 19 | 400 | "Ask about Jens" in the panel header |
 | Intro | Instrument Sans | 20 / 1.45 | 400 | at most two sentences, max 620px wide |
-| Body | Instrument Sans | 16 / 1.5 | 400 | names in rows are 600 |
+| Body | Instrument Sans | 16 / 1.5 | 400 | |
 | Chat text | Instrument Sans | 15.5 / 1.55 | 400 | |
 | Meta | Instrument Sans | 14 | 400 | |
 | Years | IBM Plex Serif | 18 / 1.3 | 500 | Experience and Education rows; tabular numerals |
+| Company and degree names | IBM Plex Serif | 18 / 1.3 | 500 | letter-spacing -0.01em; Instrument Sans 16 / 600 where the rows stack (section 8) |
 | Label | IBM Plex Mono | 12–13.5 | 500 | uppercase for eyebrow and skill areas; mono is for labels only, never for sentences or dates |
 
 Fonts are loaded from Google Fonts: `IBM Plex Serif` (400, 500, 600, italic 400), `Instrument Sans` (400, 500, 600), `IBM Plex Mono` (400, 500).
@@ -92,7 +93,7 @@ Fonts are loaded from Google Fonts: `IBM Plex Serif` (400, 500, 600, italic 400)
 
 - Radius 4px on buttons and inputs. Chat bubbles 14px with one 4px corner (the corner nearest the speaker). Count badges are pills.
 - Page container: max-width 1200px, side padding 40px (20px on phone), bottom padding 48px.
-- Strong rule: 3px ink above "The CV at a glance". Row dividers: 1px `--rule`.
+- Strong rule: 3px ink above "The CV at a glance". Row lines: 1px ink above each employer and degree, 1px `--rule` above a client of the employer before it, 1px ink under the last row.
 - Touch targets are at least 44px high.
 - No gradients except the highlighter stroke. No emoji. No decorative illustrations.
 
@@ -100,9 +101,9 @@ Fonts are loaded from Google Fonts: `IBM Plex Serif` (400, 500, 600, italic 400)
 
 A hand-drawn stroke: slanted, slightly faded ends and uneven corners. The values are `--highlighter` and `--radius-highlighter` in `tokens.css`.
 
-It is used in one place: under each text link (Contact, the footer links, "Download CV" on phone). The foot of the stroke shows just under the ink underline, clear of the letters. On hover and on keyboard focus the whole stroke shows behind the text, so nothing moves. The "Download CV" button fills yellow on hover and focus instead.
+It is used in one place: under each text link (Contact, the footer links, "Download CV" on phone). The foot of the stroke shows just under the ink underline, clear of the letters. On hover and on keyboard focus the whole stroke shows behind the text, so nothing moves. The "Download CV" button has a 3px yellow line under it, and fills yellow on hover and focus instead.
 
-Selected text is yellow too. The tab icon is a yellow square with an ink serif "J" (`public/favicon.svg`).
+Selected text is yellow too. The tab icon is a yellow square with an ink "J" in Instrument Sans 700 (`public/favicon.svg`).
 
 `.mark` puts the stroke on a word. It is unused now; CV marking (7.3) used it and can come back on it.
 
@@ -123,9 +124,9 @@ Top to bottom:
 | Row type | Structure |
 |---|---|
 | Skills | One line per area, no dividers: mono uppercase area label in the 132px column, then the skills. |
-| Experience | Years in serif 18px in a 132px left gutter, company name (600) in a 212px column, then one line on what was built, or the first responsibility when the content has no such line (`--text-3`; it wraps when it doesn't fit and turns ink when the row is open). A client reached through an employer sits under that employer with a small corner mark. The opened row is a card, described below. |
+| Experience | Years in serif 18px in a 132px left gutter, company name in serif 18px in a 212px column, then one line on what was built, or the first responsibility when the content has no such line (`--text-3`; it wraps when it doesn't fit and turns ink when the row is open). A client reached through an employer sits under that employer with a small corner mark. The arrow on the right sits in a small square button (1px `--border-quiet`, radius 4px, as tall as one line); it turns yellow with an ink border when the row is hovered, focused or open. The opened row is a card, described below. |
 | Selected work | Project name (600) left, year or status right. |
-| Education | Years in serif 18px, degree (600), school on the right. |
+| Education | Years in serif 18px, degree in serif 18px, school on the right. |
 
 **Opened Experience row.** A card under the line, from the company column to the right edge: `--surface` fill, 1px ink border, radius 4px, padding `--card-pad`, 12px between its blocks. Head: the role title (600) with the relation after it in grey when the role was via an employer ("· via Codacious"), and the full period on the right in 14px grey. Then the responsibilities the line doesn't already show, as a bullet list. Then the stack as tags (`.tag--status`: mono 12px, 1px `--border-quiet` outline). Then the note, 14px grey. A block with no content is left out.
 

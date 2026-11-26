@@ -259,22 +259,13 @@ summary::-webkit-details-marker {
   padding: var(--row-pad) 0;
 }
 
-/* One line while closed (DESIGN.md 2); the full sentence when open. */
+/* Wraps to a second line rather than being cut (DESIGN.md 2). */
 .built {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   color: var(--text-3);
 }
 
 details[open] .built {
-  white-space: normal;
-}
-
-/* A first responsibility on the line: the open row has it in the list. Kept to one line so it adds no height. */
-details[open] .built:not([data-passage]) {
-  visibility: hidden;
-  white-space: nowrap;
+  color: var(--ink);
 }
 
 /* A client reached through the employer in the row above it */
@@ -294,32 +285,55 @@ details[open] .built:not([data-passage]) {
   border-bottom: 1px solid var(--muted);
 }
 
+/* As tall as the first line, so it stays beside it when the sentence wraps */
 .chevron {
+  align-self: start;
+  height: 1lh;
   color: var(--muted);
-  align-self: center;
 }
 
 details[open] .chevron {
   transform: rotate(180deg);
 }
 
-.role-detail {
-  padding: 0 0 var(--row-pad) calc(var(--date-gutter) + var(--company-col) + 2 * var(--col-gap));
+/* The opened row: a card from the company column to the right edge */
+.role-card {
+  display: grid;
+  gap: var(--card-gap);
+  margin: 0 0 var(--row-pad) calc(var(--date-gutter) + var(--col-gap));
+  padding: var(--card-pad);
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius);
 }
 
-.role-detail p,
-.role-detail ul {
-  margin: 0 0 8px;
+.client .role-card {
+  margin-left: calc(var(--date-gutter) + var(--col-gap) + var(--client-indent));
 }
 
-.role-detail ul {
-  padding-left: 18px;
+.role-card p {
+  margin: 0;
+}
+
+.role-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--col-gap);
+}
+
+.duties {
+  display: grid;
+  gap: var(--tag-gap);
+  padding-left: var(--list-indent);
   list-style: disc;
 }
 
 .stack {
-  font-size: var(--size-meta);
-  color: var(--text-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tag-gap);
 }
 
 /* Education */
@@ -441,14 +455,16 @@ details[open] .chevron {
     display: none;
     grid-column: 1 / -1;
     grid-row: 2;
+    margin-top: var(--tag-gap);
   }
 
-  details[open] .built[data-passage] {
+  details[open] .built {
     display: block;
   }
 
-  .role-detail {
-    padding-left: 0;
+  .role-card,
+  .client .role-card {
+    margin-left: 0;
   }
 
   .degree-row {

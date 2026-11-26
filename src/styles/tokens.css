@@ -83,7 +83,7 @@
   --ask-clearance: calc(var(--ask-height) + 2 * var(--ask-offset));
   --ask-clearance-phone: calc(var(--ask-height) + 2 * var(--ask-offset-phone));
 
-  /* The highlighter stroke: .mark below, hover states in base.css */
+  /* The highlighter stroke: under links (base.css) and .mark below */
   --highlighter: linear-gradient(
     100deg,
     rgba(255, 223, 87, 0) 0.8%,
@@ -98,12 +98,13 @@
   --radius-highlighter: 9px 3px 11px 4px / 5px 12px 4px 10px;
   --highlighter-grow: 0.2em;   /* how much taller it is than the line of text */
   --highlighter-reach: 6px;    /* how far the stroke runs past the text */
-  --highlighter-rest: inset(64% 0 0);  /* the part under a link before hover */
+  --highlighter-rest: inset(74% 0 0);  /* the part under a link before hover */
+  --highlighter-drop: 2px;     /* how far that part sits below the centred stroke */
   --highlighter-fade: 120ms ease-out;
 }
 
 /* The highlighter: a hand-drawn stroke with slanted, faded ends.
-   .mark puts it on a word (a span: it is decoration); base.css puts it behind a company name or link on hover. */
+   base.css puts it under links. .mark puts it on a word (on a span: it is decoration); unused for now. */
 .mark {
   background: var(--highlighter);
   color: var(--ink);

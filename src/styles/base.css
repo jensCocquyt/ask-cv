@@ -54,20 +54,18 @@ ul {
   color: var(--ink);
 }
 
-/* The highlighter on hover: behind a link, or the company name of the row under the pointer.
+/* Text links: the foot of the highlighter shows under the text; hover and keyboard focus show all of it.
    Drawn behind the text, so nothing moves. */
 .quiet-link,
 .contact-links a,
-.download,
-.company {
+.download {
   position: relative;
   isolation: isolate;
 }
 
 .quiet-link::after,
 .contact-links a::after,
-.download::after,
-.company::after {
+.download::after {
   content: '';
   position: absolute;
   z-index: -1;
@@ -75,21 +73,13 @@ ul {
   left: calc(-1 * var(--highlighter-reach));
   right: calc(-1 * var(--highlighter-reach));
   height: calc(1lh + var(--highlighter-grow));
-  translate: 0 -50%;
+  translate: 0 calc(-50% + var(--highlighter-drop));
   background: var(--highlighter);
   border-radius: var(--radius-highlighter);
-  opacity: 0;
-  transition:
-    opacity var(--highlighter-fade),
-    clip-path var(--highlighter-fade);
-}
-
-/* A link shows the foot of the stroke under its text; hover shows all of it. */
-.quiet-link::after,
-.contact-links a::after,
-.download::after {
-  opacity: 1;
   clip-path: var(--highlighter-rest);
+  transition:
+    translate var(--highlighter-fade),
+    clip-path var(--highlighter-fade);
 }
 
 /* Download CV is a button here and fills on hover instead; on phone it is a text link. */
@@ -100,9 +90,8 @@ ul {
 /* Keyboard focus shows the same as hover, next to the focus ring. */
 .quiet-link:focus-visible::after,
 .contact-links a:focus-visible::after,
-.download:focus-visible::after,
-summary:focus-visible .company::after {
-  opacity: 1;
+.download:focus-visible::after {
+  translate: 0 -50%;
   clip-path: inset(0);
 }
 
@@ -117,9 +106,8 @@ summary:focus-visible .company::after {
 @media (hover: hover) {
   .quiet-link:hover::after,
   .contact-links a:hover::after,
-  .download:hover::after,
-  .role-line:hover .company::after {
-    opacity: 1;
+  .download:hover::after {
+    translate: 0 -50%;
     clip-path: inset(0);
   }
 
@@ -135,8 +123,7 @@ summary:focus-visible .company::after {
 @media (prefers-reduced-motion: reduce) {
   .quiet-link::after,
   .contact-links a::after,
-  .download::after,
-  .company::after {
+  .download::after {
     transition: none;
   }
 }
@@ -291,21 +278,9 @@ details[open] .built:not([data-passage]) {
 }
 
 /* A client reached through the employer in the row above it */
-/* As wide as the name, so the highlighter fits it; as tall as the name when it wraps. */
-.company {
-  justify-self: start;
-}
-
-.company::after {
-  height: calc(100% + var(--highlighter-grow));
-}
-
 .client .company {
+  position: relative;
   padding-left: var(--client-indent);
-}
-
-.client .company::after {
-  left: calc(var(--client-indent) - var(--highlighter-reach));
 }
 
 .client .company::before {

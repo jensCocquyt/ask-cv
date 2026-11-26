@@ -27,7 +27,7 @@ The CV must be fully usable by someone who never opens the chat.
 | Corners | 4px on controls and cards. |
 | Ask button | A plain, straight yellow button. A tilted sticky-note version was rejected as ugly. |
 | Job match | Requirements grouped by evidence, never a score or percentage. |
-| Calm first screen | Yellow is the Ask button plus small highlighter touches: "now" on the current role, a low stroke under links, and hover (Jens, 2026-11-26: "keep it subtle, maybe just some yellow touches here and there"). One-line entries in the CV. |
+| Calm first screen | Yellow is the Ask button plus one small touch: a low highlighter stroke under each text link (Jens, 2026-11-26: "keep it subtle, maybe just some yellow touches here and there"). One-line entries in the CV. |
 
 Rejected along the way, for context: an ask bar at the top of the home page, a transcript-style chat without bubbles, an unlabelled pencil icon, a top menu of section links, skill percentages, a dark record-sleeve concept, grotesque (sans) titles, a cobalt accent.
 
@@ -98,16 +98,13 @@ Fonts are loaded from Google Fonts: `IBM Plex Serif` (400, 500, 600, italic 400)
 
 **The highlighter**
 
-A hand-drawn stroke: slanted, slightly faded ends and uneven corners. The values are `--highlighter` and `--radius-highlighter` in `tokens.css`; `.mark` puts it on a word. It is used sparingly:
+A hand-drawn stroke: slanted, slightly faded ends and uneven corners. The values are `--highlighter` and `--radius-highlighter` in `tokens.css`.
 
-- On "now" in the years of the current role.
-- Under each text link (Contact, the footer links, "Download CV" on phone): the foot of the stroke shows under the text, behind the ink underline. On hover the whole stroke shows.
-- On hover, behind the company name of the row under the pointer. It sits behind the text, so nothing moves. The "Download CV" button fills yellow on hover instead.
-- Keyboard focus shows the same as hover, next to the focus ring.
+It is used in one place: under each text link (Contact, the footer links, "Download CV" on phone). The foot of the stroke shows just under the ink underline, clear of the letters. On hover and on keyboard focus the whole stroke shows behind the text, so nothing moves. The "Download CV" button fills yellow on hover and focus instead.
 
 Selected text is yellow too. The tab icon is a yellow square with an ink serif "J" (`public/favicon.svg`).
 
-CV marking (7.3) used the same stroke and can come back on it.
+`.mark` puts the stroke on a word. It is unused now; CV marking (7.3) used it and can come back on it.
 
 ## 5. Page layout (desktop)
 

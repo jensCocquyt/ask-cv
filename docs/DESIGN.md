@@ -27,7 +27,7 @@ The CV must be fully usable by someone who never opens the chat.
 | Corners | 4px on controls and cards. |
 | Ask button | A plain, straight yellow button. A tilted sticky-note version was rejected as ugly. |
 | Job match | Requirements grouped by evidence, never a score or percentage. |
-| Calm first screen | Yellow appears once on the home screen (the Ask button). One-line entries in the CV. |
+| Calm first screen | Yellow is the Ask button plus small highlighter touches: "now" on the current role, and hover (Jens, 2026-11-26: "keep it subtle, some yellow touches here and there"). One-line entries in the CV. |
 
 Rejected along the way, for context: an ask bar at the top of the home page, a transcript-style chat without bubbles, an unlabelled pencil icon, a top menu of section links, skill percentages, a dark record-sleeve concept, grotesque (sans) titles, a cobalt accent.
 
@@ -66,7 +66,7 @@ All values are in `tokens.css`. Summary:
 | `--surface` | `#FBFBF8` | Chat panel |
 | `--bubble` | `#E9ECE5` | Assistant bubble |
 | `--field` | `#FFFFFF` | Message box |
-| `--accent` | `#FFDF57` | Ask button, Send, highlighter |
+| `--accent` | `#FFDF57` | Ask button, Send, highlighter, selected text, tab icon |
 | `--disabled-bg` / `--disabled-border` | `#ECEEE9` / `#8B9189` | Disabled message box |
 
 Yellow is never the only signal.
@@ -98,7 +98,14 @@ Fonts are loaded from Google Fonts: `IBM Plex Serif` (400, 500, 600, italic 400)
 
 **The highlighter**
 
-Marked passages use a hand-drawn stroke: slanted, slightly faded ends and uneven corners. The exact CSS is the `.mark` rule in `tokens.css`. Unused since CV marking was dropped (7.3); kept for when it comes back.
+A hand-drawn stroke: slanted, slightly faded ends and uneven corners. The values are `--highlighter` and `--radius-highlighter` in `tokens.css`; `.mark` puts it on a word. It is used sparingly:
+
+- On "now" in the years of the current role.
+- On hover, behind the company name of the row under the pointer and behind a text link (Contact, the footer links). It sits behind the text, so nothing moves. "Download CV" fills yellow on hover instead.
+
+Selected text is yellow too. The tab icon is a yellow square with an ink serif "J" (`public/favicon.svg`).
+
+CV marking (7.3) used the same stroke and can come back on it.
 
 ## 5. Page layout (desktop)
 

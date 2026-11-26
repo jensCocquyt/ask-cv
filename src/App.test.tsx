@@ -35,6 +35,13 @@ describe('App', () => {
     expect(cited[0].querySelectorAll('li')).toHaveLength(codacious.responsibilities!.length);
   });
 
+  it('highlights "now" on the current role only', () => {
+    render(<App />);
+    const marks = document.querySelectorAll('mark');
+    expect(marks).toHaveLength(content.experience.filter((role) => role.period.endsWith('now')).length);
+    expect(document.getElementById(`experience.${content.experience[0].id}`)!.querySelector('.date mark')).toHaveTextContent('now');
+  });
+
   it('marks a client only under the employer it was reached through', () => {
     render(<App />);
     const marked = content.experience.filter((role) => document.getElementById(`experience.${role.id}`)!.classList.contains('client'));

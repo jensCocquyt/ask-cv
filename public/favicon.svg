@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="4" fill="#FFDF57" />
+  <!-- "J" from IBM Plex Serif 600, as a path so it needs no font -->
+  <path
+    fill="#16181B"
+    transform="translate(8.92 26.29) scale(0.03 -0.03)"
+    d="M168 -12Q90 -12 51.5 18.5Q13 49 13 97Q13 127 32 149Q51 171 86 171Q115 171 134 153Q153 135 153 107Q153 87 145 73Q137 59 126 54V50Q134 47 144.500 46Q155 45 166 45Q207 45 227.500 70Q248 95 248 152V638H153V698H459V638H388V191Q388 98 336 43Q284 -12 168 -12Z"
+  />
+</svg>

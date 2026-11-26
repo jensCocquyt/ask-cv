@@ -49,6 +49,61 @@ ul {
   text-underline-offset: 3px;
 }
 
+::selection {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+/* The highlighter on hover: behind a link, or the company name of the row under the pointer.
+   Drawn behind the text, so nothing moves. */
+.quiet-link,
+.contact-links a,
+.company {
+  position: relative;
+  isolation: isolate;
+}
+
+.quiet-link::after,
+.contact-links a::after,
+.company::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: calc(-1 * var(--highlighter-reach));
+  right: calc(-1 * var(--highlighter-reach));
+  height: calc(1lh + var(--highlighter-grow));
+  translate: 0 -50%;
+  background: var(--highlighter);
+  border-radius: var(--radius-highlighter);
+  opacity: 0;
+  transition: opacity var(--highlighter-fade);
+}
+
+@media (hover: hover) {
+  .quiet-link:hover::after,
+  .contact-links a:hover::after,
+  .role-line:hover .company::after {
+    opacity: 1;
+  }
+
+  .quiet-link:hover {
+    color: var(--ink);
+  }
+
+  .download:hover {
+    background: var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiet-link::after,
+  .contact-links a::after,
+  .company::after {
+    transition: none;
+  }
+}
+
 /* Top bar */
 .top-bar {
   display: flex;
@@ -199,9 +254,21 @@ details[open] .built:not([data-passage]) {
 }
 
 /* A client reached through the employer in the row above it */
+/* As wide as the name, so the highlighter fits it; as tall as the name when it wraps. */
+.company {
+  justify-self: start;
+}
+
+.company::after {
+  height: calc(100% + var(--highlighter-grow));
+}
+
 .client .company {
-  position: relative;
   padding-left: var(--client-indent);
+}
+
+.client .company::after {
+  left: calc(var(--client-indent) - var(--highlighter-reach));
 }
 
 .client .company::before {

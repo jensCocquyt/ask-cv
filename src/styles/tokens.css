@@ -17,7 +17,7 @@
   --surface: #FBFBF8;          /* chat panel, citation card */
   --bubble: #E9ECE5;           /* assistant bubble */
   --field: #FFFFFF;            /* message box */
-  --accent: #FFDF57;           /* Ask button, Send, chat header, "From the CV" tag */
+  --accent: #FFDF57;           /* Ask button, Send, highlighter, text selection */
   --hatch: #E4E7E0;            /* placeholder hatch (portrait slot) */
   --disabled-bg: #ECEEE9;
   --disabled-border: #8B9189;
@@ -82,12 +82,9 @@
   --ask-offset-phone: 16px;
   --ask-clearance: calc(var(--ask-height) + 2 * var(--ask-offset));
   --ask-clearance-phone: calc(var(--ask-height) + 2 * var(--ask-offset-phone));
-}
 
-/* The highlighter: a hand-drawn stroke with slanted, faded ends.
-   Use on <mark> in the CV and in citation cards. */
-.mark {
-  background: linear-gradient(
+  /* The highlighter stroke: .mark below, hover states in base.css */
+  --highlighter: linear-gradient(
     100deg,
     rgba(255, 223, 87, 0) 0.8%,
     #FFDF57 2.6%,
@@ -98,10 +95,20 @@
     rgba(255, 223, 87, 0.55) 97.4%,
     rgba(255, 223, 87, 0) 99%
   );
+  --radius-highlighter: 9px 3px 11px 4px / 5px 12px 4px 10px;
+  --highlighter-grow: 0.2em;   /* how much taller it is than the line of text */
+  --highlighter-reach: 6px;    /* how far the stroke runs past the text */
+  --highlighter-fade: 120ms ease-out;
+}
+
+/* The highlighter: a hand-drawn stroke with slanted, faded ends.
+   Use on <mark>, and behind a company name or link on hover (base.css). */
+.mark {
+  background: var(--highlighter);
   color: var(--ink);
   padding: 2px 7px 3px 6px;
   margin: 0 -3px;
-  border-radius: 9px 3px 11px 4px / 5px 12px 4px 10px;
+  border-radius: var(--radius-highlighter);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }

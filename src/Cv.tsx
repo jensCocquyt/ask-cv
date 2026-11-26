@@ -8,6 +8,18 @@ export function years(period: string) {
   return period.replace(/[A-Za-z]+ (\d{4})/g, '$1').replace(/^(\d{4}) – \1$/, '$1');
 }
 
+/** The years of a role. "now" gets the highlighter. */
+function Years({ period }: { period: string }) {
+  const text = years(period);
+  if (!text.endsWith('now')) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, -'now'.length)}
+      <mark className="mark">now</mark>
+    </>
+  );
+}
+
 function byArea(skills: SkillEntry[]) {
   const areas = new Map<string, SkillEntry[]>();
   for (const entry of skills) areas.set(entry.area, [...(areas.get(entry.area) ?? []), entry]);
@@ -60,7 +72,9 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
       <details>
         <summary>
           <span className="role-line">
-            <span className="date">{years(role.period)}</span>
+            <span className="date">
+              <Years period={role.period} />
+            </span>
             <strong className="company">{role.company}</strong>
             <span className="built" data-passage={role.built && `${passage}.built`}>
               {lead}

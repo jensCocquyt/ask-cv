@@ -97,6 +97,23 @@ ul {
   display: none;
 }
 
+/* Keyboard focus shows the same as hover, next to the focus ring. */
+.quiet-link:focus-visible::after,
+.contact-links a:focus-visible::after,
+.download:focus-visible::after,
+summary:focus-visible .company::after {
+  opacity: 1;
+  clip-path: inset(0);
+}
+
+.quiet-link:focus-visible {
+  color: var(--ink);
+}
+
+.download:focus-visible {
+  background: var(--accent);
+}
+
 @media (hover: hover) {
   .quiet-link:hover::after,
   .contact-links a:hover::after,
@@ -392,7 +409,8 @@ details[open] .chevron {
     display: block;
   }
 
-  .download:hover {
+  .download:hover,
+  .download:focus-visible {
     background: none;
   }
 

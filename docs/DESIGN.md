@@ -103,6 +103,7 @@ A hand-drawn stroke: slanted, slightly faded ends and uneven corners. The values
 - On "now" in the years of the current role.
 - Under each text link (Contact, the footer links, "Download CV" on phone): the foot of the stroke shows under the text, behind the ink underline. On hover the whole stroke shows.
 - On hover, behind the company name of the row under the pointer. It sits behind the text, so nothing moves. The "Download CV" button fills yellow on hover instead.
+- Keyboard focus shows the same as hover, next to the focus ring.
 
 Selected text is yellow too. The tab icon is a yellow square with an ink serif "J" (`public/favicon.svg`).
 

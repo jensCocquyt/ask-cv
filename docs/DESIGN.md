@@ -178,7 +178,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 | State | What the visitor sees |
 |---|---|
 | Just opened | Three starter questions, nothing else. |
-| Waiting | Assistant bubble with three dots (`role="status"`), until the answer starts. Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
+| Waiting | Assistant bubble with three dots (`role="status"`), until the answer starts. Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. "Not in the CV" and job-match answers have no passage check on their text, with or without streaming, so they show as they come. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
 | Answer failed | "I couldn't get an answer just now. Your question is still here, so you can try again." and a "Try again" button. |
 | Off-topic or hostile | "I only answer questions about Jens: his work, his skills and what he's like to work with." plus one or two suggestions under "Try instead". |
 | Visit limit | "That's the limit for one visit: [N] questions. The CV is all still here, and Jens answers email himself." with an "Email Jens" link. The message box is disabled (`--disabled-bg`, `--disabled-border`, placeholder "Limit reached for this visit"). |

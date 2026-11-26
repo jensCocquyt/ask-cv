@@ -27,12 +27,15 @@ jobs:
     # Pull requests from forks get no secrets.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       ANTHROPIC_FOUNDRY_RESOURCE: ${{ secrets.ANTHROPIC_FOUNDRY_RESOURCE }}
       ANTHROPIC_FOUNDRY_API_KEY: ${{ secrets.ANTHROPIC_FOUNDRY_API_KEY }}
       DECISION_ENDPOINT: ${{ secrets.DECISION_ENDPOINT }}
       DECISION_API_KEY: ${{ secrets.DECISION_API_KEY }}
+      # Only when the deployments aren't named as the defaults in api/src/chat/config.ts.
+      DECISION_DEPLOYMENT: ${{ vars.DECISION_DEPLOYMENT }}
+      ANSWER_MODEL: ${{ vars.ANSWER_MODEL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

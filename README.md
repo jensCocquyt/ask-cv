@@ -159,7 +159,7 @@ npm --prefix api run eval -- -t vacancy      # only cases whose id matches
 
 It reads the Foundry settings from the environment or `api/local.settings.json`, and skips the gate or the answer checks when that model isn't configured. Besides the expectations in the file, every answer goes to a judge (`EVAL_JUDGE_MODEL`, default `ANSWER_MODEL`) that lists claims the content doesn't support. `npm test` checks the cases themselves against `content.json` without keys.
 
-The "Test set (live)" workflow runs the same thing on GitHub with the Foundry secrets: on a pull request that touches the prompt, the answer or gate code, the content or the cases, and from the "Run workflow" button.
+The "Test set (live)" workflow runs the same thing on GitHub with the Foundry secrets: on a pull request that touches the prompt, the answer or gate code, the content or the cases, and from the "Run workflow" button. It takes about seven minutes, because the calls are spaced to stay under Foundry's limit of 50,000 input tokens a minute (`EVAL_CALL_GAP_MS`, default 4500).
 
 ## Pull requests
 

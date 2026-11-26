@@ -26,6 +26,17 @@ const content = loadEvalContent();
 const gate = config.gate.endpoint && config.gate.apiKey ? decisionGate(config.gate) : null;
 const answer = config.answer.apiKey ? foundryAnswerModel(config.answer, content) : null;
 
+// Foundry allows 50,000 input tokens a minute and a call is about 3,500, so the calls are spaced out.
+const GAP_MS = Number(env.EVAL_CALL_GAP_MS ?? 4500);
+let nextCall = 0;
+
+/** Waits for this call's turn. */
+async function turn() {
+  const wait = Math.max(0, nextCall - Date.now());
+  nextCall = Date.now() + wait + GAP_MS;
+  await new Promise((resolve) => setTimeout(resolve, wait));
+}
+
 const Judgement = z.object({ unsupported_claims: z.array(z.string()) });
 
 const JUDGE_RULES = `You check an answer from an assistant on Jens Cocquyt's CV site against the only content it may use.
@@ -41,6 +52,7 @@ const passages = content.passages.map((p) => `<passage id="${p.id}" kind="${p.ki
 
 /** Claims in the answer the content doesn't support, according to the judge model. */
 async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
+  await turn();
   const response = await judgeClient!.messages.parse({
     model: env.EVAL_JUDGE_MODEL || config.answer.model,
     max_tokens: 1000,
@@ -68,6 +80,7 @@ async function run(c: EvalCase): Promise<string[]> {
   }
   if (answer && needsAnswer(c)) {
     let streamed = '';
+    await turn();
     const { reply: raw } = await answer(question, (text) => (streamed += text));
     const reply = raw && groundReply(raw, content);
     failures.push(...checkReply(c, reply));

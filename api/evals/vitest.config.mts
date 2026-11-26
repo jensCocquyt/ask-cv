@@ -4,7 +4,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['evals/live.eval.ts'],
-    testTimeout: 120_000,
+    // Long: every case waits its turn for the model calls (see GAP_MS in live.eval.ts).
+    testTimeout: 900_000,
     maxConcurrency: 4,
   },
 });

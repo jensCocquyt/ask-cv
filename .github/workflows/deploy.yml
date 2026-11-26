@@ -50,6 +50,8 @@ jobs:
           SWA_NAME: ${{ vars.AZURE_STATIC_WEB_APP_NAME }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           CHAT_ENABLED: ${{ vars.CHAT_ENABLED }}
+          DECISION_DEPLOYMENT: ${{ vars.DECISION_DEPLOYMENT }}
+          ANSWER_MODEL: ${{ vars.ANSWER_MODEL }}
           ANTHROPIC_FOUNDRY_RESOURCE: ${{ secrets.ANTHROPIC_FOUNDRY_RESOURCE }}
           ANTHROPIC_FOUNDRY_API_KEY: ${{ secrets.ANTHROPIC_FOUNDRY_API_KEY }}
           DECISION_ENDPOINT: ${{ secrets.DECISION_ENDPOINT }}
@@ -59,7 +61,7 @@ jobs:
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
         run: |
           settings=()
-          for name in CHAT_ENABLED ANTHROPIC_FOUNDRY_RESOURCE ANTHROPIC_FOUNDRY_API_KEY DECISION_ENDPOINT DECISION_API_KEY \
+          for name in CHAT_ENABLED DECISION_DEPLOYMENT ANSWER_MODEL ANTHROPIC_FOUNDRY_RESOURCE ANTHROPIC_FOUNDRY_API_KEY DECISION_ENDPOINT DECISION_API_KEY \
             STORAGE_CONNECTION_STRING CHAT_SECRET TURNSTILE_SECRET_KEY; do
             if [ -n "${!name}" ]; then settings+=("$name=${!name}"); fi
           done

@@ -108,6 +108,7 @@ describe('answerFeed', () => {
     expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"a\\\\u00e')?.answer).toBe('a\\u00e');
     expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"done","requirements":[')?.answer).toBe('done');
     expect(partialReply('{"tag":"not_in_cv","passage_ids":[')).toBeNull();
+    expect(fed('{"tag":"made_up","passage_ids":["experience.orise.what-you-built"],"answer":"Unknown tag."}')).toBe('');
     // Written in another order, the passages can't be checked first, so nothing is shown early.
     expect(fed('{"tag":"from_cv","answer":"Early.","passage_ids":["experience.orise.what-you-built"]}')).toBe('');
   });

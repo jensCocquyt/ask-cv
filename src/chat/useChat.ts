@@ -69,8 +69,8 @@ function reduce(visit: Visit, action: Action): Visit {
   switch (action.type) {
     case 'ask':
       return action.question
-        ? { ...visit, pending: true, messages: [...visit.messages, action.question] }
-        : { ...visit, pending: true, messages: withoutFailedReply(visit.messages) };
+        ? { ...visit, pending: true, writing: '', messages: [...visit.messages, action.question] }
+        : { ...visit, pending: true, writing: '', messages: withoutFailedReply(visit.messages) };
     case 'text':
       return { ...visit, writing: visit.writing + action.text };
     case 'reply':

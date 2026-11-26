@@ -59,8 +59,8 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
   };
 }
 
-/** The passage kinds an answer with this tag must rest on. */
-const KINDS: Partial<Record<ModelReply['tag'], string[]>> = { from_cv: ['cv', 'opinion'], personal: ['personal'] };
+/** The passage kinds an answer with this tag must rest on. None for a tag whose text has no passage check. */
+const KINDS: Record<ModelReply['tag'], string[] | null> = { from_cv: ['cv', 'opinion'], personal: ['personal'], checked_against_cv: null, not_in_cv: null };
 
 // One piece of a JSON string: plain text, a \uXXXX escape, or a short escape.
 const PIECE = /[^"\\]+|\\u[0-9a-fA-F]{4}|\\[^u]/y;
@@ -98,8 +98,9 @@ export function answerFeed(content: CompiledContent, onText: (text: string) => v
     if (usable === false) return;
     const part = partialReply(json);
     if (!part) return;
-    const kinds = KINDS[part.tag as ModelReply['tag']];
+    const kinds = Object.hasOwn(KINDS, part.tag) ? KINDS[part.tag as ModelReply['tag']] : [];
     const ids = Array.isArray(part.passageIds) ? part.passageIds : [];
+    // A tag we don't know has no kinds that fit, so it shows nothing.
     usable ??= !kinds || content.passages.some((p) => ids.includes(p.id) && kinds.includes(p.kind));
     if (!usable || part.answer.length <= sent) return;
     onText(part.answer.slice(sent));
@@ -136,7 +137,7 @@ export function groundReply(reply: ModelReply, content: CompiledContent): ChatRe
   switch (reply.tag) {
     case 'from_cv':
     case 'personal': {
-      const ok = cite(reply.passage_ids, KINDS[reply.tag]!).length > 0;
+      const ok = cite(reply.passage_ids, KINDS[reply.tag] ?? []).length > 0;
       return ok ? { tag: reply.tag, answer, citations, requirements: [], suggestions } : null;
     }
     case 'checked_against_cv': {

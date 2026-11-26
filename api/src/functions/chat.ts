@@ -96,10 +96,9 @@ export function answerStream(work: (onText: OnText) => Promise<ChatReply>, conte
       context.error('chat failed', err);
       return noAnswer();
     })
-    .then((reply) => {
-      send({ reply });
-      events.end();
-    });
+    .then((reply) => send({ reply }))
+    .catch((err) => context.error('sending the reply failed', err))
+    .finally(() => events.end());
   return events;
 }
 

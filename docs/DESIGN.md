@@ -108,7 +108,7 @@ Top to bottom:
 2. **Header.** Padding 56px top, 48px bottom. Left: the name (h1) and the one-sentence intro. Right, bottom-aligned: a 124×156 portrait slot (see open items).
 3. **The CV at a glance.** 3px ink rule, then the h2. One column, sections 52px apart: Skills, Experience, Education. Skills labels, years and company names share the same columns (132px, then 212px).
 4. **Footer.** 1px ink rule. Left: contact links. Right: mono "CV last updated [MONTH YEAR]".
-5. **Ask button.** Sticky, 24px from the bottom, right-aligned to the container.
+5. **Ask button.** Fixed 24px from the bottom and right of the window. The page keeps the button's height plus twice its offset (`--ask-clearance`) under the footer, so the button never covers it.
 
 **Column head.** Serif h3 on the left. On the right a quiet underlined link to the full section: "Read the roles", "Open the projects", "Where each was used". Education has none.
 
@@ -127,7 +127,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 
 - 52px high, padding 0 22px 0 18px, `--accent` fill, 1px ink border with a 3px bottom border, radius 4px, soft shadow `0 6px 18px rgba(22,24,27,.16)`.
 - Speech-bubble outline icon (18px) and the label "Ask about Jens", 16px/600.
-- Sticky bottom right on desktop; fixed bottom right on phone (16px from the right, 26px from the bottom).
+- Fixed bottom right: 24px from both edges on desktop, 16px on phone (`--ask-offset`, `--ask-offset-phone`).
 - After at least one answer in this visit, the label is "Back to the conversation" followed by a count badge (answers so far).
 - Hidden while the chat is open.
 
@@ -139,7 +139,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 - In the narrower column the CV keeps its order and columns; the line on what was built gets shorter. When the column is 640px or narrower (a small window with the chat docked), the CV rows stack as on the phone (section 8).
 - The chat column is the height of the window; the message list scrolls inside it and the message box stays at the bottom. (The canvas frames are drawn taller only to show a whole thread.)
 - "Close" returns to the full-width page. The conversation is kept for the visit. "Start over" clears it.
-- Motion: one slide of about 250ms; with `prefers-reduced-motion`, a cross-fade.
+- No motion: the chat appears at once. (A slide was dropped: the page reflowing behind it looked like a redraw.)
 
 ### 7.2 Anatomy
 
@@ -155,7 +155,7 @@ Kept deliberately bare: no avatars, names, labels or source tags.
 
 **Starter questions.** Before the first question the list shows only the three starters, right-aligned outlined bubbles (1px ink, radius 14 14 4 14, min-height 44px). No suggestions after answers.
 
-**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border, 4px bottom border) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy" and, once there is a conversation, "· Start over".
+**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border; the bottom border thickens to 4px while it has focus, with no focus ring) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy" and, once there is a conversation, "· Start over".
 
 ### 7.3 Marking the CV
 

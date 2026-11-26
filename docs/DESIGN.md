@@ -9,7 +9,7 @@ This file is the source of truth for layout, components, states, behaviour and c
 
 ## 1. The product in three sentences
 
-A visitor lands on a real, complete CV: name, one sentence, experience, skills, selected work. One yellow button, bottom right, opens a chat with an AI assistant that answers questions about Jens.
+A visitor lands on a real, complete CV: name, a short intro, experience, skills, selected work. One yellow button, bottom right, opens a chat with an AI assistant that answers questions about Jens.
 
 The CV must be fully usable by someone who never opens the chat.
 

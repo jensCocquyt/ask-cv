@@ -135,6 +135,13 @@ describe('handleChat with the free checks', () => {
     expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBeGreaterThan(1000);
   });
 
+  it('keeps the reservation when the gate blocks and the answer call is aborted', async () => {
+    const counters = memoryCounters();
+    const d = { ...withQuota(counters), gate: vi.fn<Gate>(async () => ({ pass: false, scores: { ...scores, on_topic: 0.1 } })) };
+    expect((await handleChat({ message: 'What is the capital of France?' }, d)).tag).toBe('outside');
+    expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBeGreaterThan(1000);
+  });
+
   it('gives "No answer" without a model call when the limits cannot be checked', async () => {
     const d = withQuota();
     d.quota = { admit: async () => { throw new Error('too busy'); }, spend: d.quota!.spend };

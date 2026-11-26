@@ -2,7 +2,7 @@
   "identity": {
     "name": "Jens Cocquyt",
     "eyebrow": "Senior full-stack engineer · Ghent",
-    "intro": "Full-stack engineer who likes to build things from start to finish.",
+    "intro": "I like taking real-life problems from start to finish, from the architecture to the cloud. Lately AI is what excites me most, both what you can build with it and how it changes the way we build software.",
     "summary": "Senior full-stack engineer with over ten years in TypeScript, Angular and .NET, currently working on a real-time monitoring platform for industrial machines on Azure. AI is what excites me most, both what you can build with it and how it changes the way we build software. I use Claude Code with spec-driven workflows every day and experiment with building RAG apps and chatbots in my own time.",
     "spoken_languages": ["Dutch (native)", "English (fluent)", "French (basic)"],
     "cv_last_updated": "November 2026"

@@ -19,7 +19,7 @@ function deps(over: Partial<ChatDeps> = {}): ChatDeps {
     content,
     gate: vi.fn<Gate>(async () => ({ pass: true, scores })),
     answer: vi.fn<AnswerModel>(async () => ({
-      reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [], follow_ups: [] },
+      reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] },
       usage: { input_tokens: 1000, output_tokens: 100 },
     })),
     quota: null,
@@ -38,12 +38,21 @@ describe('handleChat', () => {
     expect(d.answer).toHaveBeenCalledOnce();
   });
 
-  it('gives "Outside what I do" without an answer call when the gate blocks', async () => {
+  it('gives "Outside what I do" and drops the answer when the gate blocks', async () => {
     const d = deps({ gate: vi.fn<Gate>(async () => ({ pass: false, scores: { ...scores, on_topic: 0.1 } })) });
     const out = await handleChat({ message: 'What is the capital of France?' }, d);
     expect(out).toMatchObject({ tag: 'outside', answer: OUTSIDE });
     expect(out.suggestions.length).toBeGreaterThan(0);
-    expect(d.answer).not.toHaveBeenCalled();
+  });
+
+  it('asks the gate and the answer model at the same time', async () => {
+    let release = () => {};
+    const gate = vi.fn<Gate>(() => new Promise((resolve) => (release = () => resolve({ pass: true, scores }))));
+    const d = deps({ gate });
+    const pending = handleChat({ message: 'Name?' }, d);
+    await vi.waitFor(() => expect(d.answer).toHaveBeenCalled());
+    release();
+    expect((await pending).tag).toBe('from_cv');
   });
 
   it('gives the gate the last three turns', async () => {
@@ -63,7 +72,6 @@ describe('handleChat', () => {
   it('fails closed when the gate is down', async () => {
     const d = deps({ gate: vi.fn<Gate>(async () => { throw new Error('503'); }) });
     expect(await handleChat({ message: 'Hi' }, d)).toMatchObject({ tag: 'no_answer', answer: NO_ANSWER });
-    expect(d.answer).not.toHaveBeenCalled();
   });
 
   it('skips the gate when it is switched off', async () => {
@@ -73,7 +81,7 @@ describe('handleChat', () => {
   it('gives "No answer" for an ungrounded, empty or failed answer', async () => {
     const ungrounded = deps({
       answer: async () => ({
-        reply: { tag: 'from_cv', answer: 'He worked at NASA.', passage_ids: ['experience.nasa'], requirements: [], follow_ups: [] },
+        reply: { tag: 'from_cv', answer: 'He worked at NASA.', passage_ids: ['experience.nasa'], requirements: [] },
         usage: { input_tokens: 1000, output_tokens: 100 },
       }),
     });

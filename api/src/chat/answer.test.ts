@@ -17,7 +17,6 @@ const reply = (over: Partial<ModelReply>): ModelReply => ({
   answer: 'Jens built real-time monitoring platforms.',
   passage_ids: ['experience.orise.what-you-built'],
   requirements: [],
-  follow_ups: ['What was the stack?'],
   ...over,
 });
 
@@ -28,7 +27,7 @@ describe('groundReply', () => {
       answer: 'Jens built real-time monitoring platforms.',
       citations: [{ n: 1, passageId: 'experience.orise.what-you-built', location: 'Experience · Orise', text: 'Real-time monitoring.' }],
       requirements: [],
-      suggestions: ['What was the stack?'],
+      suggestions: [],
     });
   });
 

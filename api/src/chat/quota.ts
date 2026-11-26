@@ -19,7 +19,7 @@ type Step = [Admission, string, string, number, number];
 
 /** A refund that fails leaves the counter too high, which is the safe side, so it doesn't stop the others. */
 async function refund(counters: Counters, steps: Step[]) {
-  for (const [, partition, row, amount] of steps) await counters.add(partition, row, -amount).catch(() => false);
+  await Promise.all(steps.map(([, partition, row, amount]) => counters.add(partition, row, -amount).catch(() => false)));
 }
 
 export function quota(counters: Counters, config: ChatConfig['quota'], visitor: { visit: string; ipHash?: string }, now = new Date()): Quota {
@@ -35,19 +35,14 @@ export function quota(counters: Counters, config: ChatConfig['quota'], visitor: 
         ['site', `site-${day}`, 'questions', 1, config.perDay],
         ['budget', `site-${day}`, 'spend', reserve, config.dailyBudget],
       ];
-      for (const [i, [name, partition, row, amount, max]] of steps.entries()) {
-        let ok;
-        try {
-          ok = await counters.add(partition, row, amount, max);
-        } catch (err) {
-          await refund(counters, steps.slice(0, i));
-          throw err;
-        }
-        if (ok) continue;
-        await refund(counters, steps.slice(0, i));
-        return name;
-      }
-      return 'ok';
+      // All at once: each is a storage round trip, and in a row they made the chat feel slow.
+      const results = await Promise.allSettled(steps.map(([, partition, row, amount, max]) => counters.add(partition, row, amount, max)));
+      const counted = steps.filter((_, i) => results[i].status === 'fulfilled' && (results[i] as PromiseFulfilledResult<boolean>).value);
+      if (counted.length === steps.length) return 'ok';
+      await refund(counters, counted);
+      const failed = results.find((r) => r.status === 'rejected');
+      if (failed) throw (failed as PromiseRejectedResult).reason;
+      return steps[results.findIndex((r) => r.status === 'fulfilled' && !r.value)][0];
     },
     async spend(delta) {
       if (delta) await counters.add(`site-${day}`, 'spend', delta);

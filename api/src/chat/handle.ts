@@ -1,4 +1,4 @@
-import { groundReply, type AnswerModel } from './answer';
+import { groundReply, type AnswerModel, type Usage } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import type { Gate, GateScores } from './gate';
@@ -98,29 +98,45 @@ async function checkAndAsk(question: Question, deps: ChatDeps): Promise<Outcome>
   return outcome;
 }
 
+/** What a dropped answer call still cost. */
+async function spentOn(answering: Promise<{ usage: Usage } | { error: Error }>, config: ChatConfig) {
+  const result = await answering;
+  return 'usage' in result ? answerCost(result.usage, config.prices) : 0;
+}
+
+/**
+ * The gate and the answer model run at the same time, so the visitor waits for one call, not two.
+ * The answer is only shown when the gate passes; a blocked question still pays for its answer call.
+ */
 async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps): Promise<Outcome> {
   const gateCost = gate ? config.prices.gateCall : 0;
+  const started = Date.now();
+  const answering = answer(question).then(
+    (result) => ({ ...result, ms: Date.now() - started }),
+    (err: Error) => ({ error: err, ms: Date.now() - started }),
+  );
+
   let verdict: Outcome['gate'];
   if (gate) {
     try {
       verdict = await gate(question);
-      log('gate', { pass: verdict.pass, ...verdict.scores });
-      if (!verdict.pass) return { reply: outside(), cost: gateCost, gate: verdict };
+      log('gate', { pass: verdict.pass, ms: Date.now() - started, ...verdict.scores });
+      if (!verdict.pass) return { reply: outside(), cost: gateCost + (await spentOn(answering, config)), gate: verdict };
     } catch (err) {
-      // Fail closed: without the gate's verdict the answer model is not called.
+      // Fail closed: without the gate's verdict the answer is not shown.
       log('gate failed', { error: (err as Error).message });
-      return { reply: noAnswer(), cost: gateCost };
+      return { reply: noAnswer(), cost: gateCost + (await spentOn(answering, config)) };
     }
   }
 
-  try {
-    const { reply: raw, usage } = await answer(question);
-    const cost = gateCost + answerCost(usage, config.prices);
-    const grounded = raw && groundReply(raw, content);
-    log(grounded ? 'answer' : 'answer not usable', { tag: raw?.tag, passage_ids: raw?.passage_ids, cost });
-    return { reply: grounded || noAnswer(), cost, gate: verdict };
-  } catch (err) {
-    log('answer failed', { error: (err as Error).message });
+  const result = await answering;
+  if ('error' in result) {
+    log('answer failed', { error: result.error.message, ms: result.ms });
     return { reply: noAnswer(), gate: verdict };
   }
+  const { reply: raw, usage } = result;
+  const cost = gateCost + answerCost(usage, config.prices);
+  const grounded = raw && groundReply(raw, content);
+  log(grounded ? 'answer' : 'answer not usable', { tag: raw?.tag, passage_ids: raw?.passage_ids, cost, ms: result.ms, output_tokens: usage.output_tokens });
+  return { reply: grounded || noAnswer(), cost, gate: verdict };
 }

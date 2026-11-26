@@ -18,7 +18,6 @@ export const ModelReply = z.object({
       passage_ids: z.array(z.string()),
     }),
   ),
-  follow_ups: z.array(z.string()),
 });
 export type ModelReply = z.infer<typeof ModelReply>;
 
@@ -71,7 +70,8 @@ function citePassages(ids: string[], kinds: string[], content: CompiledContent, 
 export function groundReply(reply: ModelReply, content: CompiledContent): ChatReply | null {
   const answer = reply.answer.trim();
   if (!answer) return null;
-  const suggestions = reply.follow_ups.map((s) => s.trim()).filter(Boolean).slice(0, 3);
+  // The panel shows no follow-ups any more, so the model isn't asked for them (fewer tokens, faster answers).
+  const suggestions: string[] = [];
 
   const citations: Citation[] = [];
   const cite = (ids: string[], kinds: string[]) => citePassages(ids, kinds, content, citations);

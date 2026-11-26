@@ -8,6 +8,11 @@ const mock = import.meta.env.MODE === 'mock';
 
 export const noAnswer: ChatReply = { tag: 'no_answer', answer: NO_ANSWER, citations: [], requirements: [], suggestions: [] };
 
+/** Starts the bot check and wakes the API while the visitor is still typing, so the first answer doesn't wait for both. */
+export function warmUp() {
+  if (!mock) visitToken().catch(() => {});
+}
+
 /** POST /api/chat. Never throws: any failure is "No answer". */
 export async function postChat(question: Question): Promise<ChatReply> {
   // `npm run dev:mock` answers from canned replies, so the panel works without Foundry keys.

@@ -30,16 +30,21 @@ async function readReply(body: ReadableStream<Uint8Array>, onText: (text: string
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let rest = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    const lines = (rest + decoder.decode(value, { stream: !done })).split('\n');
-    rest = done ? '' : lines.pop()!;
-    for (const line of lines.filter((l) => l.startsWith('data:'))) {
-      const event = parseEvent(line.slice(5));
-      if (typeof event.text === 'string') onText(event.text);
-      if (isReply(event.reply)) return event.reply;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      const lines = (rest + decoder.decode(value, { stream: !done })).split('\n');
+      rest = done ? '' : lines.pop()!;
+      for (const line of lines.filter((l) => l.startsWith('data:'))) {
+        const event = parseEvent(line.slice(5));
+        if (typeof event.text === 'string') onText(event.text);
+        if (isReply(event.reply)) return event.reply;
+      }
+      if (done) return noAnswer;
     }
-    if (done) return noAnswer;
+  } finally {
+    // The reply is in, or the stream broke: either way nothing more is read.
+    reader.cancel().catch(() => {});
   }
 }
 

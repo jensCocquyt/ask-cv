@@ -27,7 +27,7 @@ const gate = config.gate.endpoint && config.gate.apiKey ? decisionGate(config.ga
 const answer = config.answer.apiKey ? foundryAnswerModel(config.answer, content) : null;
 
 // Foundry allows 50,000 input tokens a minute and a call is about 3,500, so the calls are spaced out.
-const GAP_MS = Number(env.EVAL_CALL_GAP_MS ?? 4500);
+const GAP_MS = Number(env.EVAL_CALL_GAP_MS ?? 6000);
 let nextCall = 0;
 
 /** Waits for this call's turn. */

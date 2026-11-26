@@ -9,7 +9,7 @@ This file is the source of truth for layout, components, states, behaviour and c
 
 ## 1. The product in three sentences
 
-A visitor lands on a real, complete CV: name, one sentence, experience, skills, selected work. One yellow button, bottom right, opens a chat with an AI assistant that answers questions about Jens. When an answer rests on the CV, the assistant marks the passage in the CV with a yellow highlighter, so every claim can be checked.
+A visitor lands on a real, complete CV: name, one sentence, experience, skills, selected work. One yellow button, bottom right, opens a chat with an AI assistant that answers questions about Jens.
 
 The CV must be fully usable by someone who never opens the chat.
 
@@ -37,7 +37,7 @@ Rejected along the way, for context: an ask bar at the top of the home page, a t
 |---|---|---|
 | Home | First screen, chat closed | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Home |
 | Ask tapped | Chat just opened: welcome message and starter questions | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Opened |
-| Conversation | Three exchanges, one passage marked in the CV | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Chat |
+| Conversation | Three exchanges (older design: tags, citations and CV marking since dropped) | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Chat |
 | Chat closed | Conversation kept, marks kept, button reads "Back to the conversation" | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Closed |
 | Job match | Vacancy pasted into a question, grouped requirements, CV marked with R numbers | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Match |
 | Chat states | Waiting, failed answer, off-topic question, visit limit | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-States |
@@ -59,17 +59,17 @@ All values are in `tokens.css`. Summary:
 | `--text-2` | `#2B3036` | Intro sentence |
 | `--text-3` | `#3D434A` | Secondary text, labels |
 | `--muted` | `#4F555C` | Dates, meta, footnotes |
-| `--dim` | `#5C6269` | Dimmed CV text while an answer is marked (still 4.5:1) |
+| `--dim` | `#5C6269` | Dimmed text (still 4.5:1). Was for CV marking (7.3, dropped) |
 | `--rule` | `#D6D9D3` | Row dividers |
 | `--rule-strong` | `#C6CAC3` | Header divider |
-| `--border-quiet` | `#5A6068` | Neutral tag outline |
+| `--border-quiet` | `#5A6068` | Quiet outline |
 | `--surface` | `#FBFBF8` | Chat panel |
 | `--bubble` | `#E9ECE5` | Assistant bubble |
 | `--field` | `#FFFFFF` | Message box |
 | `--accent` | `#FFDF57` | Ask button, Send, highlighter |
 | `--disabled-bg` / `--disabled-border` | `#ECEEE9` / `#8B9189` | Disabled message box |
 
-Yellow is never the only signal: tags also differ by border style, marks carry numbers.
+Yellow is never the only signal.
 
 **Type**
 
@@ -90,7 +90,7 @@ Fonts are loaded from Google Fonts: `IBM Plex Serif` (400, 500, 600, italic 400)
 
 **Shape and spacing**
 
-- Radius 4px on buttons, inputs, cards, tags. Chat bubbles 14px with one 4px corner (the corner nearest the speaker). Count badges are pills; citation numbers are circles.
+- Radius 4px on buttons and inputs. Chat bubbles 14px with one 4px corner (the corner nearest the speaker). Count badges are pills.
 - Page container: max-width 1200px, side padding 40px (20px on phone), bottom padding 48px.
 - Strong rule: 3px ink above "The CV at a glance". Row dividers: 1px `--rule`.
 - Touch targets are at least 44px high.
@@ -98,7 +98,7 @@ Fonts are loaded from Google Fonts: `IBM Plex Serif` (400, 500, 600, italic 400)
 
 **The highlighter**
 
-Marked passages use a hand-drawn stroke: slanted, slightly faded ends and uneven corners. The exact CSS is the `.mark` rule in `tokens.css`. Use it on `<mark>` elements in the CV and in citation cards. Source tags ("From the CV") use flat yellow, not the stroke.
+Marked passages use a hand-drawn stroke: slanted, slightly faded ends and uneven corners. The exact CSS is the `.mark` rule in `tokens.css`. Unused since CV marking was dropped (7.3); kept for when it comes back.
 
 ## 5. Page layout (desktop)
 
@@ -138,7 +138,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 - Tapping the Ask button docks the chat on the right: a full-height column, 480px wide, `--surface` background, 1px ink left border. The page content narrows to the remaining width. **Nothing else moves**: the top bar, name and CV stay where they are and reflow to the narrower column.
 - In the narrower column the CV keeps its order and columns; the line on what was built gets shorter. When the column is 640px or narrower (a small window with the chat docked), the CV rows stack as on the phone (section 8).
 - The chat column is the height of the window; the message list scrolls inside it and the message box stays at the bottom. (The canvas frames are drawn taller only to show a whole thread.)
-- "Close" returns to the full-width page. The conversation and any marks are kept for the visit. "Start over" clears both.
+- "Close" returns to the full-width page. The conversation is kept for the visit. "Start over" clears it.
 - Motion: one slide of about 250ms; with `prefers-reduced-motion`, a cross-fade.
 
 ### 7.2 Anatomy

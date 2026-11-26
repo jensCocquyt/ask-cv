@@ -27,7 +27,7 @@ The CV must be fully usable by someone who never opens the chat.
 | Corners | 4px on controls and cards. |
 | Ask button | A plain, straight yellow button. A tilted sticky-note version was rejected as ugly. |
 | Job match | Requirements grouped by evidence, never a score or percentage. |
-| Calm first screen | Yellow appears once on the home screen (the Ask button). One-line entries in the CV. |
+| Calm first screen | Yellow appears once on the home screen (the Ask button). CV entries take one line where the text fits. An Experience line that doesn't fit wraps to a second line; it is never cut with an ellipsis (Jens, 2026-11-26). |
 
 Rejected along the way, for context: an ask bar at the top of the home page, a transcript-style chat without bubbles, an unlabelled pencil icon, a top menu of section links, skill percentages, a dark record-sleeve concept, grotesque (sans) titles, a cobalt accent.
 
@@ -117,9 +117,11 @@ Top to bottom:
 | Row type | Structure |
 |---|---|
 | Skills | One line per area, no dividers: mono uppercase area label in the 132px column, then the skills. |
-| Experience | Years in serif 18px in a 132px left gutter, company name (600) in a 212px column, then one line on what was built (cut with an ellipsis when it doesn't fit; the full sentence shows when the row is open). A client reached through an employer sits under that employer with a small corner mark. The role title, relation and full period are in the opened row. |
+| Experience | Years in serif 18px in a 132px left gutter, company name (600) in a 212px column, then one line on what was built, or the first responsibility when the content has no such line (`--text-3`; it wraps when it doesn't fit and turns ink when the row is open). A client reached through an employer sits under that employer with a small corner mark. The opened row is a card, described below. |
 | Selected work | Project name (600) left, year or status right. |
 | Education | Years in serif 18px, degree (600), school on the right. |
+
+**Opened Experience row.** A card under the line, from the company column to the right edge: `--surface` fill, 1px ink border, radius 4px, padding `--card-pad`, 12px between its blocks. Head: the role title (600) with the relation after it in grey when the role was via an employer ("· via Codacious"), and the full period on the right in 14px grey. Then the responsibilities the line doesn't already show, as a bullet list. Then the stack as tags (`.tag--status`: mono 12px, 1px `--border-quiet` outline). Then the note, 14px grey. A block with no content is left out.
 
 The full sections that the quiet links lead to are **not designed yet** (section 12).
 
@@ -136,7 +138,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 ### 7.1 Opening and closing
 
 - Tapping the Ask button docks the chat on the right: a full-height column, 480px wide, `--surface` background, 1px ink left border. The page content narrows to the remaining width. **Nothing else moves**: the top bar, name and CV stay where they are and reflow to the narrower column.
-- In the narrower column the CV keeps its order and columns; the line on what was built gets shorter. When the column is 640px or narrower (a small window with the chat docked), the CV rows stack as on the phone (section 8).
+- In the narrower column the CV keeps its order and columns; the line on what was built wraps sooner. When the column is 640px or narrower (a small window with the chat docked), the CV rows stack as on the phone (section 8).
 - The chat column is the height of the window; the message list scrolls inside it and the message box stays at the bottom. (The canvas frames are drawn taller only to show a whole thread.)
 - "Close" returns to the full-width page. The conversation is kept for the visit. "Start over" clears it.
 - No motion: the chat appears at once. (A slide was dropped: the page reflowing behind it looked like a redraw.)
@@ -184,7 +186,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 
 ## 8. Phone (390px)
 
-- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro at 17px. Then the CV sections stacked full width: Skills (area label above its skills), Experience (one line per role: company, years on the right; what was built shows when the row is open), Education.
+- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro at 17px. Then the CV sections stacked full width: Skills (area label above its skills), Experience (one line per role: company, years on the right; when the row is open the line on what was built shows under the company, then the card at full width with the period under the role title), Education.
 - The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px and with the chat docked (section 7.1). The top bar and name keep the desktop layout there.
 - **Ask button.** Fixed bottom right, same style as desktop.
 - **Chat.** A full-screen sheet, the same as the desktop column. The × closes it, and the Ask button then reads "Back to the conversation".

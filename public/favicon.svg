@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Colours are the accent and ink tokens from tokens.css. A favicon can't read them, so keep these in sync. -->
   <rect width="32" height="32" rx="4" fill="#FFDF57" />
   <!-- "J" from IBM Plex Serif 600, as a path so it needs no font -->
   <path

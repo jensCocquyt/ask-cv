@@ -27,7 +27,7 @@ The CV must be fully usable by someone who never opens the chat.
 | Corners | 4px on controls and cards. |
 | Ask button | A plain, straight yellow button. A tilted sticky-note version was rejected as ugly. |
 | Job match | Requirements grouped by evidence, never a score or percentage. |
-| Calm first screen | Yellow is the Ask button plus small highlighter touches: "now" on the current role, a low stroke under links, and hover (Jens, 2026-11-26: "keep it subtle, some yellow touches here and there"). One-line entries in the CV. |
+| Calm first screen | Yellow is the Ask button plus small highlighter touches: "now" on the current role, a low stroke under links, and hover (Jens, 2026-11-26: "keep it subtle, maybe just some yellow touches here and there"). One-line entries in the CV. |
 
 Rejected along the way, for context: an ask bar at the top of the home page, a transcript-style chat without bubbles, an unlabelled pencil icon, a top menu of section links, skill percentages, a dark record-sleeve concept, grotesque (sans) titles, a cobalt accent.
 

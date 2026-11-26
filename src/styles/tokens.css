@@ -70,6 +70,10 @@
   --client-indent: 16px;       /* a client under its employer */
   --client-mark: 8px;          /* its corner mark */
   --row-pad: 14px;             /* Experience and Education rows */
+  --card-pad: 16px 20px 18px;  /* the card in an opened Experience row */
+  --card-gap: 12px;            /* between its blocks */
+  --tag-gap: 6px;              /* between stack tags, and between list lines */
+  --list-indent: 18px;         /* bullet lists */
   --skill-pad: 6px;            /* Skills lines */
   --target: 44px;              /* minimum touch target */
 
@@ -119,7 +123,7 @@
   text-decoration: none;
 }
 
-/* Source tags on assistant messages */
+/* Tags: the stack in an opened Experience row uses .tag--status */
 .tag {
   display: inline-flex;
   align-items: center;

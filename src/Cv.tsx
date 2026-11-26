@@ -52,8 +52,9 @@ function underEmployer(experience: Role[], index: number) {
 
 function RoleRow({ role, client }: { role: Role; client: boolean }) {
   const passage = `experience.${role.id}`;
-  // The line shows what was built. A role without it shows its first responsibility, which the open row repeats in the list.
+  // The line shows what was built, or else the first responsibility; the card lists what the line doesn't.
   const lead = role.built ?? role.responsibilities?.[0];
+  const rest = role.built ? role.responsibilities : role.responsibilities?.slice(1);
   const viaEmployer = role.relation?.startsWith('via');
   return (
     <li className={client ? 'row role-row client' : 'row role-row'} id={passage} tabIndex={-1}>
@@ -68,29 +69,36 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
             <Chevron />
           </span>
         </summary>
-        <div className="role-detail">
-          <p className="meta">
-            <span data-passage={`${passage}.role`}>{role.role}</span>
-            {viaEmployer && (
-              <>
-                {' · '}
-                <span data-passage={`${passage}.relation`}>{role.relation}</span>
-              </>
-            )}
-            {' · '}
-            <span data-passage={`${passage}.period`}>{role.period}</span>
+        <div className="role-card">
+          <p className="role-head">
+            <span>
+              <strong data-passage={`${passage}.role`}>{role.role}</strong>
+              {viaEmployer && (
+                <span className="meta" data-passage={`${passage}.relation`}>
+                  {' · '}
+                  {role.relation}
+                </span>
+              )}
+            </span>
+            <span className="meta" data-passage={`${passage}.period`}>
+              {role.period}
+            </span>
           </p>
-          {role.responsibilities && (
-            <ul data-passage={`${passage}.responsibilities`}>
-              {role.responsibilities.map((line) => (
+          {rest && rest.length > 0 && (
+            <ul className="duties" data-passage={`${passage}.responsibilities`}>
+              {rest.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
           )}
           {role.stack && (
-            <p className="stack" data-passage={`${passage}.stack`}>
-              {role.stack.join(' · ')}
-            </p>
+            <ul className="stack" data-passage={`${passage}.stack`}>
+              {role.stack.map((item) => (
+                <li className="tag tag--status" key={item}>
+                  {item}
+                </li>
+              ))}
+            </ul>
           )}
           {role.note && (
             <p className="meta" data-passage={`${passage}.note`}>

@@ -25,14 +25,26 @@ describe('App', () => {
     expect(titles).toEqual(['Skills', 'Experience', 'Education']);
     const orise = content.experience[0];
     expect(document.getElementById(`experience.${orise.id}`)!.querySelector('summary')).toHaveTextContent(orise.built!);
-    // No `built`: the first responsibility is on the line, and the whole list stays one passage in the opened row.
-    const codacious = content.experience.find((role) => !role.built)!;
+    // No `built`: the first responsibility is on the line and the card lists the rest.
+    const codacious = content.experience.find((role) => !role.built && role.responsibilities!.length > 1)!;
     const row = document.getElementById(`experience.${codacious.id}`)!;
     expect(row.querySelector('summary')).toHaveTextContent(codacious.responsibilities![0]);
     expect(row.querySelector('summary [data-passage]')).toBeNull();
-    const cited = row.querySelectorAll(`[data-passage="experience.${codacious.id}.responsibilities"]`);
-    expect(cited).toHaveLength(1);
-    expect(cited[0].querySelectorAll('li')).toHaveLength(codacious.responsibilities!.length);
+    const rest = [...row.querySelectorAll('.duties li')].map((li) => li.textContent);
+    expect(rest).toEqual(codacious.responsibilities!.slice(1));
+  });
+
+  it('opens a role into a card with the role title, period and stack tags', () => {
+    render(<App />);
+    const orise = content.experience[0];
+    const card = document.getElementById(`experience.${orise.id}`)!.querySelector('.role-card')!;
+    expect(card).toHaveTextContent(orise.role);
+    expect(card).toHaveTextContent(orise.period);
+    expect(card.querySelectorAll('.duties li')).toHaveLength(orise.responsibilities!.length);
+    expect([...card.querySelectorAll('.stack li')].map((li) => li.textContent)).toEqual(orise.stack);
+    // One responsibility, already on the line: no list in the card.
+    const single = content.experience.find((role) => !role.built && role.responsibilities!.length === 1)!;
+    expect(document.getElementById(`experience.${single.id}`)!.querySelector('.duties')).toBeNull();
   });
 
   it('marks a client only under the employer it was reached through', () => {

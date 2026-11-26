@@ -8,7 +8,7 @@ type ChatState = ReturnType<typeof useChat>;
 
 const GROUPS: [Evidence, string][] = [
   ['backed', 'In the CV'],
-  ['thin', 'Briefly mentioned'],
+  ['thin', 'Some experience'],
   ['none', 'Not in the CV'],
 ];
 

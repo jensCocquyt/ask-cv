@@ -10,11 +10,11 @@
   min-width: 0;
 }
 
-/* Ask button: fixed bottom right, aligned to the page container. */
+/* Ask button: fixed in the window's bottom-right corner. */
 .ask-dock {
   position: fixed;
   bottom: 24px;
-  right: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
+  right: 24px;
   z-index: 10;
   cursor: pointer;
 }
@@ -43,18 +43,8 @@
   height: 100dvh;
   background: var(--surface);
   border-left: var(--border);
-  animation: chat-in var(--chat-slide);
 }
 
-@keyframes chat-in {
-  from { transform: translateX(100%); }
-}
-@keyframes chat-fade {
-  from { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .chat { animation: chat-fade 250ms; }
-}
 
 .chat__header {
   display: flex;

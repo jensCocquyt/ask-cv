@@ -77,7 +77,6 @@
   --shadow-ask: 0 6px 18px rgba(22, 24, 27, 0.16);
 
   /* Motion */
-  --chat-slide: 250ms ease-out;
 }
 
 /* The highlighter: a hand-drawn stroke with slanted, faded ends.
@@ -133,6 +132,3 @@
 .tag--personal { border: var(--border); }                                     /* Personal, Outside what I do, Limit reached */
 .tag--status   { border: 1px solid var(--border-quiet); }                     /* AI assistant, Reading the CV */
 
-@media (prefers-reduced-motion: reduce) {
-  :root { --chat-slide: 0ms; }
-}

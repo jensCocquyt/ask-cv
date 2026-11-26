@@ -87,7 +87,7 @@ jobs:
             echo "=== $1 type=$2"
             start=$(date +%s%3N)
             curl -sS -N -X "$1" -D /tmp/headers "$SITE_URL/api/stream-probe?type=$2" | while IFS= read -r line; do
-              [ -n "$line" ] && echo "+$(( $(date +%s%3N) - start ))ms  $line"
+              if [ -n "$line" ]; then echo "+$(( $(date +%s%3N) - start ))ms  $line"; fi
             done
             grep -i -E "^(HTTP|content-length|transfer-encoding|content-type)" /tmp/headers || true
           done

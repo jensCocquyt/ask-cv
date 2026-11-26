@@ -136,7 +136,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 ### 7.1 Opening and closing
 
 - Tapping the Ask button docks the chat on the right: a full-height column, 480px wide, `--surface` background, 1px ink left border. The page content narrows to the remaining width. **Nothing else moves**: the top bar, name and CV stay where they are and reflow to the narrower column.
-- In the narrower column the CV keeps its order and columns; the line on what was built gets shorter.
+- In the narrower column the CV keeps its order and columns; the line on what was built gets shorter. When the column is 640px or narrower (a small window with the chat docked), the CV rows stack as on the phone (section 8).
 - The chat column is the height of the window; the message list scrolls inside it and the message box stays at the bottom. (The canvas frames are drawn taller only to show a whole thread.)
 - "Close" returns to the full-width page. The conversation and any marks are kept for the visit. "Start over" clears both.
 - Motion: one slide of about 250ms; with `prefers-reduced-motion`, a cross-fade.
@@ -206,6 +206,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 ## 8. Phone (390px)
 
 - **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro sentence at 17px. Then the CV sections stacked full width: Skills (area label above its skills), Experience (one line per role: company, years on the right; what was built shows when the row is open), Education.
+- The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px and with the chat docked (section 7.1). The top bar and name keep the desktop layout there.
 - **Ask button.** Fixed bottom right, same style as desktop.
 - **Chat.** A full-screen sheet. Header band as on desktop with a "Back to CV" button in place of "Close". The message box starts as a single line with "Send" and grows the same way. Citation cards collapse to one row: number, "Orise · Show in CV", arrow.
 - "Show in CV" closes the sheet and scrolls to the marked passage. The Ask button then reads "Back to the conversation".

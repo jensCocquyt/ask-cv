@@ -1,4 +1,4 @@
-import type { ChatEvent, ChatReply, ChatRequest } from '../../api/src/chat/types';
+import type { ChatReply, ChatRequest } from '../../api/src/chat/types';
 import { NO_ANSWER } from './copy';
 import { visitToken } from './visit';
 
@@ -35,9 +35,9 @@ async function readReply(body: ReadableStream<Uint8Array>, onText: (text: string
     const lines = (rest + decoder.decode(value, { stream: !done })).split('\n');
     rest = done ? '' : lines.pop()!;
     for (const line of lines.filter((l) => l.startsWith('data:'))) {
-      const event: Partial<ChatEvent> = JSON.parse(line.slice(5));
-      if ('text' in event && typeof event.text === 'string') onText(event.text);
-      if ('reply' in event && isReply(event.reply)) return event.reply;
+      const event = parseEvent(line.slice(5));
+      if (typeof event.text === 'string') onText(event.text);
+      if (isReply(event.reply)) return event.reply;
     }
     if (done) return noAnswer;
   }
@@ -55,6 +55,15 @@ export function isReply(x: unknown): x is ChatReply {
     Array.isArray(r.requirements) &&
     Array.isArray(r.suggestions)
   );
+}
+
+/** A line that isn't one of our events is skipped, so it can't cost the visitor the reply that follows. */
+function parseEvent(json: string): { text?: unknown; reply?: unknown } {
+  try {
+    return Object(JSON.parse(json));
+  } catch {
+    return {};
+  }
 }
 
 /** Posts with the visit token. A 401 means it expired: one new bot check, then the same request again. */

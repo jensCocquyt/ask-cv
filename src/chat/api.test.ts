@@ -28,6 +28,11 @@ describe('postChat', () => {
     expect(pieces).toEqual(['The CV ', "doesn't say."]);
   });
 
+  it('skips a line it can\'t read and still takes the reply after it', async () => {
+    fetchMock.mockResolvedValueOnce(streamed(['data: <html>\n\ndata: null\n\n: keep-alive\n\n', `data: ${JSON.stringify({ reply })}\n\n`]));
+    expect(await postChat({ message: 'Q?', history: [] })).toEqual(reply);
+  });
+
   it('gives "No answer" when the stream ends without a reply or can\'t be read', async () => {
     fetchMock.mockResolvedValueOnce(streamed(['data: {"text":"The CV "}\n\n']));
     expect((await postChat({ message: 'Q?', history: [] })).tag).toBe('no_answer');

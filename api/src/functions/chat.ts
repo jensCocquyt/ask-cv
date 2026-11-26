@@ -1,15 +1,15 @@
 import { app, type InvocationContext } from '@azure/functions';
-import { PassThrough } from 'node:stream';
+import { PassThrough, type Readable } from 'node:stream';
 import { foundryAnswerModel } from '../chat/answer';
 import { readConfig } from '../chat/config';
 import { loadContent } from '../chat/content';
 import { decisionGate } from '../chat/gate';
-import { BadRequest, answerQuestion, noAnswer, parseRequest, type ChatDeps } from '../chat/handle';
+import { BadRequest, answerQuestion, noAnswer, parseRequest, type ChatDeps, type OnText } from '../chat/handle';
 import { questionLog } from '../chat/questions';
 import { quota } from '../chat/quota';
 import type { TableClient } from '@azure/data-tables';
 import { openTable, purgeOlderThan, tableCounters, type Counters } from '../chat/store';
-import type { ChatEvent, Question } from '../chat/types';
+import type { ChatEvent, ChatReply, Question } from '../chat/types';
 import { hashIp } from '../chat/visit';
 import { endpoint, once, type Call, type Reply } from './endpoint';
 
@@ -77,14 +77,21 @@ async function answer({ body, visit, ip, ready, context }: Call<Ready>): Promise
     log: (msg, data) => context.log(msg, data ?? {}),
   };
 
-  // The answer goes out while it is written. The function isn't done until the stream ends, so the logs still land.
+  return answerStream((onText) => answerQuestion(question, deps, onText), context);
+}
+
+/**
+ * Sends the answer as server-sent events while it is written: text events, then the reply. A failure ends as "No answer".
+ * The function isn't done until the stream ends, so the logs still land.
+ */
+export function answerStream(work: (onText: OnText) => Promise<ChatReply>, context: InvocationContext): Readable {
   const events = new PassThrough();
   // A visitor who leaves mid-answer must not take the worker down. The question is still finished, booked and logged.
   events.on('error', (err) => context.warn('the answer stream broke', err.message));
   function send(event: ChatEvent) {
     events.write(`data: ${JSON.stringify(event)}\n\n`);
   }
-  answerQuestion(question, deps, (text) => send({ text }))
+  work((text) => send({ text }))
     .catch((err) => {
       context.error('chat failed', err);
       return noAnswer();

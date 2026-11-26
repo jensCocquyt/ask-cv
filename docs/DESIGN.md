@@ -155,7 +155,7 @@ Kept deliberately bare: no avatars, names, labels or source tags.
 
 **Starter questions.** Before the first question the list shows only the three starters, right-aligned outlined bubbles (1px ink, radius 14 14 4 14, min-height 44px). No suggestions after answers.
 
-**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border, 4px bottom border) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy" and, once there is a conversation, "· Start over".
+**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border; the bottom border thickens to 4px while it has focus, with no focus ring) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy" and, once there is a conversation, "· Start over".
 
 ### 7.3 Marking the CV
 

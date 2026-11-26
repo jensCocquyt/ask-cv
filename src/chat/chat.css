@@ -206,10 +206,10 @@
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 4px;
+  /* The bottom padding makes up for the heavier bottom border on focus, so nothing shifts. */
+  padding: 4px 4px calc(4px + var(--border-heavy-bottom) - 1px);
   background: var(--field);
   border: var(--border);
-  border-bottom-width: var(--border-heavy-bottom);
   border-radius: var(--radius);
 }
 .composer__box[data-disabled] {
@@ -234,9 +234,10 @@
 .composer textarea::placeholder {
   color: var(--muted);
 }
+/* Focus: the bottom border thickens, instead of a ring around the box. */
 .composer__box:focus-within {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
+  padding-bottom: 4px;
+  border-bottom-width: var(--border-heavy-bottom);
 }
 .send:disabled {
   background: var(--disabled-bg);

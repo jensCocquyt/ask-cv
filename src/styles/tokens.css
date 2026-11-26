@@ -76,9 +76,8 @@
   --tag-gap: 6px;              /* between stack tags, and between list lines */
   --list-indent: 18px;         /* bullet lists */
   --skill-pad: 6px;            /* Skills lines */
-  --skill-mark: 9px;           /* yellow square before a skill area */
-  --skill-mark-gap: 10px;
-  --radius-mark: 2px;
+  --skill-stack-gap: 8px;      /* area above its skills, where the rows stack */
+  --skill-stack-pad: 10px;
   --target: 44px;              /* minimum touch target */
 
   /* Elevation */

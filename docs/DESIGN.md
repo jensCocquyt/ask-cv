@@ -27,7 +27,7 @@ The CV must be fully usable by someone who never opens the chat.
 | Corners | 4px on controls and cards. |
 | Ask button | A plain, straight yellow button. A tilted sticky-note version was rejected as ugly. |
 | Job match | Requirements grouped by evidence, never a score or percentage. |
-| Calm first screen | Yellow is the Ask button plus two small touches: a low highlighter stroke under each text link and a small yellow square before each skill area (Jens, 2026-11-26: "keep it subtle, maybe just some yellow touches here and there"). CV entries take one line where the text fits. An Experience line that doesn't fit wraps to a second line; it is never cut with an ellipsis (Jens, 2026-11-26). |
+| Calm first screen | Yellow is the Ask button plus one small touch: a low highlighter stroke under each text link and each skill area (Jens, 2026-11-26: "keep it subtle, maybe just some yellow touches here and there"). CV entries take one line where the text fits. An Experience line that doesn't fit wraps to a second line; it is never cut with an ellipsis (Jens, 2026-11-26). |
 
 Rejected along the way, for context: an ask bar at the top of the home page, a transcript-style chat without bubbles, an unlabelled pencil icon, a top menu of section links, skill percentages, a dark record-sleeve concept, grotesque (sans) titles, a cobalt accent.
 
@@ -101,7 +101,7 @@ Fonts are loaded from Google Fonts: `IBM Plex Serif` (400, 500, 600, italic 400)
 
 A hand-drawn stroke: slanted, slightly faded ends and uneven corners. The values are `--highlighter` and `--radius-highlighter` in `tokens.css`.
 
-It is used in one place: under each text link (Contact, "Download CV", the footer links). The foot of the stroke shows just under the ink underline, clear of the letters. On hover and on keyboard focus the whole stroke shows behind the text, so nothing moves.
+It is used under each text link (Contact, "Download CV", the footer links) and under each skill area. The foot of the stroke shows just under the ink underline, clear of the letters. On hover and on keyboard focus of a link the whole stroke shows behind the text, so nothing moves. A skill area is not a link: it has no ink underline and its stroke never changes.
 
 Selected text is yellow too. The tab icon is a yellow square with an ink "J" in Instrument Sans 700 (`public/favicon.svg`).
 
@@ -123,7 +123,7 @@ Top to bottom:
 
 | Row type | Structure |
 |---|---|
-| Skills | One line per area, no dividers: mono uppercase area label in ink in the 132px column, with a 9px yellow square (1px ink border, radius 2px) before it, then the skills. |
+| Skills | One line per area, no dividers: mono uppercase area label in ink in the 132px column, with the foot of the highlighter stroke under the word, then the skills. |
 | Experience | Years in serif 18px in a 132px left gutter, company name in serif 18px in a 212px column, then one line on what was built, or the first responsibility when the content has no such line (`--text-3`; it wraps when it doesn't fit and turns ink when the row is open). A client reached through an employer sits under that employer with a small corner mark. The arrow on the right sits in a small square button (1px `--border-quiet`, radius 4px, as tall as one line); it turns yellow with an ink border when the row is hovered, focused or open. The opened row is a card, described below. |
 | Selected work | Project name (600) left, year or status right. |
 | Education | Years in serif 18px, degree in serif 18px, school on the right. |
@@ -193,7 +193,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 
 ## 8. Phone (390px)
 
-- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro at 17px. Then the CV sections stacked full width: Skills (area label above its skills), Experience (one line per role: company, years on the right; when the row is open the line on what was built shows under the company, then the card at full width with the period under the role title), Education.
+- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro at 17px. Then the CV sections stacked full width: Skills (area label above its skills, 8px between them), Experience (one line per role: company, years on the right; when the row is open the line on what was built shows under the company, then the card at full width with the period under the role title), Education.
 - The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px and with the chat docked (section 7.1). The top bar and name keep the desktop layout there.
 - **Ask button.** Fixed bottom right, same style as desktop.
 - **Chat.** A full-screen sheet, the same as the desktop column. The × closes it, and the Ask button then reads "Back to the conversation".

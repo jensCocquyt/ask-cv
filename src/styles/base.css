@@ -55,17 +55,19 @@ ul {
 }
 
 /* Text links: the foot of the highlighter shows under the text; hover and keyboard focus show all of it.
-   Drawn behind the text, so nothing moves. */
+   Drawn behind the text, so nothing moves. Skill areas get the foot too, and stay that way. */
 .quiet-link,
 .contact-links a,
-.download {
+.download,
+.skill-area {
   position: relative;
   isolation: isolate;
 }
 
 .quiet-link::after,
 .contact-links a::after,
-.download::after {
+.download::after,
+.skill-area::after {
   content: '';
   position: absolute;
   z-index: -1;
@@ -232,22 +234,11 @@ ul {
   padding: var(--skill-pad) 0;
 }
 
+/* As wide as its word, so the stroke under it is too */
 .skill-area {
+  justify-self: start;
   font: 500 var(--size-label) / 1.4 var(--font-mono);
   text-transform: uppercase;
-}
-
-/* A small yellow square before each skill area */
-.skill-area::before {
-  content: '';
-  display: inline-block;
-  box-sizing: border-box;
-  width: var(--skill-mark);
-  height: var(--skill-mark);
-  margin-right: var(--skill-mark-gap);
-  border: 1px solid var(--ink);
-  border-radius: var(--radius-mark);
-  background: var(--accent);
 }
 
 /* Experience: year, company, one line on what was built; opens in place. */
@@ -437,8 +428,11 @@ details[open] .chevron {
 
 /* Narrow column: a phone, a window up to about 720px, or the chat docked (DESIGN.md 8). The page is the container. */
 @container (max-width: 640px) {
+  /* Room for the stroke between the area and its skills, and more between areas */
   .skill-row {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--skill-stack-gap);
+    padding: var(--skill-stack-pad) 0;
   }
 
   /* Company and year on the line; what was built shows when the row is open */

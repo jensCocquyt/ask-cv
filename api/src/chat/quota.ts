@@ -22,6 +22,17 @@ async function refund(counters: Counters, steps: Step[]) {
   await Promise.all(steps.map(([, partition, row, amount]) => counters.add(partition, row, -amount).catch(() => false)));
 }
 
+/** Adds all steps at once. When one fails or throws, the others are given back. */
+async function admitAll(counters: Counters, steps: Step[]): Promise<Admission> {
+  const results = await Promise.allSettled(steps.map(([, partition, row, amount, max]) => counters.add(partition, row, amount, max)));
+  const counted = steps.filter((_, i) => results[i].status === 'fulfilled' && (results[i] as PromiseFulfilledResult<boolean>).value);
+  if (counted.length === steps.length) return 'ok';
+  await refund(counters, counted);
+  const failed = results.find((r) => r.status === 'rejected');
+  if (failed) throw (failed as PromiseRejectedResult).reason;
+  return steps[results.findIndex((r) => r.status === 'fulfilled' && !r.value)][0];
+}
+
 export function quota(counters: Counters, config: ChatConfig['quota'], visitor: { visit: string; ipHash?: string }, now = new Date()): Quota {
   const day = now.toISOString().slice(0, 10);
   const hour = now.toISOString().slice(0, 13);
@@ -35,14 +46,17 @@ export function quota(counters: Counters, config: ChatConfig['quota'], visitor: 
         ['site', `site-${day}`, 'questions', 1, config.perDay],
         ['budget', `site-${day}`, 'spend', reserve, config.dailyBudget],
       ];
-      // All at once: each is a storage round trip, and in a row they made the chat feel slow.
-      const results = await Promise.allSettled(steps.map(([, partition, row, amount, max]) => counters.add(partition, row, amount, max)));
-      const counted = steps.filter((_, i) => results[i].status === 'fulfilled' && (results[i] as PromiseFulfilledResult<boolean>).value);
-      if (counted.length === steps.length) return 'ok';
-      await refund(counters, counted);
-      const failed = results.find((r) => r.status === 'rejected');
-      if (failed) throw (failed as PromiseRejectedResult).reason;
-      return steps[results.findIndex((r) => r.status === 'fulfilled' && !r.value)][0];
+      // The visit first: it's the limit a visitor hits, so a limited visit never touches the shared counters.
+      // The rest at once: each is a storage round trip, and in a row they made the chat feel slow.
+      const [first, ...rest] = steps;
+      const visitResult = await admitAll(counters, [first]);
+      if (visitResult !== 'ok') return visitResult;
+      const restResult = await admitAll(counters, rest).catch(async (err) => {
+        await refund(counters, [first]);
+        throw err;
+      });
+      if (restResult !== 'ok') await refund(counters, [first]);
+      return restResult;
     },
     async spend(delta) {
       if (delta) await counters.add(`site-${day}`, 'spend', delta);

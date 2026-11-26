@@ -50,6 +50,6 @@ export interface ChatReply {
   citations: Citation[];
   /** Job match only: requirements grouped by evidence, never a score. */
   requirements: Requirement[];
-  /** "Ask next" suggestions, or "Try instead" for an off-topic message. */
+  /** "Try instead" questions for an off-topic message. */
   suggestions: string[];
 }

@@ -103,8 +103,9 @@ async function ask(question: Question, { config, content, gate, answer, log }: C
   let verdict: Outcome['gate'];
   if (gate) {
     try {
+      const started = Date.now();
       verdict = await gate(question);
-      log('gate', { pass: verdict.pass, ...verdict.scores });
+      log('gate', { pass: verdict.pass, ms: Date.now() - started, ...verdict.scores });
       if (!verdict.pass) return { reply: outside(), cost: gateCost, gate: verdict };
     } catch (err) {
       // Fail closed: without the gate's verdict the answer model is not called.
@@ -114,10 +115,12 @@ async function ask(question: Question, { config, content, gate, answer, log }: C
   }
 
   try {
+    const started = Date.now();
     const { reply: raw, usage } = await answer(question);
+    const ms = Date.now() - started;
     const cost = gateCost + answerCost(usage, config.prices);
     const grounded = raw && groundReply(raw, content);
-    log(grounded ? 'answer' : 'answer not usable', { tag: raw?.tag, passage_ids: raw?.passage_ids, cost });
+    log(grounded ? 'answer' : 'answer not usable', { tag: raw?.tag, passage_ids: raw?.passage_ids, cost, ms, output_tokens: usage.output_tokens });
     return { reply: grounded || noAnswer(), cost, gate: verdict };
   } catch (err) {
     log('answer failed', { error: (err as Error).message });

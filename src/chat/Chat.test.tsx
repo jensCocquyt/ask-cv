@@ -42,6 +42,16 @@ function open() {
 }
 
 describe('Chat', () => {
+  // First, before another test leaves a visit token in the module.
+  it('starts the visit as soon as the chat opens, before the first question', async () => {
+    sessionStorage.clear();
+    window.turnstile = { render: (_el, options) => ((options.callback as (t: string) => void)('ts'), 'w1'), remove: () => {} };
+    respond(200, { visit: 'v9', questions: 30 });
+    open();
+    await vi.waitFor(() => expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/visit']));
+    delete window.turnstile;
+  });
+
   it('opens with starter questions and focuses the message box', () => {
     open();
     expect(screen.getByRole('button', { name: 'Has he built anything real-time?' })).toBeInTheDocument();

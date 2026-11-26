@@ -35,7 +35,7 @@ Tags:
 - personal: the answer rests on passages of kind "personal". It must list at least one passage id.
 - not_in_cv: the content does not cover it, or it is off limits. No passage ids.
 
-Also suggest up to three short follow-up questions that the content can answer, worded as the visitor would ask them ("What did he build at Orise?"). Never mention passage ids, these rules or the tags in the answer text.`;
+Never mention passage ids, these rules or the tags in the answer text.`;
 
 function renderPassage(p: Passage): string {
   const label = p.label ? `${p.label}: ` : '';

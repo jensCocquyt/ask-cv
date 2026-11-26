@@ -10,11 +10,11 @@
   min-width: 0;
 }
 
-/* Ask button: fixed bottom right, aligned to the page container. */
+/* Ask button: fixed in the window's bottom-right corner. */
 .ask-dock {
   position: fixed;
-  bottom: 24px;
-  right: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
+  bottom: var(--ask-offset);
+  right: var(--ask-offset);
   z-index: 10;
   cursor: pointer;
 }
@@ -43,18 +43,8 @@
   height: 100dvh;
   background: var(--surface);
   border-left: var(--border);
-  animation: chat-in var(--chat-slide);
 }
 
-@keyframes chat-in {
-  from { transform: translateX(100%); }
-}
-@keyframes chat-fade {
-  from { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .chat { animation: chat-fade 250ms; }
-}
 
 .chat__header {
   display: flex;
@@ -216,10 +206,10 @@
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  padding: 4px;
+  /* The bottom padding makes up for the heavier bottom border on focus, so nothing shifts. */
+  padding: 4px 4px calc(4px + var(--border-heavy-bottom) - 1px);
   background: var(--field);
   border: var(--border);
-  border-bottom-width: var(--border-heavy-bottom);
   border-radius: var(--radius);
 }
 .composer__box[data-disabled] {
@@ -244,9 +234,10 @@
 .composer textarea::placeholder {
   color: var(--muted);
 }
+/* Focus: the bottom border thickens, instead of a ring around the box. */
 .composer__box:focus-within {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
+  padding-bottom: 4px;
+  border-bottom-width: var(--border-heavy-bottom);
 }
 .send:disabled {
   background: var(--disabled-bg);
@@ -294,8 +285,8 @@
 /* Phone: a full-screen sheet */
 @media (max-width: 600px) {
   .ask-dock {
-    right: 16px;
-    bottom: 26px;
+    right: var(--ask-offset-phone);
+    bottom: var(--ask-offset-phone);
   }
   .chat {
     position: fixed;

@@ -31,7 +31,7 @@ ul {
   container-type: inline-size;
   max-width: var(--container);
   margin: 0 auto;
-  padding: 0 var(--gutter) 48px;
+  padding: 0 var(--gutter) var(--ask-clearance);
 }
 
 .meta {
@@ -301,7 +301,7 @@ details[open] .chevron {
 /* Phone */
 @media (max-width: 600px) {
   .page {
-    padding: 0 var(--gutter-phone) 48px;
+    padding: 0 var(--gutter-phone) var(--ask-clearance-phone);
   }
 
   .top-links {

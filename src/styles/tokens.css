@@ -80,8 +80,12 @@
   /* Elevation */
   --shadow-ask: 0 6px 18px rgba(22, 24, 27, 0.16);
 
-  /* Motion */
-  --chat-slide: 250ms ease-out;
+  /* Ask button: its offset from the window corner, and the room the page keeps under the footer for it */
+  --ask-height: 52px;
+  --ask-offset: 24px;
+  --ask-offset-phone: 16px;
+  --ask-clearance: calc(var(--ask-height) + 2 * var(--ask-offset));
+  --ask-clearance-phone: calc(var(--ask-height) + 2 * var(--ask-offset-phone));
 }
 
 /* The highlighter: a hand-drawn stroke with slanted, faded ends.
@@ -111,7 +115,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 52px;
+  height: var(--ask-height);
   padding: 0 22px 0 18px;
   background: var(--accent);
   color: var(--ink);
@@ -137,6 +141,3 @@
 .tag--personal { border: var(--border); }                                     /* Personal, Outside what I do, Limit reached */
 .tag--status   { border: 1px solid var(--border-quiet); }                     /* AI assistant, Reading the CV */
 
-@media (prefers-reduced-motion: reduce) {
-  :root { --chat-slide: 0ms; }
-}

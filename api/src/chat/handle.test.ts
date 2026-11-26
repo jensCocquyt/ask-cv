@@ -19,7 +19,7 @@ function deps(over: Partial<ChatDeps> = {}): ChatDeps {
     content,
     gate: vi.fn<Gate>(async () => ({ pass: true, scores })),
     answer: vi.fn<AnswerModel>(async () => ({
-      reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [], follow_ups: [] },
+      reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] },
       usage: { input_tokens: 1000, output_tokens: 100 },
     })),
     quota: null,
@@ -73,7 +73,7 @@ describe('handleChat', () => {
   it('gives "No answer" for an ungrounded, empty or failed answer', async () => {
     const ungrounded = deps({
       answer: async () => ({
-        reply: { tag: 'from_cv', answer: 'He worked at NASA.', passage_ids: ['experience.nasa'], requirements: [], follow_ups: [] },
+        reply: { tag: 'from_cv', answer: 'He worked at NASA.', passage_ids: ['experience.nasa'], requirements: [] },
         usage: { input_tokens: 1000, output_tokens: 100 },
       }),
     });

@@ -9,7 +9,7 @@ This file is the source of truth for layout, components, states, behaviour and c
 
 ## 1. The product in three sentences
 
-A visitor lands on a real, complete CV: name, one sentence, experience, skills, selected work. One yellow button, bottom right, opens a chat with an AI assistant that answers questions about Jens.
+A visitor lands on a real, complete CV: name, a short intro, experience, skills, selected work. One yellow button, bottom right, opens a chat with an AI assistant that answers questions about Jens.
 
 The CV must be fully usable by someone who never opens the chat.
 
@@ -18,7 +18,7 @@ The CV must be fully usable by someone who never opens the chat.
 | Topic | Decision |
 |---|---|
 | Home | CV first. No ask input at the top. One "Ask about Jens" button that stays bottom right. |
-| Header | The name as the title plus one short sentence. Nothing longer: "nobody reads it". |
+| Header | The name as the title plus a short intro of at most two sentences. Nothing longer: "nobody reads it". |
 | Chat position | A column docked on the right. It can be closed and reopened; the conversation is kept for the visit. |
 | Chat style | Bubbles. It must always be obvious who said what. No badges, names or source tags on messages (Jens, 2026-11-26: "way too complex"). |
 | Personal content | Never printed in the visible CV. It appears only inside chat answers. |
@@ -56,7 +56,7 @@ All values are in `tokens.css`. Summary:
 |---|---|---|
 | `--paper` | `#F3F4F1` | Page background, text on ink |
 | `--ink` | `#16181B` | Text, strong borders, "You" bubble, badges |
-| `--text-2` | `#2B3036` | Intro sentence |
+| `--text-2` | `#2B3036` | Intro |
 | `--text-3` | `#3D434A` | Secondary text, labels |
 | `--muted` | `#4F555C` | Dates, meta, footnotes |
 | `--dim` | `#5C6269` | Dimmed text (still 4.5:1). Was for CV marking (7.3, dropped) |
@@ -79,7 +79,7 @@ Yellow is never the only signal.
 | Section title (h2) | IBM Plex Serif | 26 / 1.2 | 500 | "The CV at a glance" |
 | Column title (h3) | IBM Plex Serif | 20 | 500 | Experience, Selected work, Skills, Education |
 | Chat title | IBM Plex Serif italic | 19 | 400 | "Ask about Jens" in the panel header |
-| Intro | Instrument Sans | 20 / 1.45 | 400 | one sentence, max 620px wide |
+| Intro | Instrument Sans | 20 / 1.45 | 400 | at most two sentences, max 620px wide |
 | Body | Instrument Sans | 16 / 1.5 | 400 | names in rows are 600 |
 | Chat text | Instrument Sans | 15.5 / 1.55 | 400 | |
 | Meta | Instrument Sans | 14 | 400 | |
@@ -105,10 +105,10 @@ Marked passages use a hand-drawn stroke: slanted, slightly faded ends and uneven
 Top to bottom:
 
 1. **Top bar.** Left: mono uppercase eyebrow "Senior full-stack engineer · Ghent". Right: "Contact" link and an outlined "Download CV" button with a download icon. Bottom border 1px `--rule-strong`. No section menu.
-2. **Header.** Padding 56px top, 48px bottom. Left: the name (h1) and the one-sentence intro. Right, bottom-aligned: a 124×156 portrait slot (see open items).
+2. **Header.** Padding 56px top, 48px bottom. Left: the name (h1) and the intro. Right, bottom-aligned: a 124×156 portrait slot (see open items).
 3. **The CV at a glance.** 3px ink rule, then the h2. One column, sections 52px apart: Skills, Experience, Education. Skills labels, years and company names share the same columns (132px, then 212px).
 4. **Footer.** 1px ink rule. Left: contact links. Right: mono "CV last updated [MONTH YEAR]".
-5. **Ask button.** Sticky, 24px from the bottom, right-aligned to the container.
+5. **Ask button.** Fixed 24px from the bottom and right of the window. The page keeps the button's height plus twice its offset (`--ask-clearance`) under the footer, so the button never covers it.
 
 **Column head.** Serif h3 on the left. On the right a quiet underlined link to the full section: "Read the roles", "Open the projects", "Where each was used". Education has none.
 
@@ -129,7 +129,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 
 - 52px high, padding 0 22px 0 18px, `--accent` fill, 1px ink border with a 3px bottom border, radius 4px, soft shadow `0 6px 18px rgba(22,24,27,.16)`.
 - Speech-bubble outline icon (18px) and the label "Ask about Jens", 16px/600.
-- Sticky bottom right on desktop; fixed bottom right on phone (16px from the right, 26px from the bottom).
+- Fixed bottom right: 24px from both edges on desktop, 16px on phone (`--ask-offset`, `--ask-offset-phone`).
 - After at least one answer in this visit, the label is "Back to the conversation" followed by a count badge (answers so far).
 - Hidden while the chat is open.
 
@@ -141,7 +141,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 - In the narrower column the CV keeps its order and columns; the line on what was built wraps sooner. When the column is 640px or narrower (a small window with the chat docked), the CV rows stack as on the phone (section 8).
 - The chat column is the height of the window; the message list scrolls inside it and the message box stays at the bottom. (The canvas frames are drawn taller only to show a whole thread.)
 - "Close" returns to the full-width page. The conversation is kept for the visit. "Start over" clears it.
-- Motion: one slide of about 250ms; with `prefers-reduced-motion`, a cross-fade.
+- No motion: the chat appears at once. (A slide was dropped: the page reflowing behind it looked like a redraw.)
 
 ### 7.2 Anatomy
 
@@ -157,7 +157,7 @@ Kept deliberately bare: no avatars, names, labels or source tags.
 
 **Starter questions.** Before the first question the list shows only the three starters, right-aligned outlined bubbles (1px ink, radius 14 14 4 14, min-height 44px). No suggestions after answers.
 
-**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border, 4px bottom border) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy" and, once there is a conversation, "· Start over".
+**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border; the bottom border thickens to 4px while it has focus, with no focus ring) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy" and, once there is a conversation, "· Start over".
 
 ### 7.3 Marking the CV
 
@@ -186,7 +186,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 
 ## 8. Phone (390px)
 
-- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro sentence at 17px. Then the CV sections stacked full width: Skills (area label above its skills), Experience (one line per role: company, years on the right; when the row is open the line on what was built shows under the company, then the card at full width with the period under the role title), Education.
+- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro at 17px. Then the CV sections stacked full width: Skills (area label above its skills), Experience (one line per role: company, years on the right; when the row is open the line on what was built shows under the company, then the card at full width with the period under the role title), Education.
 - The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px and with the chat docked (section 7.1). The top bar and name keep the desktop layout there.
 - **Ask button.** Fixed bottom right, same style as desktop.
 - **Chat.** A full-screen sheet, the same as the desktop column. The × closes it, and the Ask button then reads "Back to the conversation".
@@ -210,7 +210,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Place | Copy |
 |---|---|
 | Eyebrow | Senior full-stack engineer · Ghent |
-| Intro sentence | Full-stack engineer who likes to build things from start to finish. |
+| Intro | I like taking real-life problems from start to finish, from the architecture to the cloud. Lately AI is what excites me most, both what you can build with it and how it changes the way we build software. |
 | CV heading | The CV at a glance |
 | Quiet links | Read the roles · Open the projects · Where each was used |
 | Ask button | Ask about Jens / Back to the conversation |
@@ -242,7 +242,6 @@ Copy rules: short, plain sentences. No exclamation marks, no emoji, no marketing
 - Whether Vinyl Librarian is public and can be listed.
 - Languages the assistant answers in.
 - How many days questions are kept, and the visit limit.
-- Final wording of the intro sentence.
 
 **Not designed yet**
 - The full sections behind "Read the roles", "Open the projects" and "Where each was used".

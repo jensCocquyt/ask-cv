@@ -139,6 +139,13 @@ ul {
   gap: 20px;
 }
 
+/* Text links, as tall as a touch target */
+.top-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+
 /* A text link like Contact, in ink and heavier: it is the main action up here */
 .download {
   font: 600 var(--size-small) var(--font-sans);

@@ -208,7 +208,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Place | Copy |
 |---|---|
 | Eyebrow | Senior full-stack engineer · Ghent |
-| Intro sentence | Full-stack engineer who likes to build things from start to finish. |
+| Intro sentence | I like taking real-life problems from start to finish, from the architecture to the cloud. Lately AI is what excites me most, both what you can build with it and how it changes the way we build software. |
 | CV heading | The CV at a glance |
 | Quiet links | Read the roles · Open the projects · Where each was used |
 | Ask button | Ask about Jens / Back to the conversation |

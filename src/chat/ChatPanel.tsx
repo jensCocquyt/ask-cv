@@ -8,8 +8,8 @@ type ChatState = ReturnType<typeof useChat>;
 
 const GROUPS: [Evidence, string][] = [
   ['backed', 'In the CV'],
-  ['thin', 'Thin'],
-  ['none', 'Not found'],
+  ['thin', 'Briefly mentioned'],
+  ['none', 'Not in the CV'],
 ];
 
 export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => void }) {

@@ -158,7 +158,7 @@ describe('Chat', () => {
       suggestions: [],
     } satisfies ChatReply);
     await ask('Does he fit?');
-    expect(screen.getByText('Not found:').parentElement).toHaveTextContent('Not found: Kotlin, Go');
+    expect(screen.getByText('Not in the CV:').parentElement).toHaveTextContent('Not in the CV: Kotlin, Go');
     expect(screen.queryByRole('link')).toBeNull();
   });
 

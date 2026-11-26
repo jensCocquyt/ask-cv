@@ -118,6 +118,7 @@ function Requirements({ items }: { items: Requirement[] }) {
 function AssistantMessage({ status, children }: { status?: boolean; children: ReactNode }) {
   return (
     <div className="bubble bubble--ai" role={status ? 'status' : undefined}>
+      <span className="visually-hidden">Assistant:</span>
       {children}
     </div>
   );
@@ -126,6 +127,7 @@ function AssistantMessage({ status, children }: { status?: boolean; children: Re
 function VisitorMessage({ text }: { text: string }) {
   return (
     <div className="bubble bubble--you">
+      <span className="visually-hidden">You:</span>
       <p className="bubble__full">{text}</p>
     </div>
   );

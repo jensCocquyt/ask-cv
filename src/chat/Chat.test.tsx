@@ -62,6 +62,8 @@ describe('Chat', () => {
     expect(sentBody(0)).toMatchObject({ message: 'Has he built anything real-time?', history: [] });
     expect(sentBody(0).visit).toMatch(/^v/);
     expect(screen.getByText(fromCv.answer)).toBeInTheDocument();
+    expect(screen.getByText(fromCv.answer).parentElement).toHaveTextContent(/^Assistant:/);
+    expect(screen.getByText('Has he built anything real-time?').parentElement).toHaveTextContent(/^You:/);
     expect(screen.queryByRole('button', { name: 'Which stack did he use there?' })).toBeNull();
   });
 

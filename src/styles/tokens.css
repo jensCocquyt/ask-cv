@@ -98,6 +98,7 @@
   --radius-highlighter: 9px 3px 11px 4px / 5px 12px 4px 10px;
   --highlighter-grow: 0.2em;   /* how much taller it is than the line of text */
   --highlighter-reach: 6px;    /* how far the stroke runs past the text */
+  --highlighter-rest: inset(64% 0 0);  /* the part under a link before hover */
   --highlighter-fade: 120ms ease-out;
 }
 

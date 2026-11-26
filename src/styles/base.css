@@ -58,6 +58,7 @@ ul {
    Drawn behind the text, so nothing moves. */
 .quiet-link,
 .contact-links a,
+.download,
 .company {
   position: relative;
   isolation: isolate;
@@ -65,6 +66,7 @@ ul {
 
 .quiet-link::after,
 .contact-links a::after,
+.download::after,
 .company::after {
   content: '';
   position: absolute;
@@ -77,14 +79,31 @@ ul {
   background: var(--highlighter);
   border-radius: var(--radius-highlighter);
   opacity: 0;
-  transition: opacity var(--highlighter-fade);
+  transition:
+    opacity var(--highlighter-fade),
+    clip-path var(--highlighter-fade);
+}
+
+/* A link shows the foot of the stroke under its text; hover shows all of it. */
+.quiet-link::after,
+.contact-links a::after,
+.download::after {
+  opacity: 1;
+  clip-path: var(--highlighter-rest);
+}
+
+/* Download CV is a button here and fills on hover instead; on phone it is a text link. */
+.download::after {
+  display: none;
 }
 
 @media (hover: hover) {
   .quiet-link:hover::after,
   .contact-links a:hover::after,
+  .download:hover::after,
   .role-line:hover .company::after {
     opacity: 1;
+    clip-path: inset(0);
   }
 
   .quiet-link:hover {
@@ -99,6 +118,7 @@ ul {
 @media (prefers-reduced-motion: reduce) {
   .quiet-link::after,
   .contact-links a::after,
+  .download::after,
   .company::after {
     transition: none;
   }
@@ -366,6 +386,14 @@ details[open] .chevron {
     border: 0;
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  .download::after {
+    display: block;
+  }
+
+  .download:hover {
+    background: none;
   }
 
   .download svg {

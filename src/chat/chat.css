@@ -13,8 +13,8 @@
 /* Ask button: fixed in the window's bottom-right corner. */
 .ask-dock {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
+  bottom: var(--ask-offset);
+  right: var(--ask-offset);
   z-index: 10;
   cursor: pointer;
 }
@@ -284,8 +284,8 @@
 /* Phone: a full-screen sheet */
 @media (max-width: 600px) {
   .ask-dock {
-    right: 16px;
-    bottom: 26px;
+    right: var(--ask-offset-phone);
+    bottom: var(--ask-offset-phone);
   }
   .chat {
     position: fixed;

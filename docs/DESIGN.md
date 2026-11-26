@@ -108,7 +108,7 @@ Top to bottom:
 2. **Header.** Padding 56px top, 48px bottom. Left: the name (h1) and the one-sentence intro. Right, bottom-aligned: a 124×156 portrait slot (see open items).
 3. **The CV at a glance.** 3px ink rule, then the h2. One column, sections 52px apart: Skills, Experience, Education. Skills labels, years and company names share the same columns (132px, then 212px).
 4. **Footer.** 1px ink rule. Left: contact links. Right: mono "CV last updated [MONTH YEAR]".
-5. **Ask button.** Fixed 24px from the bottom and right of the window. The page keeps 112px under the footer so the button never covers it.
+5. **Ask button.** Fixed 24px from the bottom and right of the window. The page keeps the button's height plus twice its offset (`--ask-clearance`) under the footer, so the button never covers it.
 
 **Column head.** Serif h3 on the left. On the right a quiet underlined link to the full section: "Read the roles", "Open the projects", "Where each was used". Education has none.
 
@@ -127,7 +127,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 
 - 52px high, padding 0 22px 0 18px, `--accent` fill, 1px ink border with a 3px bottom border, radius 4px, soft shadow `0 6px 18px rgba(22,24,27,.16)`.
 - Speech-bubble outline icon (18px) and the label "Ask about Jens", 16px/600.
-- Fixed bottom right: 24px on desktop; 16px from the right and 26px from the bottom on phone (104px kept under the footer).
+- Fixed bottom right: 24px from both edges on desktop, 16px on phone (`--ask-offset`, `--ask-offset-phone`).
 - After at least one answer in this visit, the label is "Back to the conversation" followed by a count badge (answers so far).
 - Hidden while the chat is open.
 

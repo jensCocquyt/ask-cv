@@ -31,8 +31,7 @@ ul {
   container-type: inline-size;
   max-width: var(--container);
   margin: 0 auto;
-  /* Room under the footer for the Ask button */
-  padding: 0 var(--gutter) 112px;
+  padding: 0 var(--gutter) var(--ask-clearance);
 }
 
 .meta {
@@ -288,7 +287,7 @@ details[open] .chevron {
 /* Phone */
 @media (max-width: 600px) {
   .page {
-    padding: 0 var(--gutter-phone) 104px;
+    padding: 0 var(--gutter-phone) var(--ask-clearance-phone);
   }
 
   .top-links {

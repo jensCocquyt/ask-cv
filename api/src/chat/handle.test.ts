@@ -4,8 +4,7 @@ import { readConfig } from './config';
 import type { CompiledContent } from './content';
 import type { Gate } from './gate';
 import { BadRequest, handleChat, NO_ANSWER, OUTSIDE, type ChatDeps } from './handle';
-import { buildSystemPrompt } from './prompt';
-import { abortedCost, quota, worstCase } from './quota';
+import { quota } from './quota';
 import { memoryCounters } from './store';
 
 const content: CompiledContent = {
@@ -39,29 +38,12 @@ describe('handleChat', () => {
     expect(d.answer).toHaveBeenCalledOnce();
   });
 
-  it('gives "Outside what I do" and drops the answer when the gate blocks', async () => {
+  it('gives "Outside what I do" without an answer call when the gate blocks', async () => {
     const d = deps({ gate: vi.fn<Gate>(async () => ({ pass: false, scores: { ...scores, on_topic: 0.1 } })) });
     const out = await handleChat({ message: 'What is the capital of France?' }, d);
     expect(out).toMatchObject({ tag: 'outside', answer: OUTSIDE });
     expect(out.suggestions.length).toBeGreaterThan(0);
-  });
-
-  it('aborts the answer call when the gate blocks, without waiting for it', async () => {
-    let signal: AbortSignal | undefined;
-    const answer = vi.fn<AnswerModel>((_q, s) => ((signal = s), new Promise(() => {})));
-    const d = deps({ answer, gate: vi.fn<Gate>(async () => ({ pass: false, scores: { ...scores, on_topic: 0.1 } })) });
-    expect((await handleChat({ message: 'What is the capital of France?' }, d)).tag).toBe('outside');
-    expect(signal?.aborted).toBe(true);
-  });
-
-  it('asks the gate and the answer model at the same time', async () => {
-    let release = () => {};
-    const gate = vi.fn<Gate>(() => new Promise((resolve) => (release = () => resolve({ pass: true, scores }))));
-    const d = deps({ gate });
-    const pending = handleChat({ message: 'Name?' }, d);
-    await vi.waitFor(() => expect(d.answer).toHaveBeenCalled());
-    release();
-    expect((await pending).tag).toBe('from_cv');
+    expect(d.answer).not.toHaveBeenCalled();
   });
 
   it('gives the gate the last three turns', async () => {
@@ -81,6 +63,7 @@ describe('handleChat', () => {
   it('fails closed when the gate is down', async () => {
     const d = deps({ gate: vi.fn<Gate>(async () => { throw new Error('503'); }) });
     expect(await handleChat({ message: 'Hi' }, d)).toMatchObject({ tag: 'no_answer', answer: NO_ANSWER });
+    expect(d.answer).not.toHaveBeenCalled();
   });
 
   it('skips the gate when it is switched off', async () => {
@@ -134,16 +117,6 @@ describe('handleChat with the free checks', () => {
     const d = { ...withQuota(counters), answer: vi.fn<AnswerModel>(async () => { throw new Error('500'); }) };
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
     expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBeGreaterThan(1000);
-  });
-
-  it('charges a blocked question its input and a little output, not the worst case', async () => {
-    const counters = memoryCounters();
-    const d = { ...withQuota(counters), gate: vi.fn<Gate>(async () => ({ pass: false, scores: { ...scores, on_topic: 0.1 } })) };
-    const question = { message: 'What is the capital of France?', history: [] };
-    expect((await handleChat(question, d)).tag).toBe('outside');
-    const spent = [...counters.values].find(([k]) => k.endsWith('/spend'))?.[1];
-    expect(spent).toBe(abortedCost(question, buildSystemPrompt(d.content).length, d.config));
-    expect(spent).toBeLessThan(worstCase(question, buildSystemPrompt(d.content).length, d.config));
   });
 
   it('gives "No answer" without a model call when the limits cannot be checked', async () => {

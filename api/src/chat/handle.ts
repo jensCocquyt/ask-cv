@@ -3,7 +3,7 @@ import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import type { Gate, GateScores } from './gate';
 import { buildSystemPrompt } from './prompt';
-import { abortedCost, answerCost, worstCase, type Admission, type Quota } from './quota';
+import { answerCost, worstCase, type Admission, type Quota } from './quota';
 import type { ChatReply, Question } from './types';
 
 // Copy from DESIGN.md 7.5 and 10.
@@ -98,44 +98,32 @@ async function checkAndAsk(question: Question, deps: ChatDeps): Promise<Outcome>
   return outcome;
 }
 
-/**
- * The gate and the answer model run at the same time, so the visitor waits for one call, not two.
- * When the gate blocks or fails, the answer call is aborted and charged as its full input plus a little output.
- */
 async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps): Promise<Outcome> {
   const gateCost = gate ? config.prices.gateCall : 0;
-  const started = Date.now();
-  const abort = new AbortController();
-  const answering = answer(question, abort.signal).then(
-    (result) => ({ ...result, ms: Date.now() - started }),
-    (err: Error) => ({ error: err, ms: Date.now() - started }),
-  );
-
   let verdict: Outcome['gate'];
   if (gate) {
     try {
+      const started = Date.now();
       verdict = await gate(question);
       log('gate', { pass: verdict.pass, ms: Date.now() - started, ...verdict.scores });
-      if (!verdict.pass) {
-        abort.abort();
-        return { reply: outside(), cost: abortedCost(question, buildSystemPrompt(content).length, config), gate: verdict };
-      }
+      if (!verdict.pass) return { reply: outside(), cost: gateCost, gate: verdict };
     } catch (err) {
-      // Fail closed: without the gate's verdict there is no answer.
-      abort.abort();
+      // Fail closed: without the gate's verdict the answer model is not called.
       log('gate failed', { error: (err as Error).message });
-      return { reply: noAnswer(), cost: abortedCost(question, buildSystemPrompt(content).length, config) };
+      return { reply: noAnswer(), cost: gateCost };
     }
   }
 
-  const result = await answering;
-  if ('error' in result) {
-    log('answer failed', { error: result.error.message, ms: result.ms });
+  try {
+    const started = Date.now();
+    const { reply: raw, usage } = await answer(question);
+    const ms = Date.now() - started;
+    const cost = gateCost + answerCost(usage, config.prices);
+    const grounded = raw && groundReply(raw, content);
+    log(grounded ? 'answer' : 'answer not usable', { tag: raw?.tag, passage_ids: raw?.passage_ids, cost, ms, output_tokens: usage.output_tokens });
+    return { reply: grounded || noAnswer(), cost, gate: verdict };
+  } catch (err) {
+    log('answer failed', { error: (err as Error).message });
     return { reply: noAnswer(), gate: verdict };
   }
-  const { reply: raw, usage } = result;
-  const cost = gateCost + answerCost(usage, config.prices);
-  const grounded = raw && groundReply(raw, content);
-  log(grounded ? 'answer' : 'answer not usable', { tag: raw?.tag, passage_ids: raw?.passage_ids, cost, ms: result.ms, output_tokens: usage.output_tokens });
-  return { reply: grounded || noAnswer(), cost, gate: verdict };
 }

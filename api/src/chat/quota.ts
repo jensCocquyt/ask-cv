@@ -74,7 +74,18 @@ const OVERHEAD_TOKENS = 2000;
 
 /** The most a question can cost: a token per character of input, the full output cap, and the gate. */
 export function worstCase(question: Question, systemChars: number, config: ChatConfig): number {
+  return answerCost({ input_tokens: inputTokens(question, systemChars), output_tokens: config.answer.maxTokens }, config.prices) + config.prices.gateCall;
+}
+
+/** Output tokens an answer call can produce before the gate's verdict aborts it (the gate answers in well under a second). */
+const ABORTED_OUTPUT_TOKENS = 300;
+
+/** What a question costs when the gate blocks it and the answer call is aborted: the full input, a little output. */
+export function abortedCost(question: Question, systemChars: number, config: ChatConfig): number {
+  return answerCost({ input_tokens: inputTokens(question, systemChars), output_tokens: ABORTED_OUTPUT_TOKENS }, config.prices) + config.prices.gateCall;
+}
+
+function inputTokens(question: Question, systemChars: number) {
   const historyChars = question.history.reduce((n, t) => n + t.text.length, 0);
-  const input = systemChars + question.message.length + historyChars + OVERHEAD_TOKENS;
-  return answerCost({ input_tokens: input, output_tokens: config.answer.maxTokens }, config.prices) + config.prices.gateCall;
+  return systemChars + question.message.length + historyChars + OVERHEAD_TOKENS;
 }

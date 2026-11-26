@@ -4,7 +4,8 @@ import { readConfig } from './config';
 import type { CompiledContent } from './content';
 import type { Gate } from './gate';
 import { BadRequest, handleChat, NO_ANSWER, OUTSIDE, type ChatDeps } from './handle';
-import { quota } from './quota';
+import { buildSystemPrompt } from './prompt';
+import { abortedCost, quota, worstCase } from './quota';
 import { memoryCounters } from './store';
 
 const content: CompiledContent = {
@@ -135,11 +136,14 @@ describe('handleChat with the free checks', () => {
     expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBeGreaterThan(1000);
   });
 
-  it('keeps the reservation when the gate blocks and the answer call is aborted', async () => {
+  it('charges a blocked question its input and a little output, not the worst case', async () => {
     const counters = memoryCounters();
     const d = { ...withQuota(counters), gate: vi.fn<Gate>(async () => ({ pass: false, scores: { ...scores, on_topic: 0.1 } })) };
-    expect((await handleChat({ message: 'What is the capital of France?' }, d)).tag).toBe('outside');
-    expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBeGreaterThan(1000);
+    const question = { message: 'What is the capital of France?', history: [] };
+    expect((await handleChat(question, d)).tag).toBe('outside');
+    const spent = [...counters.values].find(([k]) => k.endsWith('/spend'))?.[1];
+    expect(spent).toBe(abortedCost(question, buildSystemPrompt(d.content).length, d.config));
+    expect(spent).toBeLessThan(worstCase(question, buildSystemPrompt(d.content).length, d.config));
   });
 
   it('gives "No answer" without a model call when the limits cannot be checked', async () => {

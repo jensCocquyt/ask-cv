@@ -3,7 +3,7 @@ import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import type { Gate, GateScores } from './gate';
 import { buildSystemPrompt } from './prompt';
-import { answerCost, worstCase, type Admission, type Quota } from './quota';
+import { abortedCost, answerCost, worstCase, type Admission, type Quota } from './quota';
 import type { ChatReply, Question } from './types';
 
 // Copy from DESIGN.md 7.5 and 10.
@@ -100,8 +100,7 @@ async function checkAndAsk(question: Question, deps: ChatDeps): Promise<Outcome>
 
 /**
  * The gate and the answer model run at the same time, so the visitor waits for one call, not two.
- * When the gate blocks or fails, the answer call is aborted. Its partial cost isn't known, so the question
- * keeps its full worst-case reservation.
+ * When the gate blocks or fails, the answer call is aborted and charged as its full input plus a little output.
  */
 async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps): Promise<Outcome> {
   const gateCost = gate ? config.prices.gateCall : 0;
@@ -119,13 +118,13 @@ async function ask(question: Question, { config, content, gate, answer, log }: C
       log('gate', { pass: verdict.pass, ms: Date.now() - started, ...verdict.scores });
       if (!verdict.pass) {
         abort.abort();
-        return { reply: outside(), gate: verdict };
+        return { reply: outside(), cost: abortedCost(question, buildSystemPrompt(content).length, config), gate: verdict };
       }
     } catch (err) {
       // Fail closed: without the gate's verdict there is no answer.
       abort.abort();
       log('gate failed', { error: (err as Error).message });
-      return { reply: noAnswer() };
+      return { reply: noAnswer(), cost: abortedCost(question, buildSystemPrompt(content).length, config) };
     }
   }
 

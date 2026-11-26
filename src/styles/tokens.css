@@ -75,7 +75,6 @@
   --card-gap: 12px;            /* between its blocks */
   --tag-gap: 6px;              /* between stack tags, and between list lines */
   --list-indent: 18px;         /* bullet lists */
-  --skill-pad: 6px;            /* Skills lines */
   --target: 44px;              /* minimum touch target */
 
   /* Elevation */

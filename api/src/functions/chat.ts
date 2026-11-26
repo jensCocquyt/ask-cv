@@ -79,6 +79,8 @@ async function answer({ body, visit, ip, ready, context }: Call<Ready>): Promise
 
   // The answer goes out while it is written. The function isn't done until the stream ends, so the logs still land.
   const events = new PassThrough();
+  // A visitor who leaves mid-answer must not take the worker down. The question is still finished, booked and logged.
+  events.on('error', (err) => context.warn('the answer stream broke', err.message));
   function send(event: ChatEvent) {
     events.write(`data: ${JSON.stringify(event)}\n\n`);
   }

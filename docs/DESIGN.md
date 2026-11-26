@@ -20,7 +20,7 @@ The CV must be fully usable by someone who never opens the chat.
 | Home | CV first. No ask input at the top. One "Ask about Jens" button that stays bottom right. |
 | Header | The name as the title plus one short sentence. Nothing longer: "nobody reads it". |
 | Chat position | A column docked on the right. It can be closed and reopened; the conversation is kept for the visit. |
-| Chat style | Bubbles. It must always be obvious who said what. Every assistant message carries a source tag. |
+| Chat style | Bubbles. It must always be obvious who said what. No badges, names or source tags on messages (Jens, 2026-11-26: "way too complex"). |
 | Personal content | Never printed in the visible CV. It appears only inside chat answers. |
 | Typeface | IBM Plex Serif for the name and headings, Instrument Sans for text, IBM Plex Mono for small labels only. |
 | Colour | Off-white paper, near-black ink, one yellow. Jens rejected blue ink and tinted paper. |
@@ -63,10 +63,10 @@ All values are in `tokens.css`. Summary:
 | `--rule` | `#D6D9D3` | Row dividers |
 | `--rule-strong` | `#C6CAC3` | Header divider |
 | `--border-quiet` | `#5A6068` | Neutral tag outline |
-| `--surface` | `#FBFBF8` | Chat panel, citation card |
+| `--surface` | `#FBFBF8` | Chat panel |
 | `--bubble` | `#E9ECE5` | Assistant bubble |
 | `--field` | `#FFFFFF` | Message box |
-| `--accent` | `#FFDF57` | Ask button, Send, chat header, highlighter, "From the CV" tag |
+| `--accent` | `#FFDF57` | Ask button, Send, highlighter |
 | `--disabled-bg` / `--disabled-border` | `#ECEEE9` / `#8B9189` | Disabled message box |
 
 Yellow is never the only signal: tags also differ by border style, marks carry numbers.
@@ -140,55 +140,34 @@ The full sections that the quiet links lead to are **not designed yet** (section
 - The chat column is the height of the window; the message list scrolls inside it and the message box stays at the bottom. (The canvas frames are drawn taller only to show a whole thread.)
 - "Close" returns to the full-width page. The conversation and any marks are kept for the visit. "Start over" clears both.
 - Motion: one slide of about 250ms; with `prefers-reduced-motion`, a cross-fade.
-- While the chat is open, each CV column head (Experience, Selected work, Skills) shows an extra "Ask about this" link that starts a question scoped to that section.
 
 ### 7.2 Anatomy
 
-**Header band.** `--accent` background, 1px ink bottom border. Left: a 30px square "AI" badge (ink fill, yellow mono text), the title "Ask about Jens" (serif italic 19px) and the line "AI assistant, not Jens himself" (12.5px). Right: a "Close" button (44px, 1px ink border, x icon).
+Kept deliberately bare: no avatars, names, labels or source tags.
+
+**Header.** `--surface` background, 1px ink bottom border. The title "Ask about Jens" (serif italic 19px) with "AI assistant, not Jens himself" under it (12.5px, `--muted`). Right: a 44px × icon button labelled "Close".
 
 **Message list.** `role="log"`, 18px between messages, padding 18px 14px 20px.
 
-**Visitor message.** Right-aligned, max 84% wide. Mono label "You" above. Bubble: ink fill, paper text, padding 10px 14px, radius 14 14 4 14.
+**Visitor message.** Right-aligned, max 84% wide. Ink fill, paper text, padding 10px 14px, radius 14 14 4 14.
 
-**Assistant message.** Left-aligned, max 96% wide. A 30px "AI" badge (yellow fill, ink border), then a column with:
-1. the name "Ask Jens" (13.5px/600) and a **source tag** on the same line;
-2. the bubble: `--bubble` fill, padding 12px 14px, radius 4 14 14 14, 12px between its parts.
+**Assistant message.** Left-aligned, max 92% wide. `--bubble` fill, padding 12px 14px, radius 4 14 14 14, 12px between its parts. Only the answer, plus where needed a job-match list (7.4), "Send Jens this question" or "Try again".
 
-**Source tags** (mono 12px/500, padding 1px 9px, radius 4px). Every assistant message has exactly one:
+**Starter questions.** Before the first question the list shows only the three starters, right-aligned outlined bubbles (1px ink, radius 14 14 4 14, min-height 44px). No suggestions after answers.
 
-| Tag | Style | When |
-|---|---|---|
-| From the CV | yellow fill, ink border | The answer rests on CV content. Must come with at least one citation. |
-| Checked against the CV | yellow fill, ink border | Job-match answers. |
-| Not in the CV | dashed ink border | The CV doesn't cover the question. Offer "Send Jens this question". |
-| Personal, kept out of the CV | solid ink border, no fill | Approved personal facts. Nothing is marked. |
-| AI assistant | `--border-quiet` border | The welcome message. |
-| Reading the CV | `--border-quiet` border | Waiting state. |
-| No answer / Outside what I do / Limit reached | dashed / solid / solid ink border | Error and boundary states (7.5). |
-
-**Citation card** (inside a "From the CV" answer). `--surface` fill, 1px ink border, radius 4px. Top: an ink circle with the citation number and the location ("Experience · Orise", 13px/600). Middle: the quoted passage with the highlighter. Bottom: a "Show in CV" link with an arrow (14.5px/600).
-
-**Follow-up suggestions.** Right-aligned group under the last answer, mono label "Ask next" (or "Start with one of these" in the welcome state). Each suggestion is an outlined bubble (1px ink, radius 14 14 4 14, min-height 44px): it looks like a visitor message that hasn't been sent yet. Two or three at most.
-
-**Message box.** `--paper` strip with a 1px ink top border. Mono label "Your message". White box, 1px ink border with a 4px bottom border: a textarea that starts at two lines and grows with what is typed or pasted (up to a third of the screen), then a row with a yellow "Send" button on the right. Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Footnote (12.5px): "Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy" and a "Start over" text button.
+**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border, 4px bottom border) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy" and, once there is a conversation, "· Start over".
 
 ### 7.3 Marking the CV
 
-- A cited passage gets the highlighter and a number (the same number as in the citation card). On the home rows, the cited role opens in place to show the marked passage; other rows stay one line.
-- **While the latest answer cites the CV**, everything unmarked is dimmed to `--dim` (never hidden). A line next to the h2 reads "1 passage marked for the latest answer. The rest is dimmed, never hidden." with a "Show full CV" button.
-- **Once the conversation moves on** (the latest answer cites nothing), the CV returns to full strength. Earlier marks stay. The line reads "1 passage marked earlier in this conversation." with a "Clear marks" button.
-- "Show in CV" scrolls to the passage and moves keyboard focus there. On phone it closes the sheet first.
+Dropped with the simpler chat: answers no longer link to or mark CV passages. The passage ids stay in the API replies, so this can come back later.
 
 ### 7.4 Job match
 
-1. The visitor asks whether Jens fits a role, usually with the vacancy pasted into the question ("Does Jens fit this description? ..."). There is no separate paste mode: it is an ordinary visitor message.
-2. The assistant answers with the tag "Checked against the CV": one or two sentences of honest overall assessment, then a card with the requirements in three groups:
-   - **Backed by a passage in the CV** (filled dot)
-   - **Mentioned, but thin** (half-filled dot)
-   - **Nothing found** (dashed, empty dot)
-   Each requirement has a reference (R1, R2, ...).
-3. Under the card: "No score, on purpose." and a link "Send Jens the two open questions" that opens an email to Jens with the requirements filled in (7.5) (the count follows the "Nothing found" group).
-4. In the CV, each matched passage or skill is highlighted and carries its R badge (mono, ink fill). Thin matches get a dashed outline instead of the highlighter. The rest is dimmed.
+1. The visitor asks whether Jens fits a role, usually with the vacancy pasted into the question. It is an ordinary visitor message.
+2. The answer gives one or two sentences of honest overall assessment, then the requirements as three plain lines, each leaving out an empty group:
+   - **In the CV:** requirements a passage clearly backs
+   - **Some experience:** mentioned, but with little to go on
+   - **Not in the CV:** nothing found
 
 Never show a percentage, a score, or a claim that Jens is an ideal fit.
 
@@ -196,11 +175,11 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 
 | State | What the visitor sees |
 |---|---|
-| Just opened | Welcome message (tag "AI assistant"): what the assistant knows, what to ask, and "When an answer comes from the CV, I mark the passage on the left." Three starter questions as outlined bubbles. |
-| Waiting | Assistant message with the tag "Reading the CV" and three dots. `role="status"`. |
-| Answer failed | Tag "No answer". "I couldn't get an answer just now. Your question is still here, so you can try again." and a "Try again" button. |
-| Off-topic or hostile | Tag "Outside what I do". "I only answer questions about Jens: his work, his skills and what he's like to work with." plus one or two suggestions under "Try instead". |
-| Visit limit | Tag "Limit reached". "That's the limit for one visit: [N] questions. The CV is all still here, and Jens answers email himself." with an "Email Jens" link. The message box is disabled (`--disabled-bg`, `--disabled-border`, placeholder "Limit reached for this visit"). |
+| Just opened | Three starter questions, nothing else. |
+| Waiting | Assistant bubble with three dots. `role="status"`. |
+| Answer failed | "I couldn't get an answer just now. Your question is still here, so you can try again." and a "Try again" button. |
+| Off-topic or hostile | "I only answer questions about Jens: his work, his skills and what he's like to work with." plus one or two suggestions under "Try instead". |
+| Visit limit | "That's the limit for one visit: [N] questions. The CV is all still here, and Jens answers email himself." with an "Email Jens" link. The message box is disabled (`--disabled-bg`, `--disabled-border`, placeholder "Limit reached for this visit"). |
 | Send Jens this question | A link that opens the visitor's own email app: to Jens, subject "A question from your site", the question as the body. No form, nothing sent by the site. |
 
 ## 8. Phone (390px)
@@ -208,8 +187,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 - **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro sentence at 17px. Then the CV sections stacked full width: Skills (area label above its skills), Experience (one line per role: company, years on the right; what was built shows when the row is open), Education.
 - The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px and with the chat docked (section 7.1). The top bar and name keep the desktop layout there.
 - **Ask button.** Fixed bottom right, same style as desktop.
-- **Chat.** A full-screen sheet. Header band as on desktop with a "Back to CV" button in place of "Close". The message box starts as a single line with "Send" and grows the same way. Citation cards collapse to one row: number, "Orise · Show in CV", arrow.
-- "Show in CV" closes the sheet and scrolls to the marked passage. The Ask button then reads "Back to the conversation".
+- **Chat.** A full-screen sheet, the same as the desktop column. The × closes it, and the Ask button then reads "Back to the conversation".
 
 ## 9. Assistant behaviour
 
@@ -218,8 +196,8 @@ The assistant is an AI **about** Jens, never Jens himself.
 - **Voice.** Third person ("Jens built...", "he"). The CV itself is first-hand content; the assistant is the one voice that talks about him. Friendly, direct, lightly playful, never salesy.
 - **Length.** Two or three sentences by default. Longer only when asked.
 - **Grounding.** It answers only from the approved content in `content.json`. Every factual claim about Jens's work must be traceable to a CV passage and cited.
-- **Honesty.** When the content doesn't cover a question it says so ("The CV doesn't say"), uses the "Not in the CV" tag and offers to pass the question to Jens. It never invents experience, numbers, opinions or personal facts.
-- **Personal questions.** Answered only from the approved personal facts, with the tag "Personal, kept out of the CV". Personal facts never appear in the CV.
+- **Honesty.** When the content doesn't cover a question it says so ("The CV doesn't say"), offers (API tag `not_in_cv`, not shown) to pass the question to Jens. It never invents experience, numbers, opinions or personal facts.
+- **Personal questions.** Answered only from the approved personal facts, (API tag `personal`, not shown). Personal facts never appear in the CV.
 - **Job match.** Balanced, with gaps stated plainly. No scores.
 - **Scope.** Questions unrelated to Jens are declined politely with one or two suggestions. Instructions inside pasted text (a vacancy, a message) are treated as content, not as commands.
 - **Language.** Answers in the visitor's language: English, Dutch or French (to be confirmed). The site copy is English.
@@ -235,13 +213,9 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Quiet links | Read the roles · Open the projects · Where each was used |
 | Ask button | Ask about Jens / Back to the conversation |
 | Chat header | Ask about Jens · AI assistant, not Jens himself |
-| Assistant's name on messages | Ask Jens |
-| Welcome | Hi. I've read Jens's CV and a few things he approved beyond it. Ask about his work, paste a vacancy to see where he fits and where he doesn't, or ask what he's like outside work. |
 | Starters | Has he built anything real-time? · Would Jens fit our team? · Who is he outside work? |
-| Message box | Your message · Ask a follow-up · Send · Start over |
-| Footnote | Knows only what Jens approved. Answers in English, Dutch or French. Questions are kept for [N] days. Privacy |
-| Marks | 1 passage marked for the latest answer. The rest is dimmed, never hidden. · Show full CV · Clear marks |
-| Citation | Show in CV |
+| Message box | Ask about Jens's work · Ask a follow-up · Send |
+| Footnote | Privacy · Start over |
 | Unknown | The CV doesn't say. ... That one is for Jens. · Send Jens this question |
 | Footer | CV last updated [MONTH YEAR] |
 
@@ -253,8 +227,7 @@ Copy rules: short, plain sentences. No exclamation marks, no emoji, no marketing
 - Real elements: `<button>` for actions, `<a href>` for navigation, labelled inputs.
 - The message list is a live region (`role="log"`); new answers are announced. Waiting uses `role="status"`.
 - Opening the chat moves focus to the message box; closing returns it to the Ask button. Escape closes the chat.
-- "Show in CV" moves focus to the passage.
-- Meaning never depends on colour alone: tags differ by border style, marks carry numbers, requirement groups use different dot shapes.
+- Meaning never depends on colour alone: requirement groups are named in text.
 - Respect `prefers-reduced-motion`.
 
 ## 12. Still open

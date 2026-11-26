@@ -37,6 +37,29 @@ describe('quota', () => {
     expect([...counters.values.values()].every((n) => n === 0)).toBe(true);
   });
 
+  it('never touches the shared counters for a visit over its limit', async () => {
+    const counters = memoryCounters();
+    const q = quota(counters, config.quota, { visit: 'v1' }, now);
+    await q.admit(1);
+    await q.admit(1);
+    const before = new Map(counters.values);
+    const adds: string[] = [];
+    const watched = { add: (p: string, r: string, a: number, m?: number) => (adds.push(p), counters.add(p, r, a, m)) };
+    expect(await quota(watched, config.quota, { visit: 'v1' }, now).admit(1)).toBe('visit');
+    expect(adds).toEqual(['visit']);
+    expect(counters.values).toEqual(before);
+  });
+
+  it('gives back the visit and the other counters when one shared limit is hit', async () => {
+    const counters = memoryCounters();
+    const q = quota(counters, readConfig({ QUESTIONS_PER_DAY: '1' }).quota, { visit: 'v1', ipHash: 'ip' }, now);
+    expect(await q.admit(1)).toBe('ok');
+    const after = new Map(counters.values);
+    expect(await quota(counters, readConfig({ QUESTIONS_PER_DAY: '1' }).quota, { visit: 'v2', ipHash: 'ip' }, now).admit(1)).toBe('site');
+    expect(counters.values.get('visit/v2')).toBe(0);
+    expect(counters.values.get(`ip-2026-11-23T19/ip`)).toBe(after.get(`ip-2026-11-23T19/ip`));
+  });
+
   it('reserves the worst case and settles to the real cost', async () => {
     const counters = memoryCounters();
     const q = quota(counters, config.quota, { visit: 'v1', ipHash: 'ip' }, now);

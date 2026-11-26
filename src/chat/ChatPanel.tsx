@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
 import { MAX_MESSAGE_CHARS, PRIVACY, STARTERS, limitText, mailto } from './copy';
+import { warmUp } from './api';
 import { questionsPerVisit } from './visit';
 import type { Message, useChat } from './useChat';
 
@@ -17,6 +18,8 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   const log = useRef<HTMLDivElement>(null);
   const limited = visit.limited;
   const last = visit.messages.at(-1);
+
+  useEffect(warmUp, []);
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });

@@ -77,6 +77,21 @@ jobs:
           echo "No answer from $SITE_URL/api/health" >&2
           exit 1
 
+      # TEMPORARY (diag/stream-probe): prints when each chunk arrives. Buffered = all at once.
+      - name: Probe streaming
+        env:
+          SITE_URL: ${{ steps.deploy.outputs.static_web_app_url }}
+        run: |
+          for req in "GET sse" "GET ndjson" "GET plain" "POST sse" "POST ndjson"; do
+            set -- $req
+            echo "=== $1 type=$2"
+            start=$(date +%s%3N)
+            curl -sS -N -X "$1" -D /tmp/headers "$SITE_URL/api/stream-probe?type=$2" | while IFS= read -r line; do
+              [ -n "$line" ] && echo "+$(( $(date +%s%3N) - start ))ms  $line"
+            done
+            grep -i -E "^(HTTP|content-length|transfer-encoding|content-type)" /tmp/headers || true
+          done
+
   close_preview:
     if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest

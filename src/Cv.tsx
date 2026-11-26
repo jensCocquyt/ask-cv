@@ -53,6 +53,7 @@ function underEmployer(experience: Role[], index: number) {
 function RoleRow({ role, client }: { role: Role; client: boolean }) {
   const passage = `experience.${role.id}`;
   // The line shows what was built, or else the first responsibility; the card lists what the line doesn't.
+  // In the second case the responsibilities passage is the line plus the list.
   const lead = role.built ?? role.responsibilities?.[0];
   const rest = role.built ? role.responsibilities : role.responsibilities?.slice(1);
   const viaEmployer = role.relation?.startsWith('via');
@@ -63,7 +64,7 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
           <span className="role-line">
             <span className="date">{years(role.period)}</span>
             <strong className="company">{role.company}</strong>
-            <span className="built" data-passage={role.built && `${passage}.built`}>
+            <span className="built" data-passage={role.built ? `${passage}.built` : `${passage}.responsibilities`}>
               {lead}
             </span>
             <Chevron />

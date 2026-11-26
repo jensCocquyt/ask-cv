@@ -29,9 +29,11 @@ describe('App', () => {
     const codacious = content.experience.find((role) => !role.built && role.responsibilities!.length > 1)!;
     const row = document.getElementById(`experience.${codacious.id}`)!;
     expect(row.querySelector('summary')).toHaveTextContent(codacious.responsibilities![0]);
-    expect(row.querySelector('summary [data-passage]')).toBeNull();
     const rest = [...row.querySelectorAll('.duties li')].map((li) => li.textContent);
     expect(rest).toEqual(codacious.responsibilities!.slice(1));
+    // The line and the list together are the responsibilities passage.
+    const cited = [...row.querySelectorAll(`[data-passage="experience.${codacious.id}.responsibilities"]`)];
+    expect(cited.map((el) => el.className)).toEqual(['built', 'duties']);
   });
 
   it('opens a role into a card with the role title, period and stack tags', () => {
@@ -44,7 +46,9 @@ describe('App', () => {
     expect([...card.querySelectorAll('.stack li')].map((li) => li.textContent)).toEqual(orise.stack);
     // One responsibility, already on the line: no list in the card.
     const single = content.experience.find((role) => !role.built && role.responsibilities!.length === 1)!;
-    expect(document.getElementById(`experience.${single.id}`)!.querySelector('.duties')).toBeNull();
+    const singleRow = document.getElementById(`experience.${single.id}`)!;
+    expect(singleRow.querySelector('.duties')).toBeNull();
+    expect(singleRow.querySelector(`[data-passage="experience.${single.id}.responsibilities"]`)).toHaveTextContent(single.responsibilities![0]);
   });
 
   it('marks a client only under the employer it was reached through', () => {

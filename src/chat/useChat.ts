@@ -11,9 +11,11 @@ export interface Visit {
   /** The function answered "Limit reached". "Start over" keeps it. */
   limited: boolean;
   pending: boolean;
+  /** The answer so far, while it is being written. */
+  writing: string;
 }
 
-type Action = { type: 'ask'; question?: VisitorMessage } | { type: 'reply'; reply: ChatReply } | { type: 'reset' };
+type Action = { type: 'ask'; question?: VisitorMessage } | { type: 'text'; text: string } | { type: 'reply'; reply: ChatReply } | { type: 'reset' };
 
 const KEY = 'ask-jens.visit';
 const HISTORY_MESSAGES = 6;
@@ -21,13 +23,13 @@ const HISTORY_MESSAGES = 6;
 const SKIP_IN_HISTORY = new Set<ChatReply['tag']>(['no_answer', 'outside', 'limit']);
 
 export function loadVisit(): Visit {
-  const empty = { messages: [], limited: false, pending: false };
+  const empty = { messages: [], limited: false, pending: false, writing: '' };
   try {
     const saved: Visit | null = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
     if (!saved || !Array.isArray(saved.messages) || !saved.messages.every(isMessage)) return empty;
     // A reload while waiting lost the reply: show it as failed, so "Try again" picks the question up.
     const lost = !saved.limited && saved.messages.at(-1)?.role === 'visitor';
-    return { ...saved, pending: false, messages: lost ? [...saved.messages, { role: 'assistant', reply: noAnswer }] : saved.messages };
+    return { ...saved, pending: false, writing: '', messages: lost ? [...saved.messages, { role: 'assistant', reply: noAnswer }] : saved.messages };
   } catch {
     return empty;
   }
@@ -69,10 +71,12 @@ function reduce(visit: Visit, action: Action): Visit {
       return action.question
         ? { ...visit, pending: true, messages: [...visit.messages, action.question] }
         : { ...visit, pending: true, messages: withoutFailedReply(visit.messages) };
+    case 'text':
+      return { ...visit, writing: visit.writing + action.text };
     case 'reply':
       // The limit message is the panel's own, shown once below the conversation.
-      if (action.reply.tag === 'limit') return { ...visit, pending: false, limited: true };
-      return { ...visit, pending: false, messages: [...visit.messages, { role: 'assistant', reply: action.reply }] };
+      if (action.reply.tag === 'limit') return { ...visit, pending: false, writing: '', limited: true };
+      return { ...visit, pending: false, writing: '', messages: [...visit.messages, { role: 'assistant', reply: action.reply }] };
     case 'reset':
       return { ...visit, messages: [] };
   }
@@ -86,7 +90,7 @@ async function ask(visit: Visit, dispatch: Dispatch<Action>, question?: VisitorM
   if (last?.role !== 'visitor') return;
 
   dispatch({ type: 'ask', question });
-  const reply = await postChat({ message: last.text, history: historyOf(messages.slice(0, -1)) });
+  const reply = await postChat({ message: last.text, history: historyOf(messages.slice(0, -1)) }, (text) => dispatch({ type: 'text', text }));
   dispatch({ type: 'reply', reply });
 }
 

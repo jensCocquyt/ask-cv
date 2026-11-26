@@ -1,4 +1,4 @@
-import type { ChatReply, ChatRequest } from '../../api/src/chat/types';
+import type { ChatEvent, ChatReply, ChatRequest } from '../../api/src/chat/types';
 import { NO_ANSWER } from './copy';
 import { visitToken } from './visit';
 
@@ -13,16 +13,33 @@ export function warmUp() {
   if (!mock) visitToken().catch(() => {});
 }
 
-/** POST /api/chat. Never throws: any failure is "No answer". */
-export async function postChat(question: Question): Promise<ChatReply> {
+/** POST /api/chat. onText gets the answer piece by piece while it is written. Never throws: any failure is "No answer". */
+export async function postChat(question: Question, onText: (text: string) => void = () => {}): Promise<ChatReply> {
   // `npm run dev:mock` answers from canned replies, so the panel works without Foundry keys.
-  if (mock) return (await import('./mock')).mockChat(question);
+  if (mock) return (await import('./mock')).mockChat(question, onText);
   try {
     const res = await post('/api/chat', question);
-    const reply: unknown = res.ok ? await res.json() : null;
-    return isReply(reply) ? reply : noAnswer;
+    return res.ok && res.body ? await readReply(res.body, onText) : noAnswer;
   } catch {
     return noAnswer;
+  }
+}
+
+/** Reads the server-sent events of the answer: pieces of text, then the reply (see ChatEvent). */
+async function readReply(body: ReadableStream<Uint8Array>, onText: (text: string) => void): Promise<ChatReply> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let rest = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    const lines = (rest + decoder.decode(value, { stream: !done })).split('\n');
+    rest = done ? '' : lines.pop()!;
+    for (const line of lines.filter((l) => l.startsWith('data:'))) {
+      const event: Partial<ChatEvent> = JSON.parse(line.slice(5));
+      if ('text' in event && typeof event.text === 'string') onText(event.text);
+      if ('reply' in event && isReply(event.reply)) return event.reply;
+    }
+    if (done) return noAnswer;
   }
 }
 

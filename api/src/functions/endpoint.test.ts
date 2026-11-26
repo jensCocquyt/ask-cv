@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HttpRequest, InvocationContext } from '@azure/functions';
 import { issueVisit } from '../chat/visit';
@@ -65,6 +66,14 @@ describe('endpoint', () => {
     expect(res.status).toBe(200);
     expect(res.headers).toEqual({ 'Cache-Control': 'no-store' });
     expect(handle.mock.calls[0][0].visit).toBe(visit.split('.')[0]);
+  });
+
+  it('sends a stream from the handler as server-sent events', async () => {
+    on();
+    const lines = Readable.from(['data: {"text":"Hi"}\n\n']);
+    const { handler } = spec({ needsVisit: false, handle: async () => lines });
+    const res = await handler(req('{}'), context);
+    expect(res).toMatchObject({ status: 200, body: lines, headers: { 'Content-Type': 'text/event-stream' } });
   });
 
   it('fails loudly with a 500 when setup fails', async () => {

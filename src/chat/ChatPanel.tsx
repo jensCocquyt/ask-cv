@@ -23,7 +23,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [visit.messages.length, visit.pending, limited]);
+  }, [visit.messages.length, visit.pending, visit.writing, limited]);
 
   // On the window, so Escape also works when focus is on the page or a disabled box.
   useEffect(() => {
@@ -54,12 +54,18 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
           ),
         )}
 
-        {visit.pending && (
+        {visit.pending && !visit.writing && (
           <AssistantMessage status>
             <span className="dots" aria-label="Waiting for the answer">
               <i /> <i /> <i />
             </span>
           </AssistantMessage>
+        )}
+        {/* Hidden from screen readers while it grows: the finished answer is announced once. */}
+        {visit.pending && visit.writing && (
+          <div className="bubble bubble--ai" aria-hidden="true">
+            <p>{visit.writing}</p>
+          </div>
         )}
         {limited && (
           <AssistantMessage>

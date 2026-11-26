@@ -178,7 +178,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 | State | What the visitor sees |
 |---|---|
 | Just opened | Three starter questions, nothing else. |
-| Waiting | Assistant bubble with three dots. `role="status"`. |
+| Waiting | Assistant bubble with three dots (`role="status"`), until the answer starts. Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
 | Answer failed | "I couldn't get an answer just now. Your question is still here, so you can try again." and a "Try again" button. |
 | Off-topic or hostile | "I only answer questions about Jens: his work, his skills and what he's like to work with." plus one or two suggestions under "Try instead". |
 | Visit limit | "That's the limit for one visit: [N] questions. The CV is all still here, and Jens answers email himself." with an "Email Jens" link. The message box is disabled (`--disabled-bg`, `--disabled-border`, placeholder "Limit reached for this visit"). |
@@ -227,7 +227,7 @@ Copy rules: short, plain sentences. No exclamation marks, no emoji, no marketing
 
 - All text meets 4.5:1, including dimmed CV text.
 - Real elements: `<button>` for actions, `<a href>` for navigation, labelled inputs.
-- The message list is a live region (`role="log"`); new answers are announced. Waiting uses `role="status"`.
+- The message list is a live region (`role="log"`); new answers are announced. Waiting uses `role="status"`. An answer that is still being written is hidden from screen readers, so it is announced once, when finished.
 - Opening the chat moves focus to the message box; closing returns it to the Ask button. Escape closes the chat.
 - Meaning never depends on colour alone: requirement groups are named in text.
 - Respect `prefers-reduced-motion`.

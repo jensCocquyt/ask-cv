@@ -2,11 +2,13 @@ import type { HttpRequest, HttpResponseInit, InvocationContext } from '@azure/fu
 import { readConfig } from '../chat/config';
 import { clientIp, readVisit } from '../chat/visit';
 import { readBody } from './body';
+import { Readable } from 'node:stream';
 
 // The checks every chat endpoint runs before its own work, in order: kill switch (CHAT_ENABLED),
 // body size, JSON, visit token, setup. A broken setup fails loudly with a 500.
 
-export type Reply = [status: number, body: unknown];
+/** A status and a JSON body, or a stream of server-sent events (always a 200). */
+export type Reply = [status: number, body: unknown] | Readable;
 
 export interface Call<T> {
   body: unknown;
@@ -31,6 +33,11 @@ export interface Endpoint<T> {
 
 export function json(status: number, jsonBody: unknown): HttpResponseInit {
   return { status, jsonBody, headers: { 'Cache-Control': 'no-store' } };
+}
+
+/** Static Web Apps passes text/event-stream through as it is written. Any other type is held back until the end. */
+function eventStream(body: Readable): HttpResponseInit {
+  return { status: 200, body, headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform' } };
 }
 
 /** Builds once and keeps the result. A failed build is retried on the next call. */
@@ -78,7 +85,8 @@ export function endpoint<T>(spec: Endpoint<T>) {
 
     const ip = clientIp(request.headers.get('x-forwarded-for'));
     try {
-      return json(...(await spec.handle({ body, visit, ip, ready, context })));
+      const reply = await spec.handle({ body, visit, ip, ready, context });
+      return reply instanceof Readable ? eventStream(reply) : json(...reply);
     } catch (err) {
       context.error(`${spec.name} failed`, err);
       return json(500, spec.unavailable);

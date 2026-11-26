@@ -75,12 +75,12 @@ flowchart TD
 
 A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Cloudflare Turnstile widget. The function checks it once and returns `{ visit, questions }`: a signed visit token and the question limit.
 
-`POST /api/chat` takes `{ visit, message, history? }` and returns a reply with a source tag, the answer, numbered citations, job-match requirements and suggestions (`api/src/chat/types.ts`).
+`POST /api/chat` takes `{ visit, message, history? }` and answers with server-sent events (`api/src/chat/types.ts`): pieces of the answer while the model writes it, then the reply with a source tag, the answer, numbered citations, job-match requirements and suggestions. The reply is what counts; the pieces only fill the wait. It has to be `text/event-stream`: Static Web Apps holds any other response back until it is complete.
 
 1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the full output cap) and is booked at its real cost once the answer is in. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
 2. The gate (Microsoft-Decision-1.1 in Microsoft Foundry) scores the new message and the last three turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
-3. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON.
-4. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer".
+3. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON: the tag and passage ids first, then the answer.
+4. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer", and none of its text is sent ahead.
 
 "Send Jens this question" is a mailto link with the question filled in; there is no email service.
 

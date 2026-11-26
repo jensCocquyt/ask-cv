@@ -69,18 +69,24 @@ export interface Outcome {
   limit?: Admission;
 }
 
+/** What the answer model writes, passed on piece by piece. The reply at the end replaces it. */
+export type OnText = (text: string) => void;
+
 /** Free checks first, then the gate, the answer model and the grounding check. Every failure becomes "No answer". */
-export async function handleChat(body: unknown, deps: ChatDeps): Promise<ChatReply> {
-  const question = parseRequest(body, deps.config.limits);
-  const outcome = await checkAndAsk(question, deps);
+export async function handleChat(body: unknown, deps: ChatDeps, onText?: OnText): Promise<ChatReply> {
+  return answerQuestion(parseRequest(body, deps.config.limits), deps, onText);
+}
+
+export async function answerQuestion(question: Question, deps: ChatDeps, onText?: OnText): Promise<ChatReply> {
+  const outcome = await checkAndAsk(question, deps, onText);
   // A question stopped by a limit is not logged: it costs nothing, so logging it would let a visit write rows without limit.
   if (deps.record && !outcome.limit) await deps.record(question, outcome).catch((err) => deps.log('logging the question failed', { error: (err as Error).message }));
   return outcome.reply;
 }
 
-async function checkAndAsk(question: Question, deps: ChatDeps): Promise<Outcome> {
+async function checkAndAsk(question: Question, deps: ChatDeps, onText?: OnText): Promise<Outcome> {
   const { config, content, quota, log } = deps;
-  if (!quota) return ask(question, deps);
+  if (!quota) return ask(question, deps, onText);
 
   const reserved = worstCase(question, buildSystemPrompt(content).length, config);
   // Storage trouble fails closed, but as "No answer" rather than a 500.
@@ -92,13 +98,13 @@ async function checkAndAsk(question: Question, deps: ChatDeps): Promise<Outcome>
     return { reply: noAnswer(), cost: 0, limit: admitted };
   }
 
-  const outcome = await ask(question, deps);
+  const outcome = await ask(question, deps, onText);
   // An unknown cost keeps the full reservation. The reservation already over-counts, so a failed correction must not cost the visitor the answer.
   await quota.spend((outcome.cost ?? reserved) - reserved).catch((err) => log('booking the cost failed', { error: (err as Error).message }));
   return outcome;
 }
 
-async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps): Promise<Outcome> {
+async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps, onText?: OnText): Promise<Outcome> {
   const gateCost = gate ? config.prices.gateCall : 0;
   let verdict: Outcome['gate'];
   if (gate) {
@@ -116,11 +122,16 @@ async function ask(question: Question, { config, content, gate, answer, log }: C
 
   try {
     const started = Date.now();
-    const { reply: raw, usage } = await answer(question);
+    let firstTextMs: number | undefined;
+    function passOn(text: string) {
+      firstTextMs ??= Date.now() - started;
+      onText?.(text);
+    }
+    const { reply: raw, usage } = await answer(question, onText && passOn);
     const ms = Date.now() - started;
     const cost = gateCost + answerCost(usage, config.prices);
     const grounded = raw && groundReply(raw, content);
-    log(grounded ? 'answer' : 'answer not usable', { tag: raw?.tag, passage_ids: raw?.passage_ids, cost, ms, output_tokens: usage.output_tokens });
+    log(grounded ? 'answer' : 'answer not usable', { tag: raw?.tag, passage_ids: raw?.passage_ids, cost, ms, first_text_ms: firstTextMs, output_tokens: usage.output_tokens });
     return { reply: grounded || noAnswer(), cost, gate: verdict };
   } catch (err) {
     log('answer failed', { error: (err as Error).message });

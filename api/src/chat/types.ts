@@ -53,3 +53,9 @@ export interface ChatReply {
   /** "Try instead" questions for an off-topic message. */
   suggestions: string[];
 }
+
+/**
+ * POST /api/chat answers with server-sent events, each `data:` line one of these: pieces of the answer
+ * while it is written, then the reply. The reply replaces the pieces, so text that fails the checks at the end doesn't stay.
+ */
+export type ChatEvent = { text: string } | { reply: ChatReply };

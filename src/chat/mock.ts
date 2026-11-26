@@ -42,7 +42,17 @@ function answerFor({ message }: Question): ChatReply {
   return reply('not_in_cv', "The CV doesn't say. That one is for Jens.");
 }
 
-export async function mockChat(question: Question): Promise<ChatReply> {
-  await new Promise((resolve) => setTimeout(resolve, 900));
-  return answerFor(question);
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Writes the answer word by word, like the real function does. */
+export async function mockChat(question: Question, onText: (text: string) => void): Promise<ChatReply> {
+  const reply = answerFor(question);
+  await wait(600);
+  // Only the answer model's text comes in pieces; the function's own messages come whole.
+  if (['outside', 'no_answer', 'limit'].includes(reply.tag)) return reply;
+  for (const word of reply.answer.match(/\S+\s*/g) ?? []) {
+    onText(word);
+    await wait(40);
+  }
+  return reply;
 }

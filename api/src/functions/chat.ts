@@ -1,17 +1,19 @@
 import { app, type InvocationContext } from '@azure/functions';
+import { PassThrough } from 'node:stream';
 import { foundryAnswerModel } from '../chat/answer';
 import { readConfig } from '../chat/config';
 import { loadContent } from '../chat/content';
 import { decisionGate } from '../chat/gate';
-import { BadRequest, handleChat, noAnswer, type ChatDeps } from '../chat/handle';
+import { BadRequest, answerQuestion, noAnswer, parseRequest, type ChatDeps } from '../chat/handle';
 import { questionLog } from '../chat/questions';
 import { quota } from '../chat/quota';
 import type { TableClient } from '@azure/data-tables';
 import { openTable, purgeOlderThan, tableCounters, type Counters } from '../chat/store';
+import type { ChatEvent, Question } from '../chat/types';
 import { hashIp } from '../chat/visit';
 import { endpoint, once, type Call, type Reply } from './endpoint';
 
-// POST /api/chat: { visit, message, history? } → ChatReply (see chat/types.ts).
+// POST /api/chat: { visit, message, history? } → server-sent ChatEvents, the last one the ChatReply (see chat/types.ts).
 // Free checks, in order: kill switch (CHAT_ENABLED), visit token (bot check), limits and budget.
 
 type Ready = Omit<ChatDeps, 'log' | 'quota' | 'record'> & {
@@ -59,20 +61,37 @@ async function answer({ body, visit, ip, ready, context }: Call<Ready>): Promise
   if (!ready.gate) context.warn('GATE_ENABLED=false: the chat runs without the topic and abuse gate.');
   purgeDaily(ready, context);
 
-  const visitor = { visit, ipHash: ip && hashIp(ip, ready.secret) };
+  let question: Question;
   try {
-    const log = (msg: string, data?: Record<string, unknown>) => context.log(msg, data ?? {});
-    return [200, await handleChat(body, {
-      ...ready,
-      quota: quota(ready.counters, ready.config.quota, visitor),
-      record: questionLog(ready.questions, visit),
-      log,
-    })];
+    question = parseRequest(body, ready.config.limits);
   } catch (err) {
     if (err instanceof BadRequest) return [400, { error: err.message }];
-    context.error('chat failed', err);
-    return [200, noAnswer()];
+    throw err;
   }
+
+  const visitor = { visit, ipHash: ip && hashIp(ip, ready.secret) };
+  const deps: ChatDeps = {
+    ...ready,
+    quota: quota(ready.counters, ready.config.quota, visitor),
+    record: questionLog(ready.questions, visit),
+    log: (msg, data) => context.log(msg, data ?? {}),
+  };
+
+  // The answer goes out while it is written. The function isn't done until the stream ends, so the logs still land.
+  const events = new PassThrough();
+  function send(event: ChatEvent) {
+    events.write(`data: ${JSON.stringify(event)}\n\n`);
+  }
+  answerQuestion(question, deps, (text) => send({ text }))
+    .catch((err) => {
+      context.error('chat failed', err);
+      return noAnswer();
+    })
+    .then((reply) => {
+      send({ reply });
+      events.end();
+    });
+  return events;
 }
 
 /** Well above the largest valid request (pasted text plus earlier turns), far below anything abusive. */
@@ -87,6 +106,9 @@ export const chat = endpoint({
   unavailable: noAnswer(),
   handle: answer,
 });
+
+// Without this the whole reply is held back until it is finished.
+app.setup({ enableHttpStream: true });
 
 app.http('chat', {
   methods: ['POST'],

@@ -15,7 +15,7 @@ function Years({ period }: { period: string }) {
   return (
     <>
       {text.slice(0, -'now'.length)}
-      <mark className="mark">now</mark>
+      <span className="mark">now</span>
     </>
   );
 }

@@ -37,9 +37,9 @@ describe('App', () => {
 
   it('highlights "now" on the current role only', () => {
     render(<App />);
-    const marks = document.querySelectorAll('mark');
+    const marks = document.querySelectorAll('.mark');
     expect(marks).toHaveLength(content.experience.filter((role) => role.period.endsWith('now')).length);
-    expect(document.getElementById(`experience.${content.experience[0].id}`)!.querySelector('.date mark')).toHaveTextContent('now');
+    expect(document.getElementById(`experience.${content.experience[0].id}`)!.querySelector('.date .mark')).toHaveTextContent('now');
   });
 
   it('marks a client only under the employer it was reached through', () => {

@@ -103,7 +103,7 @@
 }
 
 /* The highlighter: a hand-drawn stroke with slanted, faded ends.
-   Use on <mark>, and behind a company name or link on hover (base.css). */
+   .mark puts it on a word (a span: it is decoration); base.css puts it behind a company name or link on hover. */
 .mark {
   background: var(--highlighter);
   color: var(--ink);

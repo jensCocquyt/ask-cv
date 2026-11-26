@@ -94,6 +94,7 @@ describe('Chat', () => {
     await act(async () => line({ text: 'Orise' }));
     expect(await screen.findByText('Yes. At Orise')).toBeInTheDocument();
     expect(screen.queryByLabelText('Waiting for the answer')).toBeNull();
+    expect(screen.getByText('Writing the answer')).toHaveAttribute('role', 'status');
 
     await act(async () => line({ reply: fromCv }));
     expect(await screen.findByText(fromCv.answer)).toBeInTheDocument();

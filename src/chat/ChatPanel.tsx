@@ -61,11 +61,16 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
             </span>
           </AssistantMessage>
         )}
-        {/* Hidden from screen readers while it grows: the finished answer is announced once. */}
+        {/* Hidden from screen readers while it grows: they hear that it is being written, then the finished answer once. */}
         {visit.pending && visit.writing && (
-          <div className="bubble bubble--ai" aria-hidden="true">
-            <p>{visit.writing}</p>
-          </div>
+          <>
+            <span className="visually-hidden" role="status">
+              Writing the answer
+            </span>
+            <div className="bubble bubble--ai" aria-hidden="true">
+              <p>{visit.writing}</p>
+            </div>
+          </>
         )}
         {limited && (
           <AssistantMessage>

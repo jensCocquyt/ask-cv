@@ -227,7 +227,7 @@ Copy rules: short, plain sentences. No exclamation marks, no emoji, no marketing
 
 - All text meets 4.5:1, including dimmed CV text.
 - Real elements: `<button>` for actions, `<a href>` for navigation, labelled inputs.
-- The message list is a live region (`role="log"`); new answers are announced. Waiting uses `role="status"`. An answer that is still being written is hidden from screen readers, so it is announced once, when finished.
+- The message list is a live region (`role="log"`); new answers are announced. Waiting uses `role="status"`. An answer that is still being written is hidden from screen readers: they hear "Writing the answer", then the answer once, when finished.
 - Opening the chat moves focus to the message box; closing returns it to the Ask button. Escape closes the chat.
 - Meaning never depends on colour alone: requirement groups are named in text.
 - Respect `prefers-reduced-motion`.

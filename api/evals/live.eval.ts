@@ -62,9 +62,12 @@ async function run(c: EvalCase): Promise<string[]> {
     if (verdict.length) failures.push(...verdict, `scores: ${JSON.stringify(scores)}`);
   }
   if (answer && needsAnswer(c)) {
-    const { reply: raw } = await answer(question);
+    let streamed = '';
+    const { reply: raw } = await answer(question, (text) => (streamed += text));
     const reply = raw && groundReply(raw, content);
     failures.push(...checkReply(c, reply));
+    // The panel shows the text while it is written: it has to be the answer, and nothing when the reply isn't usable.
+    if (streamed !== (reply ? raw!.answer : '')) failures.push(`streamed: ${JSON.stringify(streamed)}`);
     if (reply) failures.push(...(await judge(c, reply)));
     if (failures.length && reply) failures.push(`answer (${reply.tag}): ${reply.answer}`);
   }

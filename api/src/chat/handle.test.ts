@@ -45,6 +45,14 @@ describe('handleChat', () => {
     expect(out.suggestions.length).toBeGreaterThan(0);
   });
 
+  it('aborts the answer call when the gate blocks, without waiting for it', async () => {
+    let signal: AbortSignal | undefined;
+    const answer = vi.fn<AnswerModel>((_q, s) => ((signal = s), new Promise(() => {})));
+    const d = deps({ answer, gate: vi.fn<Gate>(async () => ({ pass: false, scores: { ...scores, on_topic: 0.1 } })) });
+    expect((await handleChat({ message: 'What is the capital of France?' }, d)).tag).toBe('outside');
+    expect(signal?.aborted).toBe(true);
+  });
+
   it('asks the gate and the answer model at the same time', async () => {
     let release = () => {};
     const gate = vi.fn<Gate>(() => new Promise((resolve) => (release = () => resolve({ pass: true, scores }))));

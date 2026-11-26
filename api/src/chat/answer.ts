@@ -26,8 +26,8 @@ export interface Usage {
   output_tokens: number;
 }
 
-/** Calls the answer model. The reply is null for a refusal; any other failure throws. */
-export type AnswerModel = (question: Question) => Promise<{ reply: ModelReply | null; usage: Usage }>;
+/** Calls the answer model. The reply is null for a refusal; any other failure throws, as does an abort. */
+export type AnswerModel = (question: Question, signal?: AbortSignal) => Promise<{ reply: ModelReply | null; usage: Usage }>;
 
 /** Claude Haiku in Microsoft Foundry. */
 export function foundryAnswerModel(config: ChatConfig['answer'], content: CompiledContent, fetchFn?: typeof fetch): AnswerModel {
@@ -38,14 +38,14 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
   const client = new AnthropicFoundry({ apiKey, resource, baseURL, timeout: 30_000, maxRetries: 1, fetch: fetchFn });
   const system = buildSystemPrompt(content);
 
-  return async ({ message, history }) => {
+  return async ({ message, history }, signal) => {
     const response = await client.messages.parse({
       model: config.model,
       max_tokens: config.maxTokens,
       system,
       messages: [{ role: 'user', content: buildUserMessage(message, history) }],
       output_config: { effort: config.effort, format: zodOutputFormat(ModelReply) },
-    });
+    }, { signal });
     return { reply: response.stop_reason === 'end_turn' ? response.parsed_output : null, usage: response.usage };
   };
 }

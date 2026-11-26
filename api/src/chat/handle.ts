@@ -1,4 +1,4 @@
-import { groundReply, type AnswerModel, type Usage } from './answer';
+import { groundReply, type AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import type { Gate, GateScores } from './gate';
@@ -98,20 +98,16 @@ async function checkAndAsk(question: Question, deps: ChatDeps): Promise<Outcome>
   return outcome;
 }
 
-/** What a dropped answer call still cost. */
-async function spentOn(answering: Promise<{ usage: Usage } | { error: Error }>, config: ChatConfig) {
-  const result = await answering;
-  return 'usage' in result ? answerCost(result.usage, config.prices) : 0;
-}
-
 /**
  * The gate and the answer model run at the same time, so the visitor waits for one call, not two.
- * The answer is only shown when the gate passes; a blocked question still pays for its answer call.
+ * When the gate blocks or fails, the answer call is aborted. Its partial cost isn't known, so the question
+ * keeps its full worst-case reservation.
  */
 async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps): Promise<Outcome> {
   const gateCost = gate ? config.prices.gateCall : 0;
   const started = Date.now();
-  const answering = answer(question).then(
+  const abort = new AbortController();
+  const answering = answer(question, abort.signal).then(
     (result) => ({ ...result, ms: Date.now() - started }),
     (err: Error) => ({ error: err, ms: Date.now() - started }),
   );
@@ -121,11 +117,15 @@ async function ask(question: Question, { config, content, gate, answer, log }: C
     try {
       verdict = await gate(question);
       log('gate', { pass: verdict.pass, ms: Date.now() - started, ...verdict.scores });
-      if (!verdict.pass) return { reply: outside(), cost: gateCost + (await spentOn(answering, config)), gate: verdict };
+      if (!verdict.pass) {
+        abort.abort();
+        return { reply: outside(), gate: verdict };
+      }
     } catch (err) {
-      // Fail closed: without the gate's verdict the answer is not shown.
+      // Fail closed: without the gate's verdict there is no answer.
+      abort.abort();
       log('gate failed', { error: (err as Error).message });
-      return { reply: noAnswer(), cost: gateCost + (await spentOn(answering, config)) };
+      return { reply: noAnswer() };
     }
   }
 

@@ -9,6 +9,7 @@ describe('chat copy', () => {
     expect(QUESTIONS_PER_VISIT).toBe(settings.questions_per_visit);
     expect(RETENTION_DAYS).toBe(settings.question_retention_days);
     expect(PRIVACY).toBe(settings.privacy);
+    expect(PRIVACY).toMatch(/[^.]contact me\.$/); // ChatPanel swaps this ending for the email link
   });
 });
 

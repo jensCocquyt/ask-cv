@@ -135,6 +135,10 @@ ul {
   color: var(--text-3);
 }
 
+.no-break {
+  white-space: nowrap;
+}
+
 .top-links {
   display: flex;
   align-items: center;

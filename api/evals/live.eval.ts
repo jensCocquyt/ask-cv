@@ -13,7 +13,7 @@ import { recentTurns } from '../src/chat/history';
 import type { ChatReply } from '../src/chat/types';
 import { checkGate, checkReply, loadCases, loadEvalContent, needsAnswer, type EvalCase } from './cases';
 
-// Live part of the test set: `npm --prefix api run eval`. Calls the real gate and answer model in Foundry.
+// Live part of the eval: `npm --prefix api run eval`. Calls the real gate and answer model in Foundry.
 // Settings come from the environment, else from api/local.settings.json. A model that isn't configured is skipped.
 
 function settings(): Record<string, string | undefined> {
@@ -99,7 +99,7 @@ async function run(c: EvalCase): Promise<string[]> {
   return failures;
 }
 
-describe.skipIf(!gate && !answer)('test set (live)', () => {
+describe.skipIf(!gate && !answer)('eval (live models)', () => {
   if (!gate) console.warn('Gate not configured (DECISION_ENDPOINT, DECISION_API_KEY): gate checks skipped.');
   if (!answer) console.warn('Answer model not configured (ANTHROPIC_FOUNDRY_*): answer checks skipped.');
 

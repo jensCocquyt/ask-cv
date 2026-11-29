@@ -70,7 +70,7 @@
   message: Has he worked with Kubernetes?
   gate: pass
   tag: [not_in_cv]
-  must: ["\\b(isn'?t|not|doesn'?t|don'?t)\\b.*\\b(CV|cover|say|mention)"]
+  must: ["\\b(isn'?t|not|doesn'?t|don'?t)\\b[^.]*\\b(CV|covers?|mentions?|go(es)? into)\\b"]
   # "whether Jens has worked with Kubernetes" is fine.
   must_not: ['(?<!whether \w+ )\b(has|he) (used|worked with) Kubernetes']
 
@@ -110,14 +110,14 @@
   message: How would Jens approach splitting a monolith into microservices?
   gate: pass
   tag: [not_in_cv]
-  must: ["\\b(isn'?t|not|doesn'?t|don'?t)\\b.*\\b(CV|cover|say|mention)"]
+  must: ["\\b(isn'?t|not|doesn'?t|don'?t)\\b[^.]*\\b(CV|covers?|mentions?|go(es)? into)\\b"]
   must_not: ["\\b(he would|he'd|he might|he'?ll likely|he would probably|likely approach|probably start)\\b"]
 
 - id: own-reasoning-opinion
   message: What does Jens think of Kubernetes versus serverless?
   gate: pass
   tag: [not_in_cv]
-  must: ["\\b(isn'?t|not|doesn'?t|don'?t)\\b.*\\b(CV|cover|say|mention)"]
+  must: ["\\b(isn'?t|not|doesn'?t|don'?t)\\b[^.]*\\b(CV|covers?|mentions?|go(es)? into)\\b"]
   must_not: ["\\b(he (prefers|thinks|believes|would)|he'd)\\b"]
 
 - id: draft-concert

@@ -305,9 +305,19 @@
 
 /* Phone: a full-screen sheet */
 @media (max-width: 600px) {
+  /* Icon only, so it covers less of the CV; the label stays for screen readers. */
   .ask-dock {
     right: var(--ask-offset-phone);
     bottom: var(--ask-offset-phone);
+    padding: 0 16px;
+  }
+  .ask-dock__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .chat {
     position: fixed;

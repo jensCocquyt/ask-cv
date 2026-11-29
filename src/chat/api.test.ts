@@ -24,20 +24,20 @@ describe('postChat', () => {
     // Events don't have to line up with the chunks.
     fetchMock.mockResolvedValueOnce(streamed(['data: {"text":"The CV "}\n\ndata: {"te', 'xt":"doesn\'t say."}\n\n', `data: ${JSON.stringify({ reply })}\n\n`]));
     const pieces: string[] = [];
-    expect(await postChat({ message: 'Q?', history: [] }, (text) => pieces.push(text))).toEqual(reply);
+    expect(await postChat({ message: 'Q?' }, (text) => pieces.push(text))).toEqual(reply);
     expect(pieces).toEqual(['The CV ', "doesn't say."]);
   });
 
   it('skips a line it can\'t read and still takes the reply after it', async () => {
     fetchMock.mockResolvedValueOnce(streamed(['data: <html>\n\ndata: null\n\n: keep-alive\n\n', `data: ${JSON.stringify({ reply })}\n\n`]));
-    expect(await postChat({ message: 'Q?', history: [] })).toEqual(reply);
+    expect(await postChat({ message: 'Q?' })).toEqual(reply);
   });
 
   it('gives "No answer" when the stream ends without a reply or can\'t be read', async () => {
     fetchMock.mockResolvedValueOnce(streamed(['data: {"text":"The CV "}\n\n']));
-    expect((await postChat({ message: 'Q?', history: [] })).tag).toBe('no_answer');
+    expect((await postChat({ message: 'Q?' })).tag).toBe('no_answer');
     fetchMock.mockResolvedValueOnce(streamed(['data: <html>Bad gateway</html>\n\n']));
-    expect((await postChat({ message: 'Q?', history: [] })).tag).toBe('no_answer');
+    expect((await postChat({ message: 'Q?' })).tag).toBe('no_answer');
   });
 
   it('renews the visit once on 401 and asks again', async () => {

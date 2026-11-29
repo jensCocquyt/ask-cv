@@ -5,9 +5,9 @@ export const QUESTIONS_PER_VISIT = 30;
 export const RETENTION_DAYS = 30;
 /** The API's MAX_MESSAGE_CHARS default; room for a vacancy pasted into the question. Change both together if that app setting is overridden. */
 export const MAX_MESSAGE_CHARS = 12_000;
-/** Followed by a "contact me" email link. */
+/** ChatPanel turns "contact me" into an email link. */
 export const PRIVACY =
-  "The assistant on this site is an AI model hosted on Microsoft Azure. Your question is sent to that model to generate an answer. Questions are kept for 30 days to improve the answers, then deleted. I don't store your name or track you across other sites. For questions about your data, ";
+  "The assistant on this site is an AI model hosted on Microsoft Azure. Your question is sent to that model to generate an answer. Questions are kept for 30 days to improve the answers, then deleted. I don't store your name or track you across other sites. For questions about your data, contact me.";
 
 export const STARTERS = ['Has he built anything real-time?', 'Would Jens fit our team?', 'Who is he outside work?'];
 export const NO_ANSWER = "I couldn't get an answer just now. Your question is still here, so you can try again.";

@@ -230,7 +230,7 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
       </p>
       {privacy && (
         <p className="composer__privacy">
-          {PRIVACY}
+          {PRIVACY.replace('contact me.', '')}
           <a href={`mailto:${EMAIL}`}>contact me</a>.
         </p>
       )}

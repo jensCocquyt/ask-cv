@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cvContent } from './cvContent';
+import { cvContent, headTags } from './cvContent';
 
 const content = JSON.parse(readFileSync('docs/content.json', 'utf8'));
 
@@ -24,5 +24,14 @@ describe('cvContent', () => {
   it('exposes no contact field beyond email, LinkedIn and GitHub', () => {
     const { contact } = cvContent(content) as { contact: object };
     expect(Object.keys(contact).sort()).toEqual(['call_to_action', 'email', 'github', 'linkedin']);
+  });
+});
+
+describe('headTags', () => {
+  it('fills the description and link preview from the content file, never from text of its own', () => {
+    const tags = headTags(content).map((tag) => tag.attrs as Record<string, string>);
+    expect(tags.find((a) => a.name === 'description')?.content).toBe(content.identity.intro);
+    expect(tags.find((a) => a.property === 'og:title')?.content).toContain(content.identity.name);
+    expect(tags.find((a) => a.property === 'og:description')?.content).toBe(content.identity.intro);
   });
 });

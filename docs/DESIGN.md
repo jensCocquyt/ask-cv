@@ -84,7 +84,7 @@ Yellow is never the only signal.
 | Company and degree names | IBM Plex Serif | 18 / 1.3 | 500 | letter-spacing -0.01em; Instrument Sans 16 / 600 where the rows stack (section 8) |
 | Label | IBM Plex Mono | 12–13.5 | 500 | uppercase for the eyebrow, the skill areas and the years in Experience and Education; mono is for labels only, never for sentences |
 
-Fonts are loaded from Google Fonts: `IBM Plex Serif` (400, 500, 600, italic 400), `Instrument Sans` (400, 500, 600), `IBM Plex Mono` (400, 500).
+Fonts are served by the site itself (the `@fontsource` packages, imported in `src/styles/fonts.css`), not loaded from Google: `IBM Plex Serif` (400, 500, 600, italic 400), `Instrument Sans` (400, 500, 600), `IBM Plex Mono` (400, 500).
 
 **Shape and spacing**
 

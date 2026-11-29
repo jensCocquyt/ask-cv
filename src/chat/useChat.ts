@@ -78,7 +78,7 @@ function reduce(visit: Visit, action: Action): Visit {
       if (action.reply.tag === 'limit') return { ...visit, pending: false, writing: '', limited: true };
       return { ...visit, pending: false, writing: '', messages: [...visit.messages, { role: 'assistant', reply: action.reply }] };
     case 'reset':
-      return { ...visit, messages: [] };
+      return { ...visit, messages: [], writing: '' };
   }
 }
 

@@ -1,4 +1,4 @@
-name: Test set (live)
+name: Eval (live models)
 
 # Runs api/evals against the real gate and answer model in Foundry. It costs model calls (about 40 questions,
 # each with a judge call), so only when the prompt, the models' code, the content or the cases change, or on demand.

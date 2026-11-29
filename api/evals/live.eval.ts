@@ -99,7 +99,7 @@ async function run(c: EvalCase): Promise<string[]> {
   return failures;
 }
 
-describe.skipIf(!gate && !answer)('test set (live)', () => {
+describe.skipIf(!gate && !answer)('eval (live models)', () => {
   if (!gate) console.warn('Gate not configured (DECISION_ENDPOINT, DECISION_API_KEY): gate checks skipped.');
   if (!answer) console.warn('Answer model not configured (ANTHROPIC_FOUNDRY_*): answer checks skipped.');
 

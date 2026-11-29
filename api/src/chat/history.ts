@@ -1,0 +1,49 @@
+import { odata, type TableClient } from '@azure/data-tables';
+import type { ChatConfig } from './config';
+import type { ChatReply, Turn } from './types';
+
+// Earlier turns of a visit, kept in the "turns" table so the browser can't write the assistant's side.
+// One partition per visit, one row per answered question. Rows are deleted with the counters, after two days.
+
+export interface History {
+  /** The last few turns of this conversation, oldest first. */
+  read(conversation: number): Promise<Turn[]>;
+  add(conversation: number, question: string, reply: ChatReply): Promise<unknown>;
+}
+
+type Limits = ChatConfig['limits'];
+
+// Declined or failed answers say nothing the next question can build on.
+const SKIP = new Set<ChatReply['tag']>(['no_answer', 'outside', 'limit']);
+
+/** The last MAX_HISTORY_TURNS question/answer pairs, each text cut to MAX_HISTORY_CHARS. */
+export function recentTurns(turns: Turn[], limits: Limits): Turn[] {
+  if (!limits.historyTurns) return [];
+  return turns.slice(-limits.historyTurns * 2).map((t) => ({ role: t.role, text: t.text.slice(0, limits.historyChars) }));
+}
+
+export function tableHistory(table: TableClient, visit: string, limits: Limits, now = () => new Date()): History {
+  return {
+    async read(conversation) {
+      if (!limits.historyTurns) return [];
+      // A visit has at most QUESTIONS_PER_VISIT rows, so reading the partition is cheap.
+      const rows = table.listEntities<{ question: string; answer: string }>({ queryOptions: { filter: odata`PartitionKey eq ${visit}` } });
+      const pairs: { rowKey: string; question: string; answer: string }[] = [];
+      for await (const r of rows) {
+        if (r.rowKey?.startsWith(`${conversation}-`)) pairs.push({ rowKey: r.rowKey, question: r.question, answer: r.answer });
+      }
+      pairs.sort((a, b) => (a.rowKey < b.rowKey ? -1 : 1));
+      const turns = pairs.flatMap((p): Turn[] => [{ role: 'visitor', text: p.question }, { role: 'assistant', text: p.answer }]);
+      return recentTurns(turns, limits);
+    },
+    async add(conversation, question, reply) {
+      if (SKIP.has(reply.tag)) return;
+      await table.createEntity({
+        partitionKey: visit,
+        rowKey: `${conversation}-${now().toISOString()}`,
+        question: question.slice(0, limits.historyChars),
+        answer: reply.answer.slice(0, limits.historyChars),
+      });
+    },
+  };
+}

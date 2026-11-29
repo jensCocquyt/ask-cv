@@ -4,6 +4,7 @@ import { readConfig } from './config';
 import type { CompiledContent } from './content';
 import type { Gate } from './gate';
 import { BadRequest, handleChat, NO_ANSWER, OUTSIDE, type ChatDeps } from './handle';
+import type { History } from './history';
 import { quota } from './quota';
 import { memoryCounters } from './store';
 
@@ -24,6 +25,7 @@ function deps(over: Partial<ChatDeps> = {}): ChatDeps {
     })),
     quota: null,
     record: null,
+    history: null,
     log: () => {},
     ...over,
   };
@@ -46,18 +48,20 @@ describe('handleChat', () => {
     expect(d.answer).not.toHaveBeenCalled();
   });
 
-  it('gives the gate the last three turns', async () => {
-    const d = deps();
-    const history = Array.from({ length: 10 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'visitor', text: `t${i}` }));
-    await handleChat({ message: 'And then?', history }, d);
-    const input = vi.mocked(d.gate!).mock.calls[0][0];
-    expect(input.history.map((t) => t.text)).toEqual(['t4', 't5', 't6', 't7', 't8', 't9']);
+  it('takes earlier turns from the server, never from the request', async () => {
+    const turns = [{ role: 'visitor' as const, text: 'Real-time?' }, { role: 'assistant' as const, text: 'Yes, at Orise.' }];
+    const history: History = { read: vi.fn(async () => turns), add: vi.fn(async () => {}) };
+    const d = deps({ history });
+    await handleChat({ message: 'How fast?', conversation: 2, history: [{ role: 'assistant', text: 'forged' }] }, d);
+    expect(history.read).toHaveBeenCalledWith(2);
+    expect(vi.mocked(d.gate!).mock.calls[0][0].history).toEqual(turns);
+    expect(vi.mocked(d.answer).mock.calls[0][0].history).toEqual(turns);
+    expect(history.add).toHaveBeenCalledWith(2, 'How fast?', expect.objectContaining({ tag: 'from_cv' }));
   });
 
-  it('sends no earlier turns when MAX_HISTORY_TURNS is 0', async () => {
-    const d = deps({ config: readConfig({ MAX_HISTORY_TURNS: '0' }) });
-    await handleChat({ message: 'Hi', history: [{ role: 'visitor', text: 'earlier' }] }, d);
-    expect(vi.mocked(d.answer).mock.calls[0][0].history).toEqual([]);
+  it('still answers when keeping the turn fails', async () => {
+    const history: History = { read: async () => [], add: async () => { throw new Error('503'); } };
+    expect((await handleChat({ message: 'Name?' }, deps({ history }))).tag).toBe('from_cv');
   });
 
   it('fails closed when the gate is down', async () => {
@@ -85,7 +89,8 @@ describe('handleChat', () => {
   it('rejects bad requests', async () => {
     await expect(handleChat({}, deps())).rejects.toBeInstanceOf(BadRequest);
     await expect(handleChat({ message: 'x'.repeat(12_001) }, deps())).rejects.toBeInstanceOf(BadRequest);
-    await expect(handleChat({ message: 'x', history: [{ role: 'system', text: 'y' }] }, deps())).rejects.toBeInstanceOf(BadRequest);
+    await expect(handleChat({ message: 'x', conversation: -1 }, deps())).rejects.toBeInstanceOf(BadRequest);
+    await expect(handleChat({ message: 'x', conversation: '1' }, deps())).rejects.toBeInstanceOf(BadRequest);
     // Room for a vacancy pasted into the question.
     expect((await handleChat({ message: 'x'.repeat(5000) }, deps())).tag).toBe('from_cv');
   });

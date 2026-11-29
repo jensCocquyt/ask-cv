@@ -2,6 +2,7 @@ import { groundReply, type AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import type { Gate, GateScores } from './gate';
+import type { History } from './history';
 import { buildSystemPrompt } from './prompt';
 import { answerCost, worstCase, type Admission, type Quota } from './quota';
 import type { ChatReply, Question } from './types';
@@ -33,30 +34,20 @@ export interface ChatDeps {
   quota: Quota | null;
   /** Keeps the question for review (MIL-22). Null in tests that don't need it. */
   record: ((question: Question, outcome: Outcome) => Promise<unknown>) | null;
+  /** Earlier turns of this visit. Null in tests that don't need them. */
+  history: History | null;
   log: (message: string, data?: Record<string, unknown>) => void;
 }
 
 export class BadRequest extends Error {}
 
-/** Validates the body and keeps only what the models may see. */
-export function parseRequest(body: unknown, limits: ChatConfig['limits']): Question {
-  const { message, history = [] } = (body ?? {}) as Record<string, unknown>;
+/** Validates the body. Earlier turns are never taken from it. */
+export function parseRequest(body: unknown, limits: ChatConfig['limits']): { message: string; conversation: number } {
+  const { message, conversation = 0 } = (body ?? {}) as Record<string, unknown>;
   if (typeof message !== 'string' || !message.trim()) throw new BadRequest('"message" must be a non-empty string.');
-  if (!Array.isArray(history)) throw new BadRequest('"history" must be an array.');
-
   if (message.length > limits.messageChars) throw new BadRequest(`"message" is longer than ${limits.messageChars} characters.`);
-
-  // Keep the last few turns (a turn is a question and its answer). Trim first, so a long forged history is never walked.
-  const recent = limits.historyTurns ? history.slice(-limits.historyTurns * 2) : [];
-  const turns = recent.map((t) => {
-    const { role, text } = (t ?? {}) as Record<string, unknown>;
-    if ((role !== 'visitor' && role !== 'assistant') || typeof text !== 'string') {
-      throw new BadRequest('Each history turn needs "role" ("visitor" or "assistant") and "text".');
-    }
-    return { role, text: text.slice(0, limits.historyChars) } as const;
-  });
-
-  return { message: message.trim(), history: turns };
+  if (!Number.isInteger(conversation) || (conversation as number) < 0) throw new BadRequest('"conversation" must be a whole number, 0 or more.');
+  return { message: message.trim(), conversation: conversation as number };
 }
 
 /** What happened to one question: the reply, and what it took to get there. */
@@ -71,10 +62,12 @@ export interface Outcome {
 
 /** Free checks first, then the gate, the answer model and the grounding check. Every failure becomes "No answer". */
 export async function handleChat(body: unknown, deps: ChatDeps): Promise<ChatReply> {
-  const question = parseRequest(body, deps.config.limits);
+  const { message, conversation } = parseRequest(body, deps.config.limits);
+  const question = { message, history: deps.history ? await deps.history.read(conversation) : [] };
   const outcome = await checkAndAsk(question, deps);
   // A question stopped by a limit is not logged: it costs nothing, so logging it would let a visit write rows without limit.
   if (deps.record && !outcome.limit) await deps.record(question, outcome).catch((err) => deps.log('logging the question failed', { error: (err as Error).message }));
+  if (deps.history) await deps.history.add(conversation, message, outcome.reply).catch((err) => deps.log('keeping the turn failed', { error: (err as Error).message }));
   return outcome.reply;
 }
 

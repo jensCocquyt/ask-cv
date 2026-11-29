@@ -8,6 +8,7 @@ import { foundryAnswerModel, groundReply } from '../src/chat/answer';
 import { readConfig } from '../src/chat/config';
 import { decisionGate } from '../src/chat/gate';
 import { parseRequest } from '../src/chat/handle';
+import { recentTurns } from '../src/chat/history';
 import type { ChatReply } from '../src/chat/types';
 import { checkGate, checkReply, loadCases, loadEvalContent, needsAnswer, type EvalCase } from './cases';
 
@@ -53,7 +54,7 @@ async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
 }
 
 async function run(c: EvalCase): Promise<string[]> {
-  const question = parseRequest({ message: c.message, history: c.history }, config.limits);
+  const question = { message: parseRequest({ message: c.message }, config.limits).message, history: recentTurns(c.history ?? [], config.limits) };
   const failures: string[] = [];
 
   if (gate) {

@@ -75,9 +75,11 @@ flowchart TD
 
 A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Cloudflare Turnstile widget. The function checks it once and returns `{ visit, questions }`: a signed visit token and the question limit.
 
-`POST /api/chat` takes `{ visit, message, history? }` and returns a reply with a source tag, the answer, numbered citations, job-match requirements and suggestions (`api/src/chat/types.ts`).
+`POST /api/chat` takes `{ visit, message, conversation? }` and returns a reply with a source tag, the answer, numbered citations, job-match requirements and suggestions (`api/src/chat/types.ts`).
 
 1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the full output cap) and is booked at its real cost once the answer is in. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
+
+   Earlier turns come from the `turns` table, one partition per visit, never from the request, so a visitor can't write the assistant's side. `conversation` counts up on "Start over", which starts an empty history. Only answered questions are kept, and rows are deleted after two days.
 2. The gate (Microsoft-Decision-1.1 in Microsoft Foundry) scores the new message and the last three turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
 3. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON.
 4. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer".
@@ -114,7 +116,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `GATE_ON_TOPIC_MIN` / `GATE_FOLLOW_UP_MIN` | `0.5` / `0.5` | A message passes when either is reached... |
 | `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` each | ...and all three stay below these |
 | `MAX_MESSAGE_CHARS` | `12000` | Longest message, with room for a pasted vacancy |
-| `MAX_HISTORY_TURNS` | `3` | Earlier turns sent with each question |
+| `MAX_HISTORY_TURNS` | `3` | Earlier turns the models get with each question |
 | `STORAGE_CONNECTION_STRING` | | Storage account for the counters (`UseDevelopmentStorage=true` with Azurite locally) |
 | `CHAT_SECRET` | | Long random string. Signs visit tokens and keys the IP hashes; changing it ends every visit |
 | `TURNSTILE_SECRET_KEY` | | Cloudflare Turnstile secret key. Locally the test key `1x0000000000000000000000000000000AA` always passes |
@@ -140,7 +142,7 @@ STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions -
 
 Or open the table in the Azure portal (storage account, Storage browser, Tables).
 
-Rows older than `QUESTION_RETENTION_DAYS` are deleted by the chat once a day, and by `.github/workflows/purge-questions.yml` every night (which also deletes counters older than 2 days), which needs the repository secret `STORAGE_CONNECTION_STRING`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too.
+Rows older than `QUESTION_RETENTION_DAYS` are deleted by the chat once a day, and by `.github/workflows/purge-questions.yml` every night (which also deletes counters and turns older than 2 days), which needs the repository secret `STORAGE_CONNECTION_STRING`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too.
 
 ## Checks
 

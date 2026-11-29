@@ -68,8 +68,11 @@ export function validateCases(cases: EvalCase[], content: CompiledContent): stri
       problems.push(...badRegex(at, pattern));
     }
     for (const pattern of [...(c.must ?? []), ...(c.must_not ?? [])]) problems.push(...badRegex(at, pattern));
+    for (const t of c.history ?? []) {
+      if ((t?.role !== 'visitor' && t?.role !== 'assistant') || typeof t.text !== 'string') problems.push(`${at}: each history turn needs a role (visitor or assistant) and text`);
+    }
     try {
-      parseRequest({ message: c.message, history: c.history }, limits);
+      parseRequest({ message: c.message }, limits);
     } catch (err) {
       problems.push(`${at}: ${(err as Error).message}`);
     }

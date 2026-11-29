@@ -2,14 +2,6 @@ import { Chat } from './chat/Chat';
 import { content } from './content';
 import { Cv } from './Cv';
 
-function DownloadIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10" fill="none" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
-}
-
 // The CV page. Not shown until Jens supplies them: portrait, Selected work.
 export function App() {
   const { identity, contact } = content;
@@ -25,7 +17,6 @@ export function App() {
               Contact
             </a>
             <a className="download" href="/jens-cocquyt-cv.pdf" download>
-              <DownloadIcon />
               Download CV
             </a>
           </nav>

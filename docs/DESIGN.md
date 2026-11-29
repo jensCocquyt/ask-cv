@@ -22,12 +22,12 @@ The CV must be fully usable by someone who never opens the chat.
 | Chat position | A column docked on the right. It can be closed and reopened; the conversation is kept for the visit. |
 | Chat style | Bubbles. It must always be obvious who said what. No badges, names or source tags on messages (Jens, 2026-11-26: "way too complex"). |
 | Personal content | Never printed in the visible CV. It appears only inside chat answers. |
-| Typeface | IBM Plex Serif for the name and headings, Instrument Sans for text, IBM Plex Mono for small labels only. |
+| Typeface | IBM Plex Serif for the name, the intro (Jens, 2026-11-29), headings and the company and degree names in the CV rows (Jens, 2026-11-26), Instrument Sans for text, IBM Plex Mono for small labels only: the eyebrow, the skill areas and the years in the CV rows (Jens, 2026-11-29). |
 | Colour | Off-white paper, near-black ink, one yellow. Jens rejected blue ink and tinted paper. |
 | Corners | 4px on controls and cards. |
 | Ask button | A plain, straight yellow button. A tilted sticky-note version was rejected as ugly. |
 | Job match | Requirements grouped by evidence, never a score or percentage. |
-| Calm first screen | Yellow appears once on the home screen (the Ask button). CV entries take one line where the text fits. An Experience line that doesn't fit wraps to a second line; it is never cut with an ellipsis (Jens, 2026-11-26). |
+| Calm first screen | Yellow is the Ask button plus one small touch: a low highlighter stroke under each text link and each skill area (Jens, 2026-11-26: "keep it subtle, maybe just some yellow touches here and there"). CV entries take one line where the text fits. An Experience line that doesn't fit wraps to a second line; it is never cut with an ellipsis (Jens, 2026-11-26). |
 
 Rejected along the way, for context: an ask bar at the top of the home page, a transcript-style chat without bubbles, an unlabelled pencil icon, a top menu of section links, skill percentages, a dark record-sleeve concept, grotesque (sans) titles, a cobalt accent.
 
@@ -56,17 +56,16 @@ All values are in `tokens.css`. Summary:
 |---|---|---|
 | `--paper` | `#F3F4F1` | Page background, text on ink |
 | `--ink` | `#16181B` | Text, strong borders, "You" bubble, badges |
-| `--text-2` | `#2B3036` | Intro |
 | `--text-3` | `#3D434A` | Secondary text, labels |
 | `--muted` | `#4F555C` | Dates, meta, footnotes |
 | `--dim` | `#5C6269` | Dimmed text (still 4.5:1). Was for CV marking (7.3, dropped) |
-| `--rule` | `#D6D9D3` | Row dividers |
+| `--rule` | `#D6D9D3` | Lines between rows |
 | `--rule-strong` | `#C6CAC3` | Header divider |
 | `--border-quiet` | `#5A6068` | Quiet outline |
 | `--surface` | `#FBFBF8` | Chat panel |
 | `--bubble` | `#E9ECE5` | Assistant bubble |
 | `--field` | `#FFFFFF` | Message box |
-| `--accent` | `#FFDF57` | Ask button, Send, highlighter |
+| `--accent` | `#FFDF57` | Ask button, Send, highlighter, selected text, tab icon |
 | `--disabled-bg` / `--disabled-border` | `#ECEEE9` / `#8B9189` | Disabled message box |
 
 Yellow is never the only signal.
@@ -76,15 +75,14 @@ Yellow is never the only signal.
 | Role | Family | Size / line | Weight | Notes |
 |---|---|---|---|---|
 | Name (h1) | IBM Plex Serif | `clamp(52px, 6.6cqw, 80px)` / 1 | 500 | letter-spacing -0.035em; sized to its column, not the window |
-| Section title (h2) | IBM Plex Serif | 26 / 1.2 | 500 | "The CV at a glance" |
-| Column title (h3) | IBM Plex Serif | 20 | 500 | Experience, Selected work, Skills, Education |
+| Section title (h2) | IBM Plex Serif | 20 / 1.2 | 500 | Skills, Experience, Selected work, Education |
 | Chat title | IBM Plex Serif italic | 19 | 400 | "Ask my assistant" in the panel header |
-| Intro | Instrument Sans | 20 / 1.45 | 400 | at most three sentences, max 620px wide |
-| Body | Instrument Sans | 16 / 1.5 | 400 | names in rows are 600 |
+| Intro | IBM Plex Serif | 24 / 1.4 | 400 | ink, letter-spacing -0.01em; at most three sentences, max 780px wide; 19px on phone |
+| Body | Instrument Sans | 16 / 1.5 | 400 | |
 | Chat text | Instrument Sans | 15.5 / 1.55 | 400 | |
 | Meta | Instrument Sans | 14 | 400 | |
-| Years | IBM Plex Serif | 18 / 1.3 | 500 | Experience and Education rows; tabular numerals |
-| Label | IBM Plex Mono | 12–13.5 | 500 | uppercase for eyebrow and skill areas; mono is for labels only, never for sentences or dates |
+| Company and degree names | IBM Plex Serif | 18 / 1.3 | 500 | letter-spacing -0.01em; Instrument Sans 16 / 600 where the rows stack (section 8) |
+| Label | IBM Plex Mono | 12–13.5 | 500 | uppercase for the eyebrow, the skill areas and the years in Experience and Education; mono is for labels only, never for sentences |
 
 Fonts are loaded from Google Fonts: `IBM Plex Serif` (400, 500, 600, italic 400), `Instrument Sans` (400, 500, 600), `IBM Plex Mono` (400, 500).
 
@@ -92,34 +90,40 @@ Fonts are loaded from Google Fonts: `IBM Plex Serif` (400, 500, 600, italic 400)
 
 - Radius 4px on buttons and inputs. Chat bubbles 14px with one 4px corner (the corner nearest the speaker). Count badges are pills.
 - Page container: max-width 1200px, side padding 40px (20px on phone), bottom padding 48px.
-- Strong rule: 3px ink above "The CV at a glance". Row dividers: 1px `--rule`.
+- No line between the intro and the CV. Each of Skills, Experience and Education has one 1px ink line under its title. Between rows: 1px `--rule`. No line under the last row.
 - Touch targets are at least 44px high.
 - No gradients except the highlighter stroke. No emoji. No decorative illustrations.
 
 **The highlighter**
 
-Marked passages use a hand-drawn stroke: slanted, slightly faded ends and uneven corners. The exact CSS is the `.mark` rule in `tokens.css`. Unused since CV marking was dropped (7.3); kept for when it comes back.
+A hand-drawn stroke: slanted, slightly faded ends and uneven corners. The values are `--highlighter` and `--radius-highlighter` in `tokens.css`.
+
+It is used under each text link (Contact, "Download CV", the footer links) and under each skill area. The foot of the stroke shows just under the ink underline, clear of the letters. On hover and on keyboard focus of a link the whole stroke shows behind the text, so nothing moves. A skill area is not a link: it has no ink underline and its stroke never changes.
+
+Selected text is yellow too. The tab icon is a yellow square with an ink "J" in Instrument Sans 700 (`public/favicon.svg`).
+
+`.mark` puts the stroke on a word. It is unused now; CV marking (7.3) used it and can come back on it.
 
 ## 5. Page layout (desktop)
 
 Top to bottom:
 
-1. **Top bar.** Left: mono uppercase eyebrow "Senior full-stack engineer · Ghent". Right: "Contact" link and an outlined "Download CV" button with a download icon. Bottom border 1px `--rule-strong`. No section menu.
-2. **Header.** Padding 56px top, 48px bottom. Left: the name (h1) and the intro. Right, bottom-aligned: a 124×156 portrait slot (see open items).
-3. **The CV at a glance.** 3px ink rule, then the h2. One column, sections 52px apart: Skills, Experience, Education. Skills labels, years and company names share the same columns (132px, then 212px).
+1. **Top bar.** Left: mono uppercase eyebrow "Senior full-stack engineer · Ghent". Right: "Contact" link and a "Download CV" link, the same kind of text link but in ink and 600 (Jens, 2026-11-26: "make download cv a link like contact"). Bottom border 1px `--rule-strong`. No section menu.
+2. **Header.** Padding 56px top and bottom. Left: the name (h1) and the intro. Right, bottom-aligned: a 124×156 portrait slot (see open items).
+3. **The CV.** Straight after the header, with no rule and no heading of its own (Jens, 2026-11-29). One column, sections 52px apart: Skills, Experience, Education. Skills labels, years and company names share the same columns (132px, then 212px).
 4. **Footer.** 1px ink rule. Left: contact links. Right: mono "CV last updated [MONTH YEAR]".
 5. **Ask button.** Fixed 24px from the bottom and right of the window. The page keeps the button's height plus twice its offset (`--ask-clearance`) under the footer, so the button never covers it.
 
-**Column head.** Serif h3 on the left. On the right a quiet underlined link to the full section: "Read the roles", "Open the projects", "Where each was used". Education has none.
+**Section head.** Serif h2 on the left. On the right a quiet underlined link to the full section: "Read the roles", "Open the projects", "Where each was used". Education has none.
 
 **Rows.** Experience and Education rows have 14px vertical padding (`--row-pad`), a 1px divider above each, and one below the last.
 
 | Row type | Structure |
 |---|---|
-| Skills | One line per area, no dividers: mono uppercase area label in the 132px column, then the skills. |
-| Experience | Years in serif 18px in a 132px left gutter, company name (600) in a 212px column, then one line on what was built, or the first responsibility when the content has no such line (`--text-3`; it wraps when it doesn't fit and turns ink when the row is open). A client reached through an employer sits under that employer with a small corner mark. The opened row is a card, described below. |
+| Skills | One line per area, no lines between them: mono uppercase area label in ink in the 132px column, with the foot of the highlighter stroke under the word, then the skills. |
+| Experience | Years as a mono label in a 132px left gutter, company name in serif 18px in a 212px column, then one line on what was built, or the first responsibility when the content has no such line (`--text-3`; it wraps when it doesn't fit and turns ink when the row is open). A client reached through an employer sits under that employer with a small corner mark. The arrow on the right sits in a small square button (1px `--border-quiet`, radius 4px, as tall as one line); it turns yellow with an ink border when the row is hovered, focused or open. The opened row is a card, described below. |
 | Selected work | Project name (600) left, year or status right. |
-| Education | Years in serif 18px, degree (600), school on the right. |
+| Education | Years as a mono label, degree in serif 18px, school on the right. |
 
 **Opened Experience row.** A card under the line, from the company column to the right edge: `--surface` fill, 1px ink border, radius 4px, padding `--card-pad`, 12px between its blocks. Head: the role title (600) with the relation after it in grey when the role was via an employer ("· via Codacious"), and the full period on the right in 14px grey. Then the responsibilities the line doesn't already show, as a bullet list. Then the stack as tags (`.tag--status`: mono 12px, 1px `--border-quiet` outline). Then the note, 14px grey. A block with no content is left out.
 
@@ -186,7 +190,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 
 ## 8. Phone (390px)
 
-- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro at 17px. Then the CV sections stacked full width: Skills (area label above its skills), Experience (one line per role: company, years on the right; when the row is open the line on what was built shows under the company, then the card at full width with the period under the role title), Education.
+- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro at 19px. Then the CV sections stacked full width: Skills (area label above its skills, 8px between them), Experience (one line per role: company, years on the right; when the row is open the line on what was built shows under the company, then the card at full width with the period under the role title), Education.
 - The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px and with the chat docked (section 7.1). The top bar and name keep the desktop layout there.
 - **Ask button.** Fixed bottom right, same style as desktop.
 - **Chat.** A full-screen sheet, the same as the desktop column. The × closes it, and the Ask button then reads "Back to the conversation".
@@ -211,7 +215,6 @@ The assistant is an AI **about** Jens, never Jens himself.
 |---|---|
 | Eyebrow | Senior full-stack engineer · Ghent |
 | Intro | Full-stack engineer with over ten years of experience across frontend, backend and cloud. I like real problems, direct client contact and building things end to end. Lately I experiment a lot with AI, in what I build and in how I build it. |
-| CV heading | The CV at a glance |
 | Quiet links | Read the roles · Open the projects · Where each was used |
 | Ask button | Ask my assistant / Back to the conversation |
 | Chat header | Ask my assistant · AI assistant, not Jens himself |

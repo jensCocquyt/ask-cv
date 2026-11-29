@@ -236,6 +236,7 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
           {TURNSTILE_PRIVACY.before}
           <a href={TURNSTILE_PRIVACY.url} target="_blank" rel="noreferrer">
             {TURNSTILE_PRIVACY.link}
+            {' '}<span className="visually-hidden">(opens in a new tab)</span>
           </a>
           {TURNSTILE_PRIVACY.after}
         </p>

@@ -13,7 +13,7 @@ export function App() {
             {identity.eyebrow}
           </p>
           <nav className="top-links" aria-label="Page links">
-            <a className="quiet-link" href="#contact">
+            <a className="quiet-link" href={`mailto:${contact.email}`}>
               Contact
             </a>
             <a className="download" href="/jens-cocquyt-cv.pdf" download>
@@ -36,10 +36,14 @@ export function App() {
               <a href={`mailto:${contact.email}`}>{contact.call_to_action}</a>
             </li>
             <li>
-              <a href={contact.linkedin}>LinkedIn</a>
+              <a href={contact.linkedin} target="_blank" rel="noopener noreferrer">
+                LinkedIn
+              </a>
             </li>
             <li>
-              <a href={contact.github}>GitHub</a>
+              <a href={contact.github} target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
             </li>
           </ul>
           <p className="updated">CV last updated {identity.cv_last_updated}</p>

@@ -27,7 +27,7 @@ React 19, TypeScript and Vite for the site. Azure Functions (Node 22) as the API
 
 ## How it was built
 
-Built with Claude Code as a pair programmer: many commits are authored by Claude. I designed the product and the architecture, and reviewed and tested every change.
+Built with Claude Code as a pair programmer, so many commits are authored by Claude.
 
 ## Working on it
 

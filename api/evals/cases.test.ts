@@ -4,12 +4,12 @@ import { buildSystemPrompt } from '../src/chat/prompt';
 import type { ChatReply } from '../src/chat/types';
 import { CONTENT_FILE, checkGate, checkReply, loadCases, loadEvalContent, validateCases, type EvalCase } from './cases';
 
-// Offline part of the test set: runs with `npm test`, no keys needed.
+// Offline part of the eval: runs with `npm test`, no keys needed.
 
 const content = loadEvalContent();
 const cases = loadCases();
 
-describe('test set', () => {
+describe('eval cases', () => {
   it('is valid against content.json', () => expect(validateCases(cases, content)).toEqual([]));
 
   it('has 30 to 45 cases covering every gate outcome', () => {

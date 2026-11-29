@@ -108,10 +108,10 @@ Selected text is yellow too. The tab icon is a yellow square with an ink "J" in 
 
 Top to bottom:
 
-1. **Top bar.** Left: mono uppercase eyebrow "Senior full-stack engineer · Ghent". Right: "Contact" link and a "Download CV" link, the same kind of text link but in ink and 600 (Jens, 2026-11-26: "make download cv a link like contact"). Bottom border 1px `--rule-strong`. No section menu.
+1. **Top bar.** Left: mono uppercase eyebrow "Senior full-stack engineer · Ghent". Right: "Contact" link (opens an email to Jens) and a "Download CV" link, the same kind of text link but in ink and 600 (Jens, 2026-11-26: "make download cv a link like contact"). Bottom border 1px `--rule-strong`. No section menu.
 2. **Header.** Padding 56px top and bottom. Left: the name (h1) and the intro. Right, bottom-aligned: a 124×156 portrait slot (see open items).
 3. **The CV.** Straight after the header, with no rule and no heading of its own (Jens, 2026-11-29). One column, sections 52px apart: Skills, Experience, Education. Skills labels, years and company names share the same columns (132px, then 212px).
-4. **Footer.** 1px ink rule. Left: contact links. Right: mono "CV last updated [MONTH YEAR]".
+4. **Footer.** 1px ink rule. Left: contact links (email, and LinkedIn and GitHub, which open in a new tab). Right: mono "CV last updated [MONTH YEAR]".
 5. **Ask button.** Fixed 24px from the bottom and right of the window. The page keeps the button's height plus twice its offset (`--ask-clearance`) under the footer, so the button never covers it.
 
 **Section head.** Serif h2 on the left. On the right a quiet underlined link to the full section: "Read the roles", "Open the projects", "Where each was used". Education has none.
@@ -161,7 +161,7 @@ Kept deliberately bare: no avatars, names, labels or source tags.
 
 **Starter questions.** Before the first question the list shows only the three starters, right-aligned outlined bubbles (1px ink, radius 14 14 4 14, min-height 44px). No suggestions after answers.
 
-**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border; the bottom border thickens to 4px while it has focus, with no focus ring) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy".
+**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border; the bottom border thickens to 4px while it has focus, with no focus ring) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy". It opens the privacy text, which ends with a link to Cloudflare's Turnstile Privacy Addendum (Cloudflare requires it for the Invisible bot check).
 
 ### 7.3 Marking the CV
 

@@ -73,7 +73,7 @@ flowchart TD
 
 </details>
 
-A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Cloudflare Turnstile widget. The function checks it once and returns `{ visit, questions }`: a signed visit token and the question limit.
+A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Cloudflare Turnstile widget. Set the widget to Invisible mode in the Cloudflare dashboard, so visitors never see a checkbox. The function checks it once and returns `{ visit, questions }`: a signed visit token and the question limit.
 
 `POST /api/chat` takes `{ visit, message, conversation? }` and answers with server-sent events (`api/src/chat/types.ts`): pieces of the answer while the model writes it, then the reply with a source tag, the answer, numbered citations, job-match requirements and suggestions. The reply is what counts; the pieces only fill the wait. It has to be `text/event-stream`: Static Web Apps holds any other response back until it is complete.
 
@@ -150,7 +150,7 @@ Rows older than `QUESTION_RETENTION_DAYS` are deleted by the chat once a day, an
 npm run check   # lint, type check, tests (site and API), build
 ```
 
-## Test set
+## Eval
 
 `api/evals/cases.yaml` holds about 40 questions with expected outcomes: CV and not-in-CV questions, personal, money and family, Dutch and French, follow-ups, job match, pasted instructions, off-topic, abuse and manipulation. Run it after every change to the prompt, the gate or `content.json`:
 
@@ -161,7 +161,7 @@ npm --prefix api run eval -- -t vacancy      # only cases whose id matches
 
 It reads the Foundry settings from the environment or `api/local.settings.json`, and skips the gate or the answer checks when that model isn't configured. Besides the expectations in the file, every answer goes to a judge (`EVAL_JUDGE_MODEL`, default `ANSWER_MODEL`) that lists claims the content doesn't support. `npm test` checks the cases themselves against `content.json` without keys.
 
-The "Test set (live)" workflow runs the same thing on GitHub with the Foundry secrets: on a pull request that touches the prompt, the answer or gate code, the content or the cases, and from the "Run workflow" button. It takes about eight minutes, because the calls are spaced to stay under Foundry's limit of 50,000 input tokens a minute (`EVAL_CALL_GAP_MS`, default 6000).
+The "Eval (live models)" workflow (`.github/workflows/eval.yml`) runs the same thing on GitHub with the Foundry secrets: on a pull request that touches the prompt, the answer or gate code, the content or the cases, and from the "Run workflow" button. It takes about eight minutes, because the calls are spaced to stay under Foundry's limit of 50,000 input tokens a minute (`EVAL_CALL_GAP_MS`, default 6000).
 
 ## Pull requests
 

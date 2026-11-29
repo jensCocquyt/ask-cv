@@ -5,8 +5,16 @@ export const QUESTIONS_PER_VISIT = 30;
 export const RETENTION_DAYS = 30;
 /** The API's MAX_MESSAGE_CHARS default; room for a vacancy pasted into the question. Change both together if that app setting is overridden. */
 export const MAX_MESSAGE_CHARS = 12_000;
+/** ChatPanel turns "contact me" into an email link. */
 export const PRIVACY =
-  "The assistant on this site is an AI model, hosted on Microsoft Azure. When you ask it something, your question goes to that model to get an answer. I keep the questions for 30 days so I can see what people ask and improve the answers, and then they're deleted. I don't store your name or track you across other sites. Questions about your data: cocquytjens@gmail.com.";
+  "The assistant on this site is an AI model hosted on Microsoft Azure. Your question is sent to that model to generate an answer. Questions are kept for 30 days to improve the answers, then deleted. I don't store your name or track you across other sites. For questions about your data, contact me.";
+/** Follows PRIVACY. Cloudflare requires a link to this addendum for an Invisible Turnstile widget. */
+export const TURNSTILE_PRIVACY = {
+  before: "A Cloudflare Turnstile check runs in the background to keep bots out (see Cloudflare's ",
+  link: 'Turnstile Privacy Addendum',
+  url: 'https://www.cloudflare.com/turnstile-privacy-policy/',
+  after: ').',
+};
 
 export const STARTERS = ['Has he built anything real-time?', 'Would Jens fit our team?', 'Who is he outside work?'];
 export const NO_ANSWER = "I couldn't get an answer just now. Your question is still here, so you can try again.";

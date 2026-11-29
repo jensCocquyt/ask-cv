@@ -1,4 +1,4 @@
-name: Test set (live)
+name: Eval (live models)
 
 # Runs api/evals against the real gate and answer model in Foundry. It costs model calls (about 40 questions,
 # each with a judge call), so only when the prompt, the models' code, the content or the cases change, or on demand.
@@ -44,7 +44,7 @@ jobs:
           cache: npm
           cache-dependency-path: api/package-lock.json
       - run: npm --prefix api ci
-      - name: Run the test set
+      - name: Run the eval
         run: |
           if [ -z "$ANTHROPIC_FOUNDRY_API_KEY" ] || [ -z "$DECISION_API_KEY" ]; then echo "::error::The Foundry secrets are not set, so nothing was tested."; exit 1; fi
           npm --prefix api run eval

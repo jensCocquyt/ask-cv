@@ -45,7 +45,7 @@ describe('decisionGate', () => {
     expect(url).toBe('https://res.services.ai.azure.com/providers/microsoft/v1/systemone');
     expect((init.headers as Record<string, string>)['api-key']).toBe('key');
     const body = JSON.parse(init.body as string);
-    expect(body.model).toBe('microsoft-decision-1-1');
+    expect(body.model).toBe('Decision-1.1');
     expect(body.state.latest_message).toBe('How fast was it?');
     expect(body.state.earlier_turns.map((t: { text: string }) => t.text)).toEqual([
       'turn 0', 'turn 1', 'turn 2', 'turn 3', 'turn 4', 'turn 5',

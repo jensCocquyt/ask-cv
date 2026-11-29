@@ -38,7 +38,7 @@ export function tableHistory(table: TableClient, visit: string, limits: Limits, 
       return recentTurns(turns, limits);
     },
     async add(conversation, question, reply) {
-      if (SKIP.has(reply.tag)) return;
+      if (!limits.historyTurns || SKIP.has(reply.tag)) return;
       await table.createEntity({
         partitionKey: visit,
         // The suffix keeps two requests in the same millisecond from colliding.

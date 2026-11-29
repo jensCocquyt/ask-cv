@@ -56,9 +56,11 @@ describe('tableHistory', () => {
     expect((await h.read(1)).map((t) => t.text)).toEqual(['old', 'a']);
   });
 
-  it('reads nothing when MAX_HISTORY_TURNS is 0', async () => {
+  it('reads and keeps nothing when MAX_HISTORY_TURNS is 0', async () => {
     const off = readConfig({ MAX_HISTORY_TURNS: '0' }).limits;
     const table = fakeTable();
+    await history(table, off).add(0, 'q', reply('from_cv', 'a'));
+    expect(table.rows).toEqual([]);
     await history(table).add(0, 'q', reply('from_cv', 'a'));
     expect(await history(table, off).read(0)).toEqual([]);
   });

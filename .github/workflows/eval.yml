@@ -44,7 +44,7 @@ jobs:
           cache: npm
           cache-dependency-path: api/package-lock.json
       - run: npm --prefix api ci
-      - name: Run the test set
+      - name: Run the eval
         run: |
           if [ -z "$ANTHROPIC_FOUNDRY_API_KEY" ] || [ -z "$DECISION_API_KEY" ]; then echo "::error::The Foundry secrets are not set, so nothing was tested."; exit 1; fi
           npm --prefix api run eval

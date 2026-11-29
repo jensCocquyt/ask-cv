@@ -59,9 +59,11 @@ describe('handleChat', () => {
     expect(history.add).toHaveBeenCalledWith(2, 'How fast?', expect.objectContaining({ tag: 'from_cv' }));
   });
 
-  it('still answers when keeping the turn fails', async () => {
-    const history: History = { read: async () => [], add: async () => { throw new Error('503'); } };
-    expect((await handleChat({ message: 'Name?' }, deps({ history }))).tag).toBe('from_cv');
+  it('still answers when reading or keeping the turns fails', async () => {
+    const down = async () => { throw new Error('503'); };
+    const d = deps({ history: { read: down, add: down } });
+    expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('from_cv');
+    expect(vi.mocked(d.answer).mock.calls[0][0].history).toEqual([]);
   });
 
   it('fails closed when the gate is down', async () => {

@@ -34,6 +34,13 @@ describe('tableHistory', () => {
     expect((await h.read(0))[0].role).toBe('visitor');
   });
 
+  it('keeps two turns written in the same millisecond', async () => {
+    const table = fakeTable();
+    const h = tableHistory(table as unknown as TableClient, 'v1', limits, () => new Date('2026-11-29T09:00:00Z'));
+    await Promise.all([h.add(0, 'q1', reply('from_cv', 'a1')), h.add(0, 'q2', reply('from_cv', 'a2'))]);
+    expect(new Set(table.rows.map((r) => r.rowKey)).size).toBe(2);
+  });
+
   it('skips failed and declined answers', async () => {
     const table = fakeTable();
     const h = history(table);

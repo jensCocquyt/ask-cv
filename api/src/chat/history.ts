@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { odata, type TableClient } from '@azure/data-tables';
 import type { ChatConfig } from './config';
 import type { ChatReply, Turn } from './types';
@@ -40,7 +41,8 @@ export function tableHistory(table: TableClient, visit: string, limits: Limits, 
       if (SKIP.has(reply.tag)) return;
       await table.createEntity({
         partitionKey: visit,
-        rowKey: `${conversation}-${now().toISOString()}`,
+        // The suffix keeps two requests in the same millisecond from colliding.
+        rowKey: `${conversation}-${now().toISOString()}-${randomBytes(3).toString('hex')}`,
         question: question.slice(0, limits.historyChars),
         answer: reply.answer.slice(0, limits.historyChars),
       });

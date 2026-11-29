@@ -63,7 +63,9 @@ export interface Outcome {
 /** Free checks first, then the gate, the answer model and the grounding check. Every failure becomes "No answer". */
 export async function handleChat(body: unknown, deps: ChatDeps): Promise<ChatReply> {
   const { message, conversation } = parseRequest(body, deps.config.limits);
-  const question = { message, history: deps.history ? await deps.history.read(conversation) : [] };
+  // Without the stored turns the question is still answered, just without context.
+  const history = (await deps.history?.read(conversation).catch((err) => deps.log('reading the turns failed', { error: (err as Error).message }))) ?? [];
+  const question = { message, history };
   const outcome = await checkAndAsk(question, deps);
   // A question stopped by a limit is not logged: it costs nothing, so logging it would let a visit write rows without limit.
   if (deps.record && !outcome.limit) await deps.record(question, outcome).catch((err) => deps.log('logging the question failed', { error: (err as Error).message }));

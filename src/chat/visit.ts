@@ -17,8 +17,9 @@ declare global {
 const KEY = 'ask-jens.token';
 const QUESTIONS_KEY = 'ask-jens.questions';
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-// Cloudflare's test key always passes. The real one comes from the Turnstile widget in the Cloudflare dashboard.
-const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || (import.meta.env.PROD ? '' : '1x00000000000000000000AA');
+// The real key comes from a Turnstile widget in Invisible mode, so visitors never see a checkbox.
+// Locally Cloudflare's invisible test key, which always passes.
+const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || (import.meta.env.PROD ? '' : '1x00000000000000000000BB');
 
 let script: Promise<void> | undefined;
 let token: string | null = null;
@@ -38,7 +39,7 @@ function loadScript(): Promise<void> {
   return script;
 }
 
-/** Runs the check in #turnstile-box. It only shows itself when Cloudflare wants an interaction. */
+/** Runs the check in #turnstile-box. With an Invisible widget nothing shows; a Managed widget would show a checkbox when Cloudflare wants one. */
 async function turnstileToken(): Promise<string> {
   if (!SITE_KEY) throw new Error('VITE_TURNSTILE_SITE_KEY is not set');
   await loadScript();

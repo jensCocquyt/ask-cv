@@ -11,7 +11,7 @@
   --text-3: #3D434A;           /* secondary text, labels */
   --muted: #4F555C;            /* dates, meta, footnotes */
   --dim: #5C6269;              /* dimmed CV text while an answer is marked */
-  --rule: #D6D9D3;             /* row dividers */
+  --rule: #D6D9D3;             /* lines between rows */
   --rule-strong: #C6CAC3;      /* top bar divider */
   --border-quiet: #5A6068;     /* neutral tag outline */
   --surface: #FBFBF8;          /* chat panel, citation card */
@@ -35,7 +35,7 @@
   --size-name-phone: 44px;
   --size-h2: 26px;
   --size-h3: 20px;
-  --size-year: 18px;           /* years in Experience and Education, serif */
+  --size-row-name: 18px;       /* company and degree names, serif */
   --size-chat-title: 19px;     /* serif italic */
   --size-intro: 20px;
   --size-intro-phone: 17px;
@@ -76,6 +76,7 @@
   --tag-gap: 6px;              /* between stack tags, and between list lines */
   --list-indent: 18px;         /* bullet lists */
   --skill-pad: 6px;            /* Skills lines */
+  --skill-top: 8px;            /* under the line above the first skill area */
   --skill-stack-gap: 8px;      /* area above its skills, where the rows stack */
   --skill-stack-pad: 10px;
   --target: 44px;              /* minimum touch target */

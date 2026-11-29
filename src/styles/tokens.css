@@ -17,7 +17,6 @@
   --bubble: #E9ECE5;           /* assistant bubble */
   --field: #FFFFFF;            /* message box */
   --accent: #FFDF57;           /* Ask button, Send, highlighter, text selection */
-  --hatch: #E4E7E0;            /* placeholder hatch (portrait slot) */
   --disabled-bg: #ECEEE9;
   --disabled-border: #8B9189;
   --dot-1: #16181B;            /* waiting dots */
@@ -59,6 +58,12 @@
   --container: 1200px;
   --gutter: 40px;
   --gutter-phone: 20px;
+  --portrait-width: 124px;     /* header portrait, beside the intro */
+  --portrait-height: 156px;
+  --portrait-width-phone: 76px; /* beside the name */
+  --portrait-height-phone: 96px;
+  --portrait-gap: 48px;
+  --portrait-gap-phone: 16px;
   --chat-width: 480px;
   --cv-section-gap: 52px;      /* between CV sections */
   --date-gutter: 132px;        /* hanging years in Experience and Education */

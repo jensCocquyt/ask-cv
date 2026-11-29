@@ -2,7 +2,7 @@ import { Chat } from './chat/Chat';
 import { content } from './content';
 import { Cv } from './Cv';
 
-// The CV page. Not shown until Jens supplies them: portrait, Selected work.
+// The CV page. Not shown until Jens supplies it: Selected work.
 export function App() {
   const { identity, contact } = content;
   return (
@@ -27,6 +27,7 @@ export function App() {
             <p className="intro" data-passage="identity.intro">
               {identity.intro}
             </p>
+            <img className="portrait" src="/portrait.jpg" width={124} height={156} alt={`Portrait of ${identity.name}`} />
           </div>
           <Cv experience={content.experience} skills={content.skills} education={content.education} />
         </main>

@@ -33,10 +33,10 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   }, [onClose]);
 
   return (
-    <aside className="chat" aria-label="Ask about Jens">
+    <aside className="chat" aria-label="Ask my assistant">
       <header className="chat__header">
         <h2 className="chat__title">
-          Ask about Jens <span>AI assistant, not Jens himself</span>
+          Ask my assistant <span>AI assistant, not Jens himself</span>
         </h2>
         <button type="button" className="chat__close" aria-label="Close" onClick={onClose}>
           <CloseIcon />

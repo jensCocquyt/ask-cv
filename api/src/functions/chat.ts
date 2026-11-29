@@ -4,21 +4,23 @@ import { foundryAnswerModel } from '../chat/answer';
 import { readConfig } from '../chat/config';
 import { loadContent } from '../chat/content';
 import { decisionGate } from '../chat/gate';
-import { BadRequest, answerQuestion, noAnswer, parseRequest, type ChatDeps, type OnText } from '../chat/handle';
+import { BadRequest, answerQuestion, noAnswer, parseRequest, type ChatDeps, type ChatRequest, type OnText } from '../chat/handle';
+import { tableHistory } from '../chat/history';
 import { questionLog } from '../chat/questions';
 import { quota } from '../chat/quota';
 import type { TableClient } from '@azure/data-tables';
 import { openTable, purgeOlderThan, tableCounters, type Counters } from '../chat/store';
-import type { ChatEvent, ChatReply, Question } from '../chat/types';
+import type { ChatEvent, ChatReply } from '../chat/types';
 import { hashIp } from '../chat/visit';
 import { endpoint, once, type Call, type Reply } from './endpoint';
 
-// POST /api/chat: { visit, message, history? } → server-sent ChatEvents, the last one the ChatReply (see chat/types.ts).
+// POST /api/chat: { visit, message, conversation? } → server-sent ChatEvents, the last one the ChatReply (see chat/types.ts).
 // Free checks, in order: kill switch (CHAT_ENABLED), visit token (bot check), limits and budget.
 
-type Ready = Omit<ChatDeps, 'log' | 'quota' | 'record'> & {
+type Ready = Omit<ChatDeps, 'log' | 'quota' | 'record' | 'history'> & {
   counters: Counters;
   questions: TableClient;
+  turns: TableClient;
   secret: string;
   purge: () => Promise<unknown>;
 };
@@ -30,6 +32,7 @@ async function build(): Promise<Ready> {
   if (!config.storage || !config.secret) throw new Error('Set STORAGE_CONNECTION_STRING and CHAT_SECRET.');
   const table = await openTable(config.storage, 'counters');
   const questions = await openTable(config.storage, 'questions');
+  const turns = await openTable(config.storage, 'turns');
   return {
     config,
     content,
@@ -37,9 +40,10 @@ async function build(): Promise<Ready> {
     answer: foundryAnswerModel(config.answer, content),
     counters: tableCounters(table),
     questions,
+    turns,
     secret: config.secret,
-    // Counters are kept two days: long enough for every per-day and per-visit check.
-    purge: () => Promise.all([purgeOlderThan(table, 2), purgeOlderThan(questions, config.retentionDays)]),
+    // Counters and turns are kept two days: longer than a visit (VISIT_HOURS, at most 48).
+    purge: () => Promise.all([purgeOlderThan(table, 2), purgeOlderThan(turns, 2), purgeOlderThan(questions, config.retentionDays)]),
   };
 }
 
@@ -61,9 +65,9 @@ async function answer({ body, visit, ip, ready, context }: Call<Ready>): Promise
   if (!ready.gate) context.warn('GATE_ENABLED=false: the chat runs without the topic and abuse gate.');
   purgeDaily(ready, context);
 
-  let question: Question;
+  let request: ChatRequest;
   try {
-    question = parseRequest(body, ready.config.limits);
+    request = parseRequest(body, ready.config.limits);
   } catch (err) {
     if (err instanceof BadRequest) return [400, { error: err.message }];
     throw err;
@@ -74,10 +78,11 @@ async function answer({ body, visit, ip, ready, context }: Call<Ready>): Promise
     ...ready,
     quota: quota(ready.counters, ready.config.quota, visitor),
     record: questionLog(ready.questions, visit),
+    history: tableHistory(ready.turns, visit, ready.config.limits),
     log: (msg, data) => context.log(msg, data ?? {}),
   };
 
-  return answerStream((onText) => answerQuestion(question, deps, onText), context);
+  return answerStream((onText) => answerQuestion(request, deps, onText), context);
 }
 
 /**
@@ -102,7 +107,7 @@ export function answerStream(work: (onText: OnText) => Promise<ChatReply>, conte
   return events;
 }
 
-/** Well above the largest valid request (pasted text plus earlier turns), far below anything abusive. */
+/** Well above the largest valid request (pasted text), far below anything abusive. */
 const MAX_BODY_BYTES = 128 * 1024;
 
 export const chat = endpoint({

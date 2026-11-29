@@ -42,7 +42,7 @@ describe('postChat', () => {
 
   it('renews the visit once on 401 and asks again', async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 })).mockResolvedValueOnce(new Response(null, { status: 500 }));
-    await postChat({ message: 'Q?', history: [] });
+    await postChat({ message: 'Q?' });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect([visitOf(0), visitOf(1)]).toEqual(['old', 'new']);
   });

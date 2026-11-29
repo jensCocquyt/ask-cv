@@ -10,12 +10,16 @@ export interface ChatRequest {
   visit: string;
   /** The visitor's new message. */
   message: string;
-  /** Earlier turns of this visit, oldest first. The function keeps only the last few. */
-  history?: Turn[];
+  /** Counts up on "Start over". Earlier turns come from the server's history of this conversation. */
+  conversation?: number;
 }
 
-/** A request after validation: what the gate and the answer model get. */
-export type Question = Required<Omit<ChatRequest, 'visit'>>;
+/** What the gate and the answer model get. */
+export interface Question {
+  message: string;
+  /** Earlier turns of this conversation, oldest first, read from the "turns" table. */
+  history: Turn[];
+}
 
 /**
  * One source tag per assistant message (DESIGN.md 7.2):

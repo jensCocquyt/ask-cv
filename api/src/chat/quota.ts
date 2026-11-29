@@ -1,7 +1,6 @@
 import type { Usage } from './answer';
 import type { ChatConfig } from './config';
 import type { Counters } from './store';
-import type { Question } from './types';
 
 // The free checks that need counters: questions per visit, per IP (hour and day), per day site-wide,
 // and the daily budget. Money is counted in micro-dollars.
@@ -72,12 +71,10 @@ export function answerCost(usage: Usage, prices: ChatConfig['prices']): number {
 /** Room for the output schema and message framing, on top of the text. */
 const OVERHEAD_TOKENS = 2000;
 
-/** The most a question can cost: a token per character of input, the full output cap, and the gate. */
-export function worstCase(question: Question, systemChars: number, config: ChatConfig): number {
-  return answerCost({ input_tokens: inputTokens(question, systemChars), output_tokens: config.answer.maxTokens }, config.prices) + config.prices.gateCall;
-}
-
-function inputTokens(question: Question, systemChars: number) {
-  const historyChars = question.history.reduce((n, t) => n + t.text.length, 0);
-  return systemChars + question.message.length + historyChars + OVERHEAD_TOKENS;
+/** The most a question can cost: a token per character of input, the longest history, the full output cap, and the gate. */
+export function worstCase(message: string, systemChars: number, config: ChatConfig): number {
+  // The history is read after the limits, so the longest one it can be is reserved.
+  const historyChars = config.limits.historyTurns * 2 * config.limits.historyChars;
+  const input = systemChars + message.length + historyChars + OVERHEAD_TOKENS;
+  return answerCost({ input_tokens: input, output_tokens: config.answer.maxTokens }, config.prices) + config.prices.gateCall;
 }

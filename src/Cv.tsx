@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import type { Degree, Role, SkillEntry } from './content';
 
-// "The CV at a glance". data-passage holds the passage id the assistant cites (see api/src/chat/content.ts).
+// The CV: skills, experience, education. data-passage holds the passage id the assistant cites (see api/src/chat/content.ts).
 
 /** "February 2024 – now" → "2024 – now", "April 2018 – October 2018" → "2018" */
 export function years(period: string) {

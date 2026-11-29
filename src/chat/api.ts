@@ -1,4 +1,4 @@
-import type { ChatReply, ChatRequest } from '../../api/src/chat/types';
+import type { ChatReply, ChatRequest } from '@api/chat/types';
 import { NO_ANSWER } from './copy';
 import { visitToken } from './visit';
 

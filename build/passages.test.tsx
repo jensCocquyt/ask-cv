@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { render } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { compileContent } from '../api/src/chat/content';
+import { compileContent } from '@api/chat/content';
 import { App } from '../src/App';
 
 it('tags CV text only with passage ids the assistant can cite', () => {

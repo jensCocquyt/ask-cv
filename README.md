@@ -1,6 +1,35 @@
 # Ask Jens
 
-Jens Cocquyt's portfolio and CV site with an AI assistant that answers questions about him.
+My portfolio and CV site, with an AI assistant that answers visitors' questions about my work, using only what is in my CV.
+
+**Live:** https://lemon-bush-0577d5b0f.3.azurestaticapps.net
+
+![The CV page with the chat open, answering "Has he built anything real-time?"](docs/images/screenshot.png)
+
+## What it does
+
+- A one-page CV, rendered from a single content file (`docs/content.json`).
+- A chat panel where visitors ask about me. Answers stream in, and an answer that claims something from the CV is only shown once the passages it is based on check out.
+- Paste a vacancy and the assistant checks each requirement against the CV: backed, thin, or nothing found. No scores.
+- "Send Jens this question" emails me a question the assistant can't answer.
+
+## Stack
+
+React 19, TypeScript and Vite for the site. Azure Functions (Node 22) as the API, hosted on Azure Static Web Apps. Claude Haiku 5.5 and Microsoft-Decision-1.1 in Microsoft Foundry. Azure Table storage, Azure Communication Services Email and Cloudflare Turnstile. Vitest and Testing Library, GitHub Actions.
+
+## Design choices
+
+- **No retrieval.** The CV is small, so every passage goes into the prompt. No vector store to keep in sync, and the model never misses a passage.
+- **A gate before the answer model.** A separate classifier scores each message for topic, abuse and prompt injection. Only a pass reaches the answer model, and if the gate fails, nothing is answered.
+- **Grounding is checked in code.** The model returns the passage ids behind each answer. A CV or personal answer without valid ids becomes "No answer" instead of a guess.
+- **Abuse costs nothing.** Signed visit tokens, per-visit, per-IP and site-wide limits, and a daily dollar budget are checked before any model call. IP addresses are only stored as a keyed hash.
+- **One content file.** The CV page and the assistant both read `docs/content.json`, so they can't drift apart.
+
+## How it was built
+
+Built with Claude Code as a pair programmer, so many commits are authored by Claude.
+
+## Working on it
 
 - `docs/DESIGN.md`: source of truth for design and behaviour.
 - `src/styles/tokens.css`: design tokens. Use every colour and size through these variables.
@@ -165,8 +194,12 @@ The "Eval (live models)" workflow (`.github/workflows/eval.yml`) runs the same t
 
 ## Pull requests
 
-Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests, build) and gets a review from Claude (`.github/workflows/claude-review.yml`), left as comments on the pull request. Merge only pull requests whose checks pass: GitHub does not enforce this on a private repository on the free plan.
+Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests, build) and gets a review from Claude (`.github/workflows/claude-review.yml`), left as comments on the pull request. Merge only pull requests whose checks pass.
 
 ## Deploy
 
 A push to `main` builds and deploys the site and the API to Azure Static Web Apps (free plan), then calls `/api/health`. Each pull request gets its own preview environment, removed when the pull request closes. The workflow needs the repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN` (the deployment token of the Static Web App).
+
+## License
+
+The code is MIT licensed (`LICENSE`). The content about me (`docs/content.json`, the CV PDF and images) is not.

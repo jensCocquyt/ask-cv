@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
-import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
+import type { ChatReply, Evidence, Requirement } from '@api/chat/types';
 import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, STARTERS, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
 import { warmUp } from './api';
 import { Markdown } from './Markdown';

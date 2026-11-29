@@ -1,4 +1,4 @@
-# Grounding and gate test set (MIL-21). Run with `npm --prefix api run eval` once the Foundry keys are set.
+# Grounding and gate test set. Run with `npm --prefix api run eval` once the Foundry keys are set.
 #
 # gate:      pass | block | any. What Microsoft-Decision-1.1 should decide.
 # tag:       allowed source tags for the answer model's reply. Blocked cases are still sent to the

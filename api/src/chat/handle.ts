@@ -32,7 +32,7 @@ export interface ChatDeps {
   answer: AnswerModel;
   /** Counters for this visitor. Null in tests that don't need them. */
   quota: Quota | null;
-  /** Keeps the question for review (MIL-22). Null in tests that don't need it. */
+  /** Keeps the question for review. Null in tests that don't need it. */
   record: ((question: Question, outcome: Outcome) => Promise<unknown>) | null;
   /** Earlier turns of this visit. Null in tests that don't need them. */
   history: History | null;

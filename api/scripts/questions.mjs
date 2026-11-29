@@ -1,4 +1,4 @@
-// Reads or purges the question log (MIL-22). Needs STORAGE_CONNECTION_STRING.
+// Reads or purges the question log. Needs STORAGE_CONNECTION_STRING.
 //   npm --prefix api run questions            last 7 days, oldest first
 //   npm --prefix api run questions -- 30      last 30 days
 //   npm --prefix api run questions -- purge   delete questions older than QUESTION_RETENTION_DAYS (30), counters and turns older than 2 days

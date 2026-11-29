@@ -18,7 +18,7 @@ a {
 
 :focus-visible {
   outline: var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: var(--focus-offset);
 }
 
 ul {
@@ -46,7 +46,7 @@ ul {
 .quiet-link {
   font-size: var(--size-small);
   color: var(--text-3);
-  text-underline-offset: 3px;
+  text-underline-offset: var(--underline-offset);
 }
 
 ::selection {
@@ -122,10 +122,10 @@ ul {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-16);
   min-height: var(--target);
-  padding: 8px 0;
-  border-bottom: 1px solid var(--rule-strong);
+  padding: var(--space-8) 0;
+  border-bottom: var(--hairline) solid var(--rule-strong);
 }
 
 .eyebrow {
@@ -138,7 +138,7 @@ ul {
 .top-links {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: var(--space-20);
 }
 
 /* Text links, as tall as a touch target */
@@ -152,7 +152,7 @@ ul {
 .download {
   font: 600 var(--size-small) var(--font-sans);
   white-space: nowrap;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--underline-offset);
 }
 
 /* Header */
@@ -160,7 +160,7 @@ ul {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--portrait-width);
   column-gap: var(--portrait-gap);
-  padding: 56px 0;
+  padding: var(--space-56) 0;
 }
 
 /* Right of the name and intro, level with the intro's last line */
@@ -183,14 +183,14 @@ ul {
 
 .intro {
   max-width: var(--intro-measure);
-  margin: 24px 0 0;
+  margin: var(--space-24) 0 0;
   font: 400 var(--size-intro) / 1.4 var(--font-serif);
   letter-spacing: -0.01em;
 }
 
 /* Skills, Experience, Education */
 .cv h2 {
-  margin: 0 0 14px;
+  margin: 0 0 var(--space-14);
   font: 500 var(--size-h2) / 1.2 var(--font-serif);
 }
 
@@ -209,7 +209,7 @@ ul {
 }
 
 .row + .row {
-  border-top: 1px solid var(--rule);
+  border-top: var(--hairline) solid var(--rule);
 }
 
 /* Years in Experience and Education: a small label, like the skill areas */
@@ -287,8 +287,8 @@ details[open] .built {
   top: 0.2em;
   width: var(--client-mark);
   height: 0.6em;
-  border-left: 1px solid var(--muted);
-  border-bottom: 1px solid var(--muted);
+  border-left: var(--hairline) solid var(--muted);
+  border-bottom: var(--hairline) solid var(--muted);
 }
 
 /* The arrow in a small square button, as tall as the first line so it stays beside it when the sentence wraps.
@@ -299,7 +299,7 @@ details[open] .built {
   width: 1lh;
   height: 1lh;
   padding: var(--chevron-pad);
-  border: 1px solid var(--border-quiet);
+  border: var(--hairline) solid var(--border-quiet);
   border-radius: var(--radius);
   color: var(--ink);
 }
@@ -376,23 +376,23 @@ details[open] .chevron {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-top: 48px;
-  padding-top: 16px;
+  gap: var(--space-16);
+  margin-top: var(--space-48);
+  padding-top: var(--space-16);
   border-top: var(--border);
 }
 
 .contact-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 24px;
+  gap: var(--space-4) var(--space-24);
 }
 
 .contact-links a {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
-  text-underline-offset: 3px;
+  text-underline-offset: var(--underline-offset);
 }
 
 .updated {
@@ -409,13 +409,13 @@ details[open] .chevron {
   }
 
   .top-links {
-    gap: 14px;
+    gap: var(--space-14);
   }
 
   .header {
     grid-template-columns: minmax(0, 1fr) var(--portrait-width-phone);
     column-gap: var(--portrait-gap-phone);
-    padding: 32px 0 32px;
+    padding: var(--space-32) 0 var(--space-32);
   }
 
   /* Beside the name; the intro takes the full width below */
@@ -432,7 +432,7 @@ details[open] .chevron {
 
   .intro {
     grid-column: 1 / -1;
-    margin-top: 14px;
+    margin-top: var(--space-14);
     font-size: var(--size-intro-phone);
   }
 }

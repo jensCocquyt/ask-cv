@@ -22,12 +22,12 @@
   display: none;
 }
 .ask-dock__count {
-  min-width: 22px;
-  padding: 0 7px;
-  border-radius: 999px;
+  min-width: var(--count-size);
+  padding: 0 var(--count-pad);
+  border-radius: var(--radius-pill);
   background: var(--ink);
   color: var(--paper);
-  font: 500 var(--size-tag) / 20px var(--font-mono);
+  font: 500 var(--size-tag) / var(--count-line) var(--font-mono);
   text-align: center;
 }
 
@@ -49,8 +49,8 @@
 .chat__header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 6px 6px 6px 14px;
+  gap: var(--space-12);
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-14);
   border-bottom: var(--border);
 }
 .chat__title {
@@ -73,9 +73,9 @@
 .chat__restart {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   min-height: var(--target);
-  padding: 0 10px;
+  padding: 0 var(--space-10);
   background: transparent;
   border: 0;
   border-radius: var(--radius);
@@ -97,14 +97,14 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 18px 14px 20px;
+  gap: var(--space-18);
+  padding: var(--space-18) var(--space-14) var(--space-20);
   font-size: var(--size-chat);
   line-height: 1.55;
 }
 
 .bubble {
-  padding: 10px 14px;
+  padding: var(--space-10) var(--space-14);
   text-align: left;
 }
 .bubble p {
@@ -113,7 +113,7 @@
 .bubble--ai ul,
 .bubble--ai ol {
   margin: 0;
-  padding-left: 20px;
+  padding-left: var(--space-20);
 }
 .bubble--ai strong {
   font-weight: 600;
@@ -131,8 +131,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-14);
   background: var(--bubble);
   border-radius: var(--radius-bubble-ai);
 }
@@ -158,12 +158,12 @@
 /* Waiting */
 .dots {
   display: inline-flex;
-  gap: 5px;
-  padding: 6px 0;
+  gap: var(--dot-gap);
+  padding: var(--space-6) 0;
 }
 .dots i {
-  width: 8px;
-  height: 8px;
+  width: var(--dot);
+  height: var(--dot);
   border-radius: 50%;
   background: var(--dot-1);
 }
@@ -183,7 +183,7 @@
 .chat__retry,
 .send {
   min-height: var(--target);
-  padding: 0 18px;
+  padding: 0 var(--space-18);
   background: var(--accent);
   border: var(--border);
   border-radius: var(--radius);
@@ -198,12 +198,12 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--space-8);
   max-width: 84%;
 }
 .suggestion {
   min-height: var(--target);
-  padding: 8px 14px;
+  padding: var(--space-8) var(--space-14);
   background: transparent;
   border: var(--border);
   border-radius: var(--radius-bubble-you);
@@ -216,23 +216,23 @@
 /* Turnstile shows itself here only when Cloudflare wants an interaction */
 .turnstile {
   position: fixed;
-  right: 16px;
-  bottom: 96px;
+  right: var(--space-16);
+  bottom: var(--turnstile-bottom);
   z-index: 30;
 }
 
 /* Message box */
 .composer {
-  padding: 12px 14px 10px;
+  padding: var(--space-12) var(--space-14) var(--space-10);
   background: var(--paper);
   border-top: var(--border);
 }
 .composer__box {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--space-8);
   /* The bottom padding makes up for the heavier bottom border on focus, so nothing shifts. */
-  padding: 4px 4px calc(4px + var(--border-heavy-bottom) - 1px);
+  padding: var(--space-4) var(--space-4) calc(var(--space-4) + var(--border-heavy-bottom) - var(--hairline));
   background: var(--field);
   border: var(--border);
   border-radius: var(--radius);
@@ -244,7 +244,7 @@
 .composer textarea {
   flex: 1;
   min-width: 0;
-  padding: 8px;
+  padding: var(--space-8);
   background: transparent;
   border: 0;
   outline: none;
@@ -261,7 +261,7 @@
 }
 /* Focus: the bottom border thickens, instead of a ring around the box. */
 .composer__box:focus-within {
-  padding-bottom: 4px;
+  padding-bottom: var(--space-4);
   border-bottom-width: var(--border-heavy-bottom);
 }
 .send:disabled {
@@ -280,7 +280,7 @@
   cursor: pointer;
 }
 .composer__hint {
-  margin: 8px 0 0;
+  margin: var(--space-8) 0 0;
   color: var(--ink);
   font-size: var(--size-footnote);
 }
@@ -291,7 +291,7 @@
 }
 .composer__foot,
 .composer__privacy {
-  margin: 8px 0 0;
+  margin: var(--space-8) 0 0;
   color: var(--muted);
   font-size: var(--size-footnote);
 }
@@ -299,7 +299,7 @@
 /* Without field-sizing the box can't grow: keep it one line. */
 @supports not (field-sizing: content) {
   .composer textarea {
-    height: calc(1lh + 16px);
+    height: calc(1lh + var(--space-16));
   }
 }
 

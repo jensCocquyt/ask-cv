@@ -12,8 +12,10 @@ function fakeTable() {
     async createEntity(e: (typeof rows)[number]) {
       rows.push(e);
     },
-    async *listEntities() {
-      yield* [...rows].reverse();
+    /** Honours the RowKey range in the filter, and returns rows out of order. */
+    async *listEntities({ queryOptions }: { queryOptions: { filter: string } }) {
+      const [from, to] = [...queryOptions.filter.matchAll(/RowKey [gl][et] '([^']*)'/g)].map((m) => m[1]);
+      yield* rows.filter((r) => r.rowKey >= from && r.rowKey < to).reverse();
     },
   };
 }

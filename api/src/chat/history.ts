@@ -27,11 +27,11 @@ export function tableHistory(table: TableClient, visit: string, limits: Limits, 
   return {
     async read(conversation) {
       if (!limits.historyTurns) return [];
-      // A visit has at most QUESTIONS_PER_VISIT rows, so reading the partition is cheap.
-      const rows = table.listEntities<{ question: string; answer: string }>({ queryOptions: { filter: odata`PartitionKey eq ${visit}` } });
+      // "." sorts right after "-", so the range is exactly this conversation's rows.
+      const filter = odata`PartitionKey eq ${visit} and RowKey ge ${`${conversation}-`} and RowKey lt ${`${conversation}.`}`;
       const pairs: { rowKey: string; question: string; answer: string }[] = [];
-      for await (const r of rows) {
-        if (r.rowKey?.startsWith(`${conversation}-`)) pairs.push({ rowKey: r.rowKey, question: r.question, answer: r.answer });
+      for await (const r of table.listEntities<{ question: string; answer: string }>({ queryOptions: { filter } })) {
+        pairs.push({ rowKey: r.rowKey!, question: r.question, answer: r.answer });
       }
       pairs.sort((a, b) => (a.rowKey < b.rowKey ? -1 : 1));
       const turns = pairs.flatMap((p): Turn[] => [{ role: 'visitor', text: p.question }, { role: 'assistant', text: p.answer }]);

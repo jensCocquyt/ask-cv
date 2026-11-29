@@ -79,8 +79,11 @@ describe('handleChat', () => {
   });
 
   it('fails closed when the gate is down', async () => {
-    const d = deps({ gate: vi.fn<Gate>(async () => { throw new Error('503'); }) });
-    expect(await handleChat({ message: 'Hi' }, d)).toMatchObject({ tag: 'no_answer', answer: NO_ANSWER });
+    const d = deps({ gate: vi.fn<Gate>(async () => { throw new Error('The gate returned HTTP 503: upstream body'); }) });
+    const reply = await handleChat({ message: 'Hi' }, d);
+    expect(reply).toMatchObject({ tag: 'no_answer', answer: NO_ANSWER });
+    // The error, with the upstream body in it, is only logged.
+    expect(JSON.stringify(reply)).not.toContain('upstream body');
     expect(d.answer).not.toHaveBeenCalled();
   });
 

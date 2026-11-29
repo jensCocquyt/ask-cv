@@ -38,7 +38,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 function open() {
   render(<Chat><p>CV</p></Chat>);
-  fireEvent.click(screen.getByRole('button', { name: 'Ask about Jens' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
 }
 
 describe('Chat', () => {

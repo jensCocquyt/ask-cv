@@ -17,7 +17,7 @@ The CV must be fully usable by someone who never opens the chat.
 
 | Topic | Decision |
 |---|---|
-| Home | CV first. No ask input at the top. One "Ask about Jens" button that stays bottom right. |
+| Home | CV first. No ask input at the top. One "Ask my assistant" button that stays bottom right. |
 | Header | The name as the title plus a short intro of at most two sentences. Nothing longer: "nobody reads it". |
 | Chat position | A column docked on the right. It can be closed and reopened; the conversation is kept for the visit. |
 | Chat style | Bubbles. It must always be obvious who said what. No badges, names or source tags on messages (Jens, 2026-11-26: "way too complex"). |
@@ -78,7 +78,7 @@ Yellow is never the only signal.
 | Name (h1) | IBM Plex Serif | `clamp(52px, 6.6cqw, 80px)` / 1 | 500 | letter-spacing -0.035em; sized to its column, not the window |
 | Section title (h2) | IBM Plex Serif | 26 / 1.2 | 500 | "The CV at a glance" |
 | Column title (h3) | IBM Plex Serif | 20 | 500 | Experience, Selected work, Skills, Education |
-| Chat title | IBM Plex Serif italic | 19 | 400 | "Ask about Jens" in the panel header |
+| Chat title | IBM Plex Serif italic | 19 | 400 | "Ask my assistant" in the panel header |
 | Intro | Instrument Sans | 20 / 1.45 | 400 | at most two sentences, max 620px wide |
 | Body | Instrument Sans | 16 / 1.5 | 400 | names in rows are 600 |
 | Chat text | Instrument Sans | 15.5 / 1.55 | 400 | |
@@ -128,7 +128,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 ## 6. The Ask button
 
 - 52px high, padding 0 22px 0 18px, `--accent` fill, 1px ink border with a 3px bottom border, radius 4px, soft shadow `0 6px 18px rgba(22,24,27,.16)`.
-- Speech-bubble outline icon (18px) and the label "Ask about Jens", 16px/600.
+- Speech-bubble outline icon (18px) and the label "Ask my assistant", 16px/600.
 - Fixed bottom right: 24px from both edges on desktop, 16px on phone (`--ask-offset`, `--ask-offset-phone`).
 - After at least one answer in this visit, the label is "Back to the conversation" followed by a count badge (answers so far).
 - Hidden while the chat is open.
@@ -147,7 +147,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 
 Kept deliberately bare: no avatars, names, labels or source tags.
 
-**Header.** `--surface` background, 1px ink bottom border. The title "Ask about Jens" (serif italic 19px) with "AI assistant, not Jens himself" under it (12.5px, `--muted`). Right: a 44px × icon button labelled "Close".
+**Header.** `--surface` background, 1px ink bottom border. The title "Ask my assistant" (serif italic 19px) with "AI assistant, not Jens himself" under it (12.5px, `--muted`). Right: a 44px × icon button labelled "Close".
 
 **Message list.** `role="log"`, 18px between messages, padding 18px 14px 20px.
 
@@ -213,8 +213,8 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Intro | I like taking real-life problems from start to finish, from the architecture to the cloud. Lately AI is what excites me most, both what you can build with it and how it changes the way we build software. |
 | CV heading | The CV at a glance |
 | Quiet links | Read the roles · Open the projects · Where each was used |
-| Ask button | Ask about Jens / Back to the conversation |
-| Chat header | Ask about Jens · AI assistant, not Jens himself |
+| Ask button | Ask my assistant / Back to the conversation |
+| Chat header | Ask my assistant · AI assistant, not Jens himself |
 | Starters | Has he built anything real-time? · Would Jens fit our team? · Who is he outside work? |
 | Message box | Ask about Jens's work · Ask a follow-up · Send |
 | Footnote | Privacy · Start over |

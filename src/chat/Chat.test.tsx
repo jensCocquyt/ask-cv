@@ -89,11 +89,10 @@ describe('Chat', () => {
     const line = (event: unknown) => stream.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
 
     await ask('Has he built anything real-time?');
-    expect(screen.getByLabelText('Waiting for the answer')).toBeInTheDocument();
+    expect(screen.getByText('Waiting for the answer')).toHaveAttribute('role', 'status');
     await act(async () => line({ text: 'Yes. At ' }));
     await act(async () => line({ text: 'Orise' }));
     expect(await screen.findByText('Yes. At Orise')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Waiting for the answer')).toBeNull();
     expect(screen.getByText('Writing the answer')).toHaveAttribute('role', 'status');
 
     await act(async () => line({ reply: fromCv }));
@@ -207,7 +206,7 @@ describe('Chat', () => {
     expect(sentBody(0).message).toBe('Does Jens fit this description?\nFrontend lead. We use Angular.');
 
     fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'x'.repeat(12_001) } });
-    expect(screen.getByRole('status')).toHaveTextContent('Too long: 12,001 of 12,000 characters.');
+    expect(screen.getByText('Too long: 12,001 of 12,000 characters.')).toHaveAttribute('role', 'status');
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
   });
 });

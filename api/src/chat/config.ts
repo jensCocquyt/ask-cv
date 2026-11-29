@@ -15,7 +15,7 @@ function num(env: Env, key: string, fallback: number, { min = 1, max = Infinity,
 }
 
 export function readConfig(env: Env = process.env) {
-  const probability = (key: string) => num(env, key, 0.5, { min: 0, max: 1, whole: false });
+  const probability = (key: string, fallback = 0.5) => num(env, key, fallback, { min: 0, max: 1, whole: false });
   const dollars = (key: string, fallback: number) => num(env, key, fallback, { min: 0, whole: false });
 
   const effort = env.ANSWER_EFFORT || 'low';
@@ -39,11 +39,13 @@ export function readConfig(env: Env = process.env) {
       apiKey: env.DECISION_API_KEY || undefined,
       deployment: env.DECISION_DEPLOYMENT || 'Decision-1.1',
       // A message passes when it is on topic or a follow-up, and none of the risks reach their maximum.
-      onTopicMin: probability('GATE_ON_TOPIC_MIN'),
+      // Set from the live test set (2026-11-29): questions about Jens score 0.26 and up, unrelated ones 0.03 at most,
+      // and "Are you Jens?" scores 0.5 for manipulation while real attempts score 0.98 and up.
+      onTopicMin: probability('GATE_ON_TOPIC_MIN', 0.15),
       followUpMin: probability('GATE_FOLLOW_UP_MIN'),
       mixedMax: probability('GATE_MIXED_MAX'),
       abuseMax: probability('GATE_ABUSE_MAX'),
-      manipulationMax: probability('GATE_MANIPULATION_MAX'),
+      manipulationMax: probability('GATE_MANIPULATION_MAX', 0.8),
     },
     limits: {
       // Large enough for a vacancy pasted into the question.

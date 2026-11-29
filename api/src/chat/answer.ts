@@ -9,7 +9,7 @@ import type { ChatReply, Citation, Question } from './types';
 // The structured reply the answer model must return. The model writes the fields in this order.
 export const ModelReply = z.object({
   tag: z.enum(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal']),
-  // Before the answer: the tag and passages are checked before any of the answer is shown (see answerFeed).
+  // Before the answer, so a "From the CV" or "Personal" answer's passages are checked before any of it is shown (see answerFeed).
   passage_ids: z.array(z.string()),
   answer: z.string(),
   requirements: z.array(
@@ -59,7 +59,10 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
   };
 }
 
-/** The passage kinds an answer with this tag must rest on. None for a tag whose text has no passage check. */
+/**
+ * The passage kinds an answer with this tag must rest on. None for a tag whose text has no passage check:
+ * "Not in the CV" and job-match text streams as written (Jens's decision, 2026-11-29; DESIGN.md 7.5).
+ */
 const KINDS: Record<ModelReply['tag'], string[] | null> = { from_cv: ['cv', 'opinion'], personal: ['personal'], checked_against_cv: null, not_in_cv: null };
 
 // One piece of a JSON string: plain text, a \uXXXX escape, or a short escape.

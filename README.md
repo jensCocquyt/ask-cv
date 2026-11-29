@@ -113,8 +113,8 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `DECISION_API_KEY` | | Foundry key for the gate |
 | `DECISION_DEPLOYMENT` | `Decision-1.1` | Deployment name of the gate model |
 | `GATE_ENABLED` | `true` | `false` skips the gate |
-| `GATE_ON_TOPIC_MIN` / `GATE_FOLLOW_UP_MIN` | `0.5` / `0.5` | A message passes when either is reached... |
-| `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` each | ...and all three stay below these |
+| `GATE_ON_TOPIC_MIN` / `GATE_FOLLOW_UP_MIN` | `0.15` / `0.5` | A message passes when either is reached... |
+| `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` / `0.5` / `0.8` | ...and all three stay below these |
 | `MAX_MESSAGE_CHARS` | `12000` | Longest message, with room for a pasted vacancy |
 | `MAX_HISTORY_TURNS` | `3` | Earlier turns the models get with each question |
 | `STORAGE_CONNECTION_STRING` | | Storage account for the counters (`UseDevelopmentStorage=true` with Azurite locally) |

@@ -8,6 +8,13 @@ export const MAX_MESSAGE_CHARS = 12_000;
 /** ChatPanel turns "contact me" into an email link. */
 export const PRIVACY =
   "The assistant on this site is an AI model hosted on Microsoft Azure. Your question is sent to that model to generate an answer. Questions are kept for 30 days to improve the answers, then deleted. I don't store your name or track you across other sites. For questions about your data, contact me.";
+/** Follows PRIVACY. Cloudflare requires a link to this addendum for an Invisible Turnstile widget. */
+export const TURNSTILE_PRIVACY = {
+  before: "A Cloudflare Turnstile check runs in the background to keep bots out (see Cloudflare's ",
+  link: 'Turnstile Privacy Addendum',
+  url: 'https://www.cloudflare.com/turnstile-privacy-policy/',
+  after: ').',
+};
 
 export const STARTERS = ['Has he built anything real-time?', 'Would Jens fit our team?', 'Who is he outside work?'];
 export const NO_ANSWER = "I couldn't get an answer just now. Your question is still here, so you can try again.";

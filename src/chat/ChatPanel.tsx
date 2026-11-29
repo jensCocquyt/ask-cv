@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
-import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, STARTERS, limitText, mailto } from './copy';
+import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, STARTERS, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
 import { warmUp } from './api';
 import { questionsPerVisit } from './visit';
 import type { Message, useChat } from './useChat';
@@ -232,6 +232,13 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
         <p className="composer__privacy">
           {PRIVACY.replace('contact me.', '')}
           <a href={`mailto:${EMAIL}`}>contact me</a>.
+          {' '}
+          {TURNSTILE_PRIVACY.before}
+          <a href={TURNSTILE_PRIVACY.url} target="_blank" rel="noreferrer">
+            {TURNSTILE_PRIVACY.link}
+            {' '}<span className="visually-hidden">(opens in a new tab)</span>
+          </a>
+          {TURNSTILE_PRIVACY.after}
         </p>
       )}
     </form>

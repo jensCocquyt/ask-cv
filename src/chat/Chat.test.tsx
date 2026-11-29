@@ -77,6 +77,14 @@ describe('Chat', () => {
     expect(screen.queryByRole('button', { name: 'Which stack did he use there?' })).toBeNull();
   });
 
+  it('labels the closed button "Back to the conversation" once there is an answer', async () => {
+    open();
+    respond(200, fromCv);
+    await ask('Has he built anything real-time?');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('button', { name: /^Back to the conversation/ })).toBeInTheDocument();
+  });
+
   it('sends earlier turns with the next question', async () => {
     open();
     respond(200, fromCv);

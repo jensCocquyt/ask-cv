@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
-import { MAX_MESSAGE_CHARS, PRIVACY, STARTERS, TURNSTILE_PRIVACY_URL, limitText, mailto } from './copy';
+import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, STARTERS, TURNSTILE_PRIVACY_URL, limitText, mailto } from './copy';
 import { warmUp } from './api';
 import { questionsPerVisit } from './visit';
 import type { Message, useChat } from './useChat';
@@ -230,11 +230,13 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
       </p>
       {privacy && (
         <p className="composer__privacy">
-          {PRIVACY} A Cloudflare Turnstile check runs in the background to keep bots out; see Cloudflare's{' '}
+          {PRIVACY.replace('contact me.', '')}
+          <a href={`mailto:${EMAIL}`}>contact me</a>.
+          {' '}A Cloudflare Turnstile check runs in the background to keep bots out (see Cloudflare's{' '}
           <a href={TURNSTILE_PRIVACY_URL} target="_blank" rel="noreferrer">
             Turnstile Privacy Addendum
           </a>
-          .
+          ).
         </p>
       )}
     </form>

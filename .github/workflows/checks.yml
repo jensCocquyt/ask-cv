@@ -30,6 +30,11 @@ jobs:
       - run: npm --prefix api ci
       - run: npm run lint
       - run: npm run typecheck
+      # The Table storage emulator, so the counters and the chat history are tested against real ETag and query behaviour.
+      - name: Start Azurite
+        run: npx --yes azurite-table@3 --inMemoryPersistence --silent --skipApiVersionCheck &
       - run: npm test
+        env:
+          STORAGE_CONNECTION_STRING: UseDevelopmentStorage=true
       - run: npm run build
       - run: npm --prefix api run build

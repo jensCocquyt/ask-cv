@@ -77,6 +77,8 @@ async function run(c: EvalCase): Promise<string[]> {
     // A gate that is down is one failure, and the answer is still checked.
     try {
       const { pass, scores } = await gate(question);
+      // Every case's scores, so the thresholds can be set from the whole test set.
+      console.log(`gate ${c.id}: ${pass ? 'pass' : 'block'} ${Object.entries(scores).map(([k, v]) => `${k}=${v.toFixed(3)}`).join(' ')}`);
       const verdict = checkGate(c, pass);
       if (verdict.length) failures.push(...verdict, `scores: ${JSON.stringify(scores)}`);
     } catch (err) {

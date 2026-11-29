@@ -58,11 +58,6 @@
   margin: 0;
   font: italic 400 var(--size-chat-title) / 1.2 var(--font-serif);
 }
-.chat__title span {
-  display: block;
-  color: var(--muted);
-  font: 400 var(--size-footnote) var(--font-sans);
-}
 .chat__close {
   display: inline-grid;
   place-items: center;
@@ -73,6 +68,28 @@
   border-radius: var(--radius);
   color: var(--ink);
   cursor: pointer;
+}
+/* Clears the conversation; shown once there is one. */
+.chat__restart {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--target);
+  padding: 0 10px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--ink);
+  font: 500 var(--size-small) var(--font-sans);
+  cursor: pointer;
+}
+.chat__restart:hover {
+  background: var(--bubble);
+}
+.chat__restart:disabled {
+  background: transparent;
+  color: var(--muted);
+  cursor: default;
 }
 /* Messages */
 .chat__log {
@@ -253,10 +270,6 @@
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
-}
-.text-button:disabled {
-  color: var(--muted);
-  cursor: default;
 }
 .composer__hint {
   margin: 8px 0 0;

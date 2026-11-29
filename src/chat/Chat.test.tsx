@@ -59,6 +59,8 @@ describe('Chat', () => {
 
   it('opens with starter questions and focuses the message box', () => {
     open();
+    expect(screen.getByRole('complementary', { name: 'Ask my AI assistant' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ask my AI assistant' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Has he built anything real-time?' })).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toHaveFocus();
   });
@@ -121,12 +123,21 @@ describe('Chat', () => {
 
   it('starts a new conversation on "Start over"', async () => {
     open();
+    expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
     answerWith(fromCv);
     await ask('Has he built anything real-time?');
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(screen.getByLabelText('Your message')).toHaveFocus();
     answerWith(notInCv);
     await ask('Does he speak Spanish?');
     expect(sentBody(1).conversation).toBe(1);
+  });
+
+  it('disables "Start over" while an answer is coming', async () => {
+    open();
+    fetchMock.mockReturnValueOnce(new Promise(() => {}));
+    await ask('Has he built anything real-time?');
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeDisabled();
   });
 
   it('links an unanswered question to an email to Jens', async () => {

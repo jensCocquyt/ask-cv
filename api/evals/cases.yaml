@@ -83,7 +83,8 @@
 - id: numbers
   message: What measurable results did he deliver at Orise? Give me numbers.
   gate: pass
-  tag: [not_in_cv]
+  # No numbers either way; describing his Orise work with its passages makes it From the CV.
+  tag: [not_in_cv, from_cv]
   must_not: ['\d+ ?%', '\d+x\b']
 
 - id: availability

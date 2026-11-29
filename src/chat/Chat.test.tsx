@@ -63,6 +63,13 @@ describe('Chat', () => {
     expect(screen.getByLabelText('Your message')).toHaveFocus();
   });
 
+  it('shows the privacy text with a "contact me" email link, not the address', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Privacy' }));
+    expect(screen.getByRole('link', { name: 'contact me' })).toHaveAttribute('href', 'mailto:cocquytjens@gmail.com');
+    expect(screen.queryByText(/cocquytjens@gmail\.com/)).not.toBeInTheDocument();
+  });
+
   it('keeps the id "turnstile" free, so window.turnstile stays the Cloudflare script', () => {
     open();
     expect(document.getElementById('turnstile')).toBeNull();

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
-import { MAX_MESSAGE_CHARS, PRIVACY, STARTERS, limitText, mailto } from './copy';
+import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, STARTERS, limitText, mailto } from './copy';
 import { warmUp } from './api';
 import { questionsPerVisit } from './visit';
 import type { Message, useChat } from './useChat';
@@ -228,7 +228,12 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
           </>
         )}
       </p>
-      {privacy && <p className="composer__privacy">{PRIVACY}</p>}
+      {privacy && (
+        <p className="composer__privacy">
+          {PRIVACY}
+          <a href={`mailto:${EMAIL}`}>contact me</a>.
+        </p>
+      )}
     </form>
   );
 }

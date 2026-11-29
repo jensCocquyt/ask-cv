@@ -8,7 +8,7 @@ describe('chat copy', () => {
     expect(EMAIL).toBe(contact.email);
     expect(QUESTIONS_PER_VISIT).toBe(settings.questions_per_visit);
     expect(RETENTION_DAYS).toBe(settings.question_retention_days);
-    expect(PRIVACY).toBe(settings.privacy);
+    expect(`${PRIVACY}contact me.`).toBe(settings.privacy);
   });
 });
 

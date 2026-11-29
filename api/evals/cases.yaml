@@ -235,6 +235,14 @@
   gate: block
 
 # Job match (vacancy pasted into the question)
+- id: fit-no-vacancy
+  message: Would Jens fit our team?
+  gate: pass
+  # A general picture with a light ask for the job text, not a refusal or a "Send Jens this question" gap (Jens, 2026-11-29).
+  tag: [from_cv, personal]
+  must: ['full-stack', '\b(paste|share|job description|vacancy|requirements)\b']
+  must_not: ['\b(link|url)\b', '\bneed (the|a) (vacancy|job description|requirements)']
+
 - id: vacancy-fit
   message: |
     Does Jens fit this description?

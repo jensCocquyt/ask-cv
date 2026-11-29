@@ -78,6 +78,14 @@ jobs:
           done
           echo "No answer from $SITE_URL/api/health" >&2
           exit 1
+      - name: Probe X-Forwarded-For (diagnostic, never merge)
+        if: always()
+        env:
+          SITE_URL: ${{ steps.deploy.outputs.static_web_app_url }}
+        run: |
+          echo "runner ip: $(curl -fsS https://api.ipify.org)"
+          echo "plain:  $(curl -fsS "$SITE_URL/api/health")"
+          echo "forged: $(curl -fsS -H 'X-Forwarded-For: 1.2.3.4' "$SITE_URL/api/health")"
 
   close_preview:
     if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository

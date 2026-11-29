@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { foundryAnswerModel, groundReply, type ModelReply } from './answer';
+import { answerFeed, foundryAnswerModel, groundReply, partialReply, type ModelReply } from './answer';
 import { readConfig } from './config';
 import type { CompiledContent } from './content';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
@@ -12,10 +12,11 @@ const content: CompiledContent = {
   offLimits: ['rates'],
 };
 
+// In the order the model writes the fields.
 const reply = (over: Partial<ModelReply>): ModelReply => ({
   tag: 'from_cv',
-  answer: 'Jens built real-time monitoring platforms.',
   passage_ids: ['experience.orise.what-you-built'],
+  answer: 'Jens built real-time monitoring platforms.',
   requirements: [],
   ...over,
 });
@@ -78,6 +79,41 @@ describe('groundReply', () => {
   });
 });
 
+describe('answerFeed', () => {
+  /** Feeds the JSON a few characters at a time, as the model writes it. */
+  function fed(json: string) {
+    const pieces: string[] = [];
+    const feed = answerFeed(content, (text) => pieces.push(text));
+    for (let end = 3; end < json.length + 3; end += 3) feed(json.slice(0, end));
+    return pieces.join('');
+  }
+
+  it('shows nothing of a "From the CV" or "Personal" answer without a valid passage', () => {
+    expect(fed(JSON.stringify(reply({ passage_ids: ['made.up'] })))).toBe('');
+    expect(fed(JSON.stringify(reply({ passage_ids: ['personal.music'] })))).toBe('');
+    expect(fed(JSON.stringify(reply({ tag: 'personal', passage_ids: [] })))).toBe('');
+    expect(fed(JSON.stringify(reply({ tag: 'personal', passage_ids: ['personal.music'] })))).toBe(reply({}).answer);
+  });
+
+  it('shows "Not in the CV" and job-match answers as they come', () => {
+    expect(fed(JSON.stringify(reply({ tag: 'not_in_cv', passage_ids: [], answer: "The CV doesn't say." })))).toBe("The CV doesn't say.");
+    expect(fed(JSON.stringify(reply({ tag: 'checked_against_cv', passage_ids: [] }), null, 2))).toBe(reply({}).answer);
+  });
+
+  it('waits for an escape to be complete', () => {
+    expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"a\\')?.answer).toBe('a');
+    expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"a\\u00e')?.answer).toBe('a');
+    expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"a\\u00e9')?.answer).toBe('aé');
+    expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"a\\ud83d')?.answer).toBe('a');
+    expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"a\\\\u00e')?.answer).toBe('a\\u00e');
+    expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"done","requirements":[')?.answer).toBe('done');
+    expect(partialReply('{"tag":"not_in_cv","passage_ids":[')).toBeNull();
+    expect(fed('{"tag":"made_up","passage_ids":["experience.orise.what-you-built"],"answer":"Unknown tag."}')).toBe('');
+    // Written in another order, the passages can't be checked first, so nothing is shown early.
+    expect(fed('{"tag":"from_cv","answer":"Early.","passage_ids":["experience.orise.what-you-built"]}')).toBe('');
+  });
+});
+
 describe('prompt', () => {
   it('carries the rules and the compiled content', () => {
     const system = buildSystemPrompt(content);
@@ -110,22 +146,19 @@ describe('foundryAnswerModel', () => {
   const config = { ...readConfig({ ANSWER_MODEL: 'my-haiku' }).answer, apiKey: 'key', resource: 'res' };
   const ok = reply({});
 
+  /** The reply as the API streams it: the text in pieces of ten characters. */
   function fakeFetch(stopReason: string, text: string) {
-    return vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          id: 'msg_1',
-          type: 'message',
-          role: 'assistant',
-          model: 'my-haiku',
-          content: [{ type: 'text', text }],
-          stop_reason: stopReason,
-          stop_sequence: null,
-          usage: { input_tokens: 10, output_tokens: 10 },
-        }),
-        { headers: { 'content-type': 'application/json' } },
-      ),
-    );
+    const message = { id: 'msg_1', type: 'message', role: 'assistant', model: 'my-haiku', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 1 } };
+    const events: Record<string, unknown>[] = [
+      { type: 'message_start', message },
+      { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+      ...(text.match(/[^]{1,10}/g) ?? []).map((piece) => ({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: piece } })),
+      { type: 'content_block_stop', index: 0 },
+      { type: 'message_delta', delta: { stop_reason: stopReason, stop_sequence: null }, usage: { output_tokens: 10 } },
+      { type: 'message_stop' },
+    ];
+    const body = events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+    return vi.fn(async () => new Response(body, { headers: { 'content-type': 'text/event-stream' } }));
   }
 
   it('calls the configured Foundry deployment with structured output and low effort', async () => {
@@ -137,10 +170,21 @@ describe('foundryAnswerModel', () => {
     expect(String(url)).toBe('https://res.services.ai.azure.com/anthropic/v1/messages');
     const body = JSON.parse(init.body as string);
     expect(body.model).toBe('my-haiku');
+    expect(body.stream).toBe(true);
     expect(body.max_tokens).toBe(3000);
     expect(body.output_config.effort).toBe('low');
     expect(body.output_config.format.type).toBe('json_schema');
     expect(body.system).toContain('experience.orise.what-you-built');
+  });
+
+  it('passes the answer text on while it is written, and nothing else', async () => {
+    const answer = 'He said "yes".\nTwice \u{1F600}';
+    const model = foundryAnswerModel(config, content, fakeFetch('end_turn', JSON.stringify(reply({ answer }))) as unknown as typeof fetch);
+    const pieces: string[] = [];
+    const out = await model({ message: 'x', history: [] }, (text) => pieces.push(text));
+    expect(pieces.length).toBeGreaterThan(1);
+    expect(pieces.join('')).toBe(answer);
+    expect(out.reply?.answer).toBe(answer);
   });
 
   it('passes API errors up instead of hiding them', async () => {

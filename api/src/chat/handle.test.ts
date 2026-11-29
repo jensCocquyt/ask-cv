@@ -40,6 +40,24 @@ describe('handleChat', () => {
     expect(d.answer).toHaveBeenCalledOnce();
   });
 
+  it('passes the answer on while it is written, and still ends with the checked reply', async () => {
+    const answer = vi.fn<AnswerModel>(async (_question, onText) => {
+      onText?.('His name ');
+      onText?.('is Jens Cocquyt.');
+      return { reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] }, usage: { input_tokens: 1000, output_tokens: 100 } };
+    });
+    const pieces: string[] = [];
+    const out = await handleChat({ message: 'What is his name?' }, deps({ answer }), (text) => pieces.push(text));
+    expect(pieces).toEqual(['His name ', 'is Jens Cocquyt.']);
+    expect(out.answer).toBe('His name is Jens Cocquyt.');
+  });
+
+  it('passes nothing on when the gate blocks', async () => {
+    const onText = vi.fn();
+    await handleChat({ message: 'x' }, deps({ gate: vi.fn<Gate>(async () => ({ pass: false, scores })) }), onText);
+    expect(onText).not.toHaveBeenCalled();
+  });
+
   it('gives "Outside what I do" without an answer call when the gate blocks', async () => {
     const d = deps({ gate: vi.fn<Gate>(async () => ({ pass: false, scores: { ...scores, on_topic: 0.1 } })) });
     const out = await handleChat({ message: 'What is the capital of France?' }, d);
@@ -67,8 +85,11 @@ describe('handleChat', () => {
   });
 
   it('fails closed when the gate is down', async () => {
-    const d = deps({ gate: vi.fn<Gate>(async () => { throw new Error('503'); }) });
-    expect(await handleChat({ message: 'Hi' }, d)).toMatchObject({ tag: 'no_answer', answer: NO_ANSWER });
+    const d = deps({ gate: vi.fn<Gate>(async () => { throw new Error('The gate returned HTTP 503: upstream body'); }) });
+    const reply = await handleChat({ message: 'Hi' }, d);
+    expect(reply).toMatchObject({ tag: 'no_answer', answer: NO_ANSWER });
+    // The error, with the upstream body in it, is only logged.
+    expect(JSON.stringify(reply)).not.toContain('upstream body');
     expect(d.answer).not.toHaveBeenCalled();
   });
 

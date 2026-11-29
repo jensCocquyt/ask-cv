@@ -13,16 +13,38 @@ export function warmUp() {
   if (!mock) visitToken().catch(() => {});
 }
 
-/** POST /api/chat. Never throws: any failure is "No answer". */
-export async function postChat(question: Question): Promise<ChatReply> {
+/** POST /api/chat. onText gets the answer piece by piece while it is written. Never throws: any failure is "No answer". */
+export async function postChat(question: Question, onText: (text: string) => void = () => {}): Promise<ChatReply> {
   // `npm run dev:mock` answers from canned replies, so the panel works without Foundry keys.
-  if (mock) return (await import('./mock')).mockChat(question);
+  if (mock) return (await import('./mock')).mockChat(question, onText);
   try {
     const res = await post('/api/chat', question);
-    const reply: unknown = res.ok ? await res.json() : null;
-    return isReply(reply) ? reply : noAnswer;
+    return res.ok && res.body ? await readReply(res.body, onText) : noAnswer;
   } catch {
     return noAnswer;
+  }
+}
+
+/** Reads the server-sent events of the answer: pieces of text, then the reply (see ChatEvent). */
+async function readReply(body: ReadableStream<Uint8Array>, onText: (text: string) => void): Promise<ChatReply> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let rest = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      const lines = (rest + decoder.decode(value, { stream: !done })).split('\n');
+      rest = done ? '' : lines.pop()!;
+      for (const line of lines.filter((l) => l.startsWith('data:'))) {
+        const event = parseEvent(line.slice(5));
+        if (typeof event.text === 'string') onText(event.text);
+        if (isReply(event.reply)) return event.reply;
+      }
+      if (done) return noAnswer;
+    }
+  } finally {
+    // The reply is in, or the stream broke: either way nothing more is read.
+    reader.cancel().catch(() => {});
   }
 }
 
@@ -38,6 +60,15 @@ export function isReply(x: unknown): x is ChatReply {
     Array.isArray(r.requirements) &&
     Array.isArray(r.suggestions)
   );
+}
+
+/** A line that isn't one of our events is skipped, so it can't cost the visitor the reply that follows. */
+function parseEvent(json: string): { text?: unknown; reply?: unknown } {
+  try {
+    return Object(JSON.parse(json));
+  } catch {
+    return {};
+  }
 }
 
 /** Posts with the visit token. A 401 means it expired: one new bot check, then the same request again. */

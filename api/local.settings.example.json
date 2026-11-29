@@ -9,7 +9,7 @@
     "ANSWER_MODEL": "claude-haiku-5-5",
     "DECISION_ENDPOINT": "https://<foundry-resource-name>.services.ai.azure.com",
     "DECISION_API_KEY": "<foundry-key>",
-    "DECISION_DEPLOYMENT": "microsoft-decision-1-1",
+    "DECISION_DEPLOYMENT": "Decision-1.1",
     "GATE_ENABLED": "true",
     "STORAGE_CONNECTION_STRING": "UseDevelopmentStorage=true",
     "CHAT_SECRET": "<long random string>",

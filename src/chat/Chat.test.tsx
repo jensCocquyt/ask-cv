@@ -19,6 +19,11 @@ function respond(status: number, body?: unknown) {
   fetchMock.mockResolvedValueOnce(new Response(body === undefined ? null : JSON.stringify(body), { status }));
 }
 
+/** The chat function's answer: server-sent events, the reply last. */
+function answerWith(reply: unknown) {
+  fetchMock.mockResolvedValueOnce(new Response(`data: ${JSON.stringify({ reply })}\n\n`));
+}
+
 async function ask(text: string) {
   fireEvent.change(screen.getByLabelText('Your message'), { target: { value: text } });
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send' })));
@@ -66,7 +71,7 @@ describe('Chat', () => {
 
   it('shows the answer', async () => {
     open();
-    respond(200, fromCv);
+    answerWith(fromCv);
     await ask('Has he built anything real-time?');
 
     expect(sentBody(0)).toMatchObject({ message: 'Has he built anything real-time?', conversation: 0 });
@@ -78,9 +83,27 @@ describe('Chat', () => {
     expect(screen.queryByRole('button', { name: 'Which stack did he use there?' })).toBeNull();
   });
 
+  it('shows the answer while it is written, then the checked reply in its place', async () => {
+    open();
+    let stream!: ReadableStreamDefaultController<Uint8Array>;
+    fetchMock.mockResolvedValueOnce(new Response(new ReadableStream({ start: (c) => void (stream = c) })));
+    const line = (event: unknown) => stream.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
+
+    await ask('Has he built anything real-time?');
+    expect(screen.getByText('Waiting for the answer')).toHaveAttribute('role', 'status');
+    await act(async () => line({ text: 'Yes. At ' }));
+    await act(async () => line({ text: 'Orise' }));
+    expect(await screen.findByText('Yes. At Orise')).toBeInTheDocument();
+    expect(screen.getByText('Writing the answer')).toHaveAttribute('role', 'status');
+
+    await act(async () => line({ reply: fromCv }));
+    expect(await screen.findByText(fromCv.answer)).toBeInTheDocument();
+    expect(screen.queryByText('Yes. At Orise')).toBeNull();
+  });
+
   it('labels the closed button "Back to the conversation" once there is an answer', async () => {
     open();
-    respond(200, fromCv);
+    answerWith(fromCv);
     await ask('Has he built anything real-time?');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.getByRole('button', { name: /^Back to the conversation/ })).toBeInTheDocument();
@@ -88,17 +111,17 @@ describe('Chat', () => {
 
   it('starts a new conversation on "Start over"', async () => {
     open();
-    respond(200, fromCv);
+    answerWith(fromCv);
     await ask('Has he built anything real-time?');
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
-    respond(200, notInCv);
+    answerWith(notInCv);
     await ask('Does he speak Spanish?');
     expect(sentBody(1).conversation).toBe(1);
   });
 
   it('links an unanswered question to an email to Jens', async () => {
     open();
-    respond(200, notInCv);
+    answerWith(notInCv);
     await ask('Does he speak Spanish?');
     const href = screen.getByRole('link', { name: 'Send Jens this question' }).getAttribute('href') ?? '';
     expect(href).toMatch(/^mailto:cocquytjens@gmail\.com\?/);
@@ -107,7 +130,7 @@ describe('Chat', () => {
 
   it('keeps the conversation when closed and counts answers on the button', async () => {
     open();
-    respond(200, fromCv);
+    answerWith(fromCv);
     await ask('Has he built anything real-time?');
     fireEvent.keyDown(window, { key: 'Escape' });
 
@@ -120,7 +143,7 @@ describe('Chat', () => {
 
   it('offers "Try again" for a malformed reply', async () => {
     open();
-    respond(200, { tag: 'from_cv', answer: 'x' });
+    answerWith({ tag: 'from_cv', answer: 'x' });
     await ask('Has he built anything real-time?');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
@@ -129,7 +152,7 @@ describe('Chat', () => {
     open();
     respond(503, { error: 'The chat is switched off.' });
     await ask('Has he built anything real-time?');
-    respond(200, fromCv);
+    answerWith(fromCv);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })));
     expect(sentBody(1).message).toBe('Has he built anything real-time?');
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
@@ -141,7 +164,7 @@ describe('Chat', () => {
     open();
     respond(401, { error: 'Start a visit first (POST /api/visit).' });
     respond(200, { visit: 'v2', questions: 30 });
-    respond(200, fromCv);
+    answerWith(fromCv);
     await ask('Has he built anything real-time?');
 
     expect(await screen.findByText(fromCv.answer)).toBeInTheDocument();
@@ -155,7 +178,7 @@ describe('Chat', () => {
   it('disables the message box at the visit limit', async () => {
     sessionStorage.setItem('ask-jens.questions', '20');
     open();
-    respond(200, { ...notInCv, tag: 'limit', answer: 'Limit' });
+    answerWith({ ...notInCv, tag: 'limit', answer: 'Limit' });
     await ask('Has he built anything real-time?');
     expect(screen.getByText(/limit for one visit: 20 questions/)).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toBeDisabled();
@@ -164,7 +187,7 @@ describe('Chat', () => {
 
   it('groups the requirements of a vacancy by evidence', async () => {
     open();
-    respond(200, {
+    answerWith({
       tag: 'checked_against_cv',
       answer: 'Partly.',
       citations: [],
@@ -183,13 +206,13 @@ describe('Chat', () => {
   it('sends a vacancy as an ordinary question', async () => {
     open();
     expect(screen.queryByRole('button', { name: /Paste a job description/ })).toBeNull();
-    respond(200, notInCv);
+    answerWith(notInCv);
     await ask('Does Jens fit this description?\nFrontend lead. We use Angular.');
     expect(sentBody(0)).not.toHaveProperty('pasted');
     expect(sentBody(0).message).toBe('Does Jens fit this description?\nFrontend lead. We use Angular.');
 
     fireEvent.change(screen.getByLabelText('Your message'), { target: { value: 'x'.repeat(12_001) } });
-    expect(screen.getByRole('status')).toHaveTextContent('Too long: 12,001 of 12,000 characters.');
+    expect(screen.getByText('Too long: 12,001 of 12,000 characters.')).toHaveAttribute('role', 'status');
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
   });
 });

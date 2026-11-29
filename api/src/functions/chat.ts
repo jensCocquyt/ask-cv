@@ -1,18 +1,20 @@
 import { app, type InvocationContext } from '@azure/functions';
+import { PassThrough, type Readable } from 'node:stream';
 import { foundryAnswerModel } from '../chat/answer';
 import { readConfig } from '../chat/config';
 import { loadContent } from '../chat/content';
 import { decisionGate } from '../chat/gate';
-import { BadRequest, handleChat, noAnswer, type ChatDeps } from '../chat/handle';
+import { BadRequest, answerQuestion, noAnswer, parseRequest, type ChatDeps, type ChatRequest, type OnText } from '../chat/handle';
 import { tableHistory } from '../chat/history';
 import { questionLog } from '../chat/questions';
 import { quota } from '../chat/quota';
 import type { TableClient } from '@azure/data-tables';
 import { openTable, purgeOlderThan, tableCounters, type Counters } from '../chat/store';
+import type { ChatEvent, ChatReply } from '../chat/types';
 import { hashIp } from '../chat/visit';
 import { endpoint, once, type Call, type Reply } from './endpoint';
 
-// POST /api/chat: { visit, message, conversation? } → ChatReply (see chat/types.ts).
+// POST /api/chat: { visit, message, conversation? } → server-sent ChatEvents, the last one the ChatReply (see chat/types.ts).
 // Free checks, in order: kill switch (CHAT_ENABLED), visit token (bot check), limits and budget.
 
 type Ready = Omit<ChatDeps, 'log' | 'quota' | 'record' | 'history'> & {
@@ -63,21 +65,46 @@ async function answer({ body, visit, ip, ready, context }: Call<Ready>): Promise
   if (!ready.gate) context.warn('GATE_ENABLED=false: the chat runs without the topic and abuse gate.');
   purgeDaily(ready, context);
 
-  const visitor = { visit, ipHash: ip && hashIp(ip, ready.secret) };
+  let request: ChatRequest;
   try {
-    const log = (msg: string, data?: Record<string, unknown>) => context.log(msg, data ?? {});
-    return [200, await handleChat(body, {
-      ...ready,
-      quota: quota(ready.counters, ready.config.quota, visitor),
-      record: questionLog(ready.questions, visit),
-      history: tableHistory(ready.turns, visit, ready.config.limits),
-      log,
-    })];
+    request = parseRequest(body, ready.config.limits);
   } catch (err) {
     if (err instanceof BadRequest) return [400, { error: err.message }];
-    context.error('chat failed', err);
-    return [200, noAnswer()];
+    throw err;
   }
+
+  const visitor = { visit, ipHash: ip && hashIp(ip, ready.secret) };
+  const deps: ChatDeps = {
+    ...ready,
+    quota: quota(ready.counters, ready.config.quota, visitor),
+    record: questionLog(ready.questions, visit),
+    history: tableHistory(ready.turns, visit, ready.config.limits),
+    log: (msg, data) => context.log(msg, data ?? {}),
+  };
+
+  return answerStream((onText) => answerQuestion(request, deps, onText), context);
+}
+
+/**
+ * Sends the answer as server-sent events while it is written: text events, then the reply. A failure ends as "No answer".
+ * The function isn't done until the stream ends, so the logs still land.
+ */
+export function answerStream(work: (onText: OnText) => Promise<ChatReply>, context: InvocationContext): Readable {
+  const events = new PassThrough();
+  // A visitor who leaves mid-answer must not take the worker down. The question is still finished, booked and logged.
+  events.on('error', (err) => context.warn('the answer stream broke', err.message));
+  function send(event: ChatEvent) {
+    events.write(`data: ${JSON.stringify(event)}\n\n`);
+  }
+  work((text) => send({ text }))
+    .catch((err) => {
+      context.error('chat failed', err);
+      return noAnswer();
+    })
+    .then((reply) => send({ reply }))
+    .catch((err) => context.error('sending the reply failed', err))
+    .finally(() => events.end());
+  return events;
 }
 
 /** Well above the largest valid request (pasted text), far below anything abusive. */
@@ -92,6 +119,9 @@ export const chat = endpoint({
   unavailable: noAnswer(),
   handle: answer,
 });
+
+// Without this the whole reply is held back until it is finished.
+app.setup({ enableHttpStream: true });
 
 app.http('chat', {
   methods: ['POST'],

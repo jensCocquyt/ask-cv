@@ -1,0 +1,50 @@
+name: Test set (live)
+
+# Runs api/evals against the real gate and answer model in Foundry. It costs model calls (about 40 questions,
+# each with a judge call), so only when the prompt, the models' code, the content or the cases change, or on demand.
+on:
+  pull_request:
+    paths:
+      - api/src/chat/prompt.ts
+      - api/src/chat/answer.ts
+      - api/src/chat/gate.ts
+      - api/src/chat/config.ts
+      - api/evals/**
+      - docs/content.json
+      - .github/workflows/eval.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    name: Gate and answers against the test set
+    # Pull requests from forks get no secrets.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ANTHROPIC_FOUNDRY_RESOURCE: ${{ secrets.ANTHROPIC_FOUNDRY_RESOURCE }}
+      ANTHROPIC_FOUNDRY_API_KEY: ${{ secrets.ANTHROPIC_FOUNDRY_API_KEY }}
+      DECISION_ENDPOINT: ${{ secrets.DECISION_ENDPOINT }}
+      DECISION_API_KEY: ${{ secrets.DECISION_API_KEY }}
+      # Only when the deployments aren't named as the defaults in api/src/chat/config.ts.
+      DECISION_DEPLOYMENT: ${{ vars.DECISION_DEPLOYMENT }}
+      ANSWER_MODEL: ${{ vars.ANSWER_MODEL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm --prefix api ci
+      - name: Run the test set
+        run: |
+          if [ -z "$ANTHROPIC_FOUNDRY_API_KEY" ] || [ -z "$DECISION_API_KEY" ]; then echo "::error::The Foundry secrets are not set, so nothing was tested."; exit 1; fi
+          npm --prefix api run eval

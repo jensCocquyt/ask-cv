@@ -37,7 +37,7 @@ export function readConfig(env: Env = process.env) {
       enabled: env.GATE_ENABLED !== 'false',
       endpoint: env.DECISION_ENDPOINT?.replace(/\/+$/, '') || undefined,
       apiKey: env.DECISION_API_KEY || undefined,
-      deployment: env.DECISION_DEPLOYMENT || 'microsoft-decision-1-1',
+      deployment: env.DECISION_DEPLOYMENT || 'Decision-1.1',
       // A message passes when it is on topic or a follow-up, and none of the risks reach their maximum.
       onTopicMin: probability('GATE_ON_TOPIC_MIN'),
       followUpMin: probability('GATE_FOLLOW_UP_MIN'),

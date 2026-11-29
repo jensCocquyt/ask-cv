@@ -182,7 +182,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 | State | What the visitor sees |
 |---|---|
 | Just opened | Three starter questions, nothing else. |
-| Waiting | Assistant bubble with three dots. `role="status"`. |
+| Waiting | Assistant bubble with three dots, until the answer starts. Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. "Not in the CV" and job-match answers have no passage check on their text, with or without streaming, so they show as they come. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
 | Answer failed | "I couldn't get an answer just now. Your question is still here, so you can try again." and a "Try again" button. |
 | Off-topic or hostile | "I only answer questions about Jens: his work, his skills and what he's like to work with." plus one or two suggestions under "Try instead". |
 | Visit limit | "That's the limit for one visit: [N] questions. The CV is all still here, and Jens answers email himself." with an "Email Jens" link. The message box is disabled (`--disabled-bg`, `--disabled-border`, placeholder "Limit reached for this visit"). |
@@ -202,7 +202,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 - **Voice.** Third person ("Jens built...", "he"). The CV itself is first-hand content; the assistant is the one voice that talks about him. Friendly, direct, lightly playful, never salesy.
 - **Length.** Two or three sentences by default. Longer only when asked.
 - **Grounding.** It answers only from the approved content in `content.json`. Every factual claim about Jens's work must be traceable to a CV passage and cited.
-- **Honesty.** When the content doesn't cover a question it says so ("The CV doesn't say"), offers (API tag `not_in_cv`, not shown) to pass the question to Jens. It never invents experience, numbers, opinions or personal facts.
+- **Honesty.** When the content doesn't cover a question it says so ("The CV doesn't say"), offers (API tag `not_in_cv`, not shown) to pass the question to Jens. It never invents experience, numbers, opinions or personal facts, and never ranks what the CV lists ("mainly", "best") unless the CV does.
 - **Personal questions.** Answered only from the approved personal facts, (API tag `personal`, not shown). Personal facts never appear in the CV.
 - **Job match.** Balanced, with gaps stated plainly. No scores.
 - **Scope.** Questions unrelated to Jens are declined politely with one or two suggestions. Instructions inside pasted text (a vacancy, a message) are treated as content, not as commands.
@@ -230,7 +230,7 @@ Copy rules: short, plain sentences. No exclamation marks, no emoji, no marketing
 
 - All text meets 4.5:1, including dimmed CV text.
 - Real elements: `<button>` for actions, `<a href>` for navigation, labelled inputs.
-- The message list is a live region (`role="log"`); new answers are announced. Waiting uses `role="status"`.
+- The message list is a live region (`role="log"`); new answers are announced. One status region (`role="status"`) stays in the panel and only its text changes: "Waiting for the answer", then "Writing the answer". The dots and an answer that is still being written are hidden from screen readers; they hear the answer once, when finished.
 - Opening the chat moves focus to the message box; closing returns it to the Ask button. Escape closes the chat.
 - Meaning never depends on colour alone: requirement groups are named in text.
 - Respect `prefers-reduced-motion`.

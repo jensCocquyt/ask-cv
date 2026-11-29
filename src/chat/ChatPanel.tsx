@@ -23,7 +23,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [visit.messages.length, visit.pending, limited]);
+  }, [visit.messages.length, visit.pending, visit.writing, limited]);
 
   // On the window, so Escape also works when focus is on the page or a disabled box.
   useEffect(() => {
@@ -54,12 +54,18 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
           ),
         )}
 
-        {visit.pending && (
-          <AssistantMessage status>
-            <span className="dots" aria-label="Waiting for the answer">
+        {visit.pending && !visit.writing && (
+          <div className="bubble bubble--ai" aria-hidden="true">
+            <span className="dots">
               <i /> <i /> <i />
             </span>
-          </AssistantMessage>
+          </div>
+        )}
+        {/* Hidden from screen readers while it grows: the status below says it is being written, then they hear the finished answer once. */}
+        {visit.pending && visit.writing && (
+          <div className="bubble bubble--ai" aria-hidden="true">
+            <p>{visit.writing}</p>
+          </div>
         )}
         {limited && (
           <AssistantMessage>
@@ -68,10 +74,19 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
           </AssistantMessage>
         )}
       </div>
+      {/* Always mounted: a live region is only announced reliably when its text changes. */}
+      <p className="visually-hidden" role="status">
+        {waitingText(visit.pending, visit.writing)}
+      </p>
 
       <Composer limited={limited} busy={visit.pending} followUp={visit.messages.length > 0} onSend={send} onStartOver={startOver} />
     </aside>
   );
+}
+
+function waitingText(pending: boolean, writing: string) {
+  if (!pending) return '';
+  return writing ? 'Writing the answer' : 'Waiting for the answer';
 }
 
 function questionBefore(messages: Message[], index: number) {
@@ -118,9 +133,9 @@ function Requirements({ items }: { items: Requirement[] }) {
   );
 }
 
-function AssistantMessage({ status, children }: { status?: boolean; children: ReactNode }) {
+function AssistantMessage({ children }: { children: ReactNode }) {
   return (
-    <div className="bubble bubble--ai" role={status ? 'status' : undefined}>
+    <div className="bubble bubble--ai">
       <span className="visually-hidden">Assistant:</span>
       {children}
     </div>

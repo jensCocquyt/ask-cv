@@ -6,11 +6,12 @@ import type { CompiledContent } from './content';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
 import type { ChatReply, Citation, Question } from './types';
 
-// The structured reply the answer model must return.
+// The structured reply the answer model must return. The model writes the fields in this order.
 export const ModelReply = z.object({
   tag: z.enum(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal']),
-  answer: z.string(),
+  // Before the answer: the tag and passages are checked before any of the answer is shown (see answerFeed).
   passage_ids: z.array(z.string()),
+  answer: z.string(),
   requirements: z.array(
     z.object({
       text: z.string(),
@@ -26,8 +27,11 @@ export interface Usage {
   output_tokens: number;
 }
 
-/** Calls the answer model. The reply is null for a refusal; any other failure throws. */
-export type AnswerModel = (question: Question) => Promise<{ reply: ModelReply | null; usage: Usage }>;
+/**
+ * Calls the answer model. The reply is null for a refusal; any other failure throws.
+ * onText gets the answer text piece by piece while the model writes it. The reply at the end is what counts.
+ */
+export type AnswerModel = (question: Question, onText?: (text: string) => void) => Promise<{ reply: ModelReply | null; usage: Usage }>;
 
 /** Claude Haiku in Microsoft Foundry. */
 export function foundryAnswerModel(config: ChatConfig['answer'], content: CompiledContent, fetchFn?: typeof fetch): AnswerModel {
@@ -38,15 +42,70 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
   const client = new AnthropicFoundry({ apiKey, resource, baseURL, timeout: 30_000, maxRetries: 1, fetch: fetchFn });
   const system = buildSystemPrompt(content);
 
-  return async ({ message, history }) => {
-    const response = await client.messages.parse({
+  return async ({ message, history }, onText) => {
+    const stream = client.messages.stream({
       model: config.model,
       max_tokens: config.maxTokens,
       system,
       messages: [{ role: 'user', content: buildUserMessage(message, history) }],
       output_config: { effort: config.effort, format: zodOutputFormat(ModelReply) },
     });
+    if (onText) {
+      const feed = answerFeed(content, onText);
+      stream.on('text', (_delta, json) => feed(json));
+    }
+    const response = await stream.finalMessage();
     return { reply: response.stop_reason === 'end_turn' ? response.parsed_output : null, usage: response.usage };
+  };
+}
+
+/** The passage kinds an answer with this tag must rest on. None for a tag whose text has no passage check. */
+const KINDS: Record<ModelReply['tag'], string[] | null> = { from_cv: ['cv', 'opinion'], personal: ['personal'], checked_against_cv: null, not_in_cv: null };
+
+// One piece of a JSON string: plain text, a \uXXXX escape, or a short escape.
+const PIECE = /[^"\\]+|\\u[0-9a-fA-F]{4}|\\[^u]/y;
+
+/** The text of a JSON string that may still be open. An escape that isn't complete yet is left out. */
+function openString(raw: string): string {
+  let end = 0;
+  PIECE.lastIndex = 0;
+  while (PIECE.test(raw)) end = PIECE.lastIndex;
+  const text: string = JSON.parse(`"${raw.slice(0, end)}"`);
+  // Half an emoji: wait for the other half.
+  return /[\uD800-\uDBFF]$/.test(text) ? text.slice(0, -1) : text;
+}
+
+/** What the reply holds so far, once the model has started on the answer. Null before that, or when it can't be read. */
+export function partialReply(json: string): { tag: string; passageIds: unknown; answer: string } | null {
+  const start = /"answer"\s*:\s*"/.exec(json);
+  if (!start) return null;
+  try {
+    const head = JSON.parse(json.slice(0, start.index).replace(/,\s*$/, '') + '}');
+    return { tag: head.tag, passageIds: head.passage_ids, answer: openString(json.slice(start.index + start[0].length)) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Passes the answer text on while the model writes it. Nothing is passed on for a "From the CV" or
+ * "Personal" answer without a valid passage: that reply ends as "No answer", so none of it is shown.
+ * Like groundReply, this checks that a cited passage exists, not that the text follows from it.
+ */
+export function answerFeed(content: CompiledContent, onText: (text: string) => void) {
+  let sent = 0;
+  let usable: boolean | undefined;
+  return function (json: string) {
+    if (usable === false) return;
+    const part = partialReply(json);
+    if (!part) return;
+    const kinds = Object.hasOwn(KINDS, part.tag) ? KINDS[part.tag as ModelReply['tag']] : [];
+    const ids = Array.isArray(part.passageIds) ? part.passageIds : [];
+    // A tag we don't know has no kinds that fit, so it shows nothing.
+    usable ??= !kinds || content.passages.some((p) => ids.includes(p.id) && kinds.includes(p.kind));
+    if (!usable || part.answer.length <= sent) return;
+    onText(part.answer.slice(sent));
+    sent = part.answer.length;
   };
 }
 
@@ -79,7 +138,7 @@ export function groundReply(reply: ModelReply, content: CompiledContent): ChatRe
   switch (reply.tag) {
     case 'from_cv':
     case 'personal': {
-      const ok = cite(reply.passage_ids, reply.tag === 'personal' ? ['personal'] : ['cv', 'opinion']).length > 0;
+      const ok = cite(reply.passage_ids, KINDS[reply.tag] ?? []).length > 0;
       return ok ? { tag: reply.tag, answer, citations, requirements: [], suggestions } : null;
     }
     case 'checked_against_cv': {

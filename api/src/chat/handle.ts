@@ -43,8 +43,13 @@ export class BadRequest extends Error {}
 
 const MAX_CONVERSATION = 1_000_000;
 
+export interface ChatRequest {
+  message: string;
+  conversation: number;
+}
+
 /** Validates the body. Earlier turns are never taken from it. */
-export function parseRequest(body: unknown, limits: ChatConfig['limits']): { message: string; conversation: number } {
+export function parseRequest(body: unknown, limits: ChatConfig['limits']): ChatRequest {
   const { message, conversation = 0 } = (body ?? {}) as Record<string, unknown>;
   if (typeof message !== 'string' || !message.trim()) throw new BadRequest('"message" must be a non-empty string.');
   if (message.length > limits.messageChars) throw new BadRequest(`"message" is longer than ${limits.messageChars} characters.`);
@@ -64,10 +69,16 @@ export interface Outcome {
   limit?: Admission;
 }
 
+/** What the answer model writes, passed on piece by piece. The reply at the end replaces it. */
+export type OnText = (text: string) => void;
+
 /** Free checks first, then the gate, the answer model and the grounding check. Every failure becomes "No answer". */
-export async function handleChat(body: unknown, deps: ChatDeps): Promise<ChatReply> {
-  const { message, conversation } = parseRequest(body, deps.config.limits);
-  const [question, outcome] = await checkAndAsk(message, conversation, deps);
+export async function handleChat(body: unknown, deps: ChatDeps, onText?: OnText): Promise<ChatReply> {
+  return answerQuestion(parseRequest(body, deps.config.limits), deps, onText);
+}
+
+export async function answerQuestion({ message, conversation }: ChatRequest, deps: ChatDeps, onText?: OnText): Promise<ChatReply> {
+  const [question, outcome] = await checkAndAsk(message, conversation, deps, onText);
   // A question stopped by a limit is not logged: it costs nothing, so logging it would let a visit write rows without limit.
   if (deps.record && !outcome.limit) await deps.record(question, outcome).catch((err) => deps.log('logging the question failed', { error: (err as Error).message }));
   if (deps.history) await deps.history.add(conversation, message, outcome.reply).catch((err) => deps.log('keeping the turn failed', { error: (err as Error).message }));
@@ -80,12 +91,12 @@ async function withHistory(message: string, conversation: number, { history, log
   return { message, history: turns ?? [] };
 }
 
-async function checkAndAsk(message: string, conversation: number, deps: ChatDeps): Promise<[Question, Outcome]> {
+async function checkAndAsk(message: string, conversation: number, deps: ChatDeps, onText?: OnText): Promise<[Question, Outcome]> {
   const { config, content, quota, log } = deps;
   const stopped = (outcome: Outcome): [Question, Outcome] => [{ message, history: [] }, outcome];
   if (!quota) {
     const question = await withHistory(message, conversation, deps);
-    return [question, await ask(question, deps)];
+    return [question, await ask(question, deps, onText)];
   }
 
   const reserved = worstCase(message, buildSystemPrompt(content).length, config);
@@ -99,13 +110,13 @@ async function checkAndAsk(message: string, conversation: number, deps: ChatDeps
   }
 
   const question = await withHistory(message, conversation, deps);
-  const outcome = await ask(question, deps);
+  const outcome = await ask(question, deps, onText);
   // An unknown cost keeps the full reservation. The reservation already over-counts, so a failed correction must not cost the visitor the answer.
   await quota.spend((outcome.cost ?? reserved) - reserved).catch((err) => log('booking the cost failed', { error: (err as Error).message }));
   return [question, outcome];
 }
 
-async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps): Promise<Outcome> {
+async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps, onText?: OnText): Promise<Outcome> {
   const gateCost = gate ? config.prices.gateCall : 0;
   let verdict: Outcome['gate'];
   if (gate) {
@@ -123,11 +134,16 @@ async function ask(question: Question, { config, content, gate, answer, log }: C
 
   try {
     const started = Date.now();
-    const { reply: raw, usage } = await answer(question);
+    let firstTextMs: number | undefined;
+    function passOn(text: string) {
+      firstTextMs ??= Date.now() - started;
+      onText?.(text);
+    }
+    const { reply: raw, usage } = await answer(question, onText && passOn);
     const ms = Date.now() - started;
     const cost = gateCost + answerCost(usage, config.prices);
     const grounded = raw && groundReply(raw, content);
-    log(grounded ? 'answer' : 'answer not usable', { tag: raw?.tag, passage_ids: raw?.passage_ids, cost, ms, output_tokens: usage.output_tokens });
+    log(grounded ? 'answer' : 'answer not usable', { tag: raw?.tag, passage_ids: raw?.passage_ids, cost, ms, first_text_ms: firstTextMs, output_tokens: usage.output_tokens });
     return { reply: grounded || noAnswer(), cost, gate: verdict };
   } catch (err) {
     log('answer failed', { error: (err as Error).message });

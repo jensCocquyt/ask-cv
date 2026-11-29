@@ -35,7 +35,8 @@ export function decisionGate(config: ChatConfig['gate'], fetchFn: typeof fetch =
   );
 
   return async ({ message, history }) => {
-    const res = await fetchFn(`${endpoint}/providers/microsoft/v1/systemone`, {
+    const url = `${endpoint}/providers/microsoft/v1/systemone`;
+    const res = await fetchFn(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'api-key': apiKey },
       body: JSON.stringify({
@@ -46,7 +47,8 @@ export function decisionGate(config: ChatConfig['gate'], fetchFn: typeof fetch =
       }),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!res.ok) throw new Error(`The gate returned HTTP ${res.status}.`);
+    // The path and the start of the body tell a wrong DECISION_ENDPOINT from a wrong deployment name.
+    if (!res.ok) throw new Error(`The gate returned HTTP ${res.status} for ${new URL(url).pathname}: ${(await res.text().catch(() => '')).slice(0, 300)}`);
 
     const { answers } = (await res.json()) as { answers?: Record<string, { noul?: unknown }> };
     const scores = {} as GateScores;

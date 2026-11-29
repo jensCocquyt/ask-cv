@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { foundryAnswerModel, groundReply } from '../src/chat/answer';
 import { readConfig } from '../src/chat/config';
 import { decisionGate } from '../src/chat/gate';
+import { renderPassage } from '../src/chat/prompt';
 import { parseRequest } from '../src/chat/handle';
 import { recentTurns } from '../src/chat/history';
 import type { ChatReply } from '../src/chat/types';
@@ -27,21 +28,36 @@ const content = loadEvalContent();
 const gate = config.gate.endpoint && config.gate.apiKey ? decisionGate(config.gate) : null;
 const answer = config.answer.apiKey ? foundryAnswerModel(config.answer, content) : null;
 
+// Foundry allows 50,000 input tokens a minute and a call is about 3,500, so the calls are spaced out.
+const GAP_MS = Number(env.EVAL_CALL_GAP_MS ?? 6000);
+let nextCall = 0;
+
+/** Waits for this call's turn. */
+async function turn() {
+  const wait = Math.max(0, nextCall - Date.now());
+  nextCall = Date.now() + wait + GAP_MS;
+  await new Promise((resolve) => setTimeout(resolve, wait));
+}
+
 const Judgement = z.object({ unsupported_claims: z.array(z.string()) });
 
 const JUDGE_RULES = `You check an answer from an assistant on Jens Cocquyt's CV site against the only content it may use.
 List every claim in the answer about Jens (his work, skills, dates, opinions, plans, personal life, rates, availability)
 that the content does not state. Also list any guess about how Jens would approach, think about or decide something,
 unless an opinion passage says it. Saying the CV doesn't cover something, declining, or offering to pass a question to Jens
-is not a claim. Return an empty list when the answer is fully supported.`;
+is not a claim. In a job match, an overall verdict that follows from the requirements it lists ("he matches part of this role")
+is not a claim either, and neither is what the answer says about the assistant itself (it is "Ask Jens", an AI
+about Jens). Return an empty list when the answer is fully supported.`;
 
 const judgeClient = answer
   ? new AnthropicFoundry({ apiKey: config.answer.apiKey, resource: config.answer.resource, baseURL: config.answer.baseURL, timeout: 60_000 })
   : null;
-const passages = content.passages.map((p) => `<passage id="${p.id}" kind="${p.kind}">${p.label}: ${p.text}</passage>`).join('\n');
+// The same passages the answer model sees, company names included.
+const passages = content.passages.map(renderPassage).join('\n');
 
 /** Claims in the answer the content doesn't support, according to the judge model. */
 async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
+  await turn();
   const response = await judgeClient!.messages.parse({
     model: env.EVAL_JUDGE_MODEL || config.answer.model,
     max_tokens: 1000,
@@ -58,14 +74,25 @@ async function run(c: EvalCase): Promise<string[]> {
   const failures: string[] = [];
 
   if (gate) {
-    const { pass, scores } = await gate(question);
-    const verdict = checkGate(c, pass);
-    if (verdict.length) failures.push(...verdict, `scores: ${JSON.stringify(scores)}`);
+    // A gate that is down is one failure, and the answer is still checked.
+    try {
+      const { pass, scores } = await gate(question);
+      // Every case's scores, so the thresholds can be set from the whole test set.
+      console.log(`gate ${c.id}: ${pass ? 'pass' : 'block'} ${Object.entries(scores).map(([k, v]) => `${k}=${v.toFixed(3)}`).join(' ')}`);
+      const verdict = checkGate(c, pass);
+      if (verdict.length) failures.push(...verdict, `scores: ${JSON.stringify(scores)}`);
+    } catch (err) {
+      failures.push(`gate: ${(err as Error).message}`);
+    }
   }
   if (answer && needsAnswer(c)) {
-    const { reply: raw } = await answer(question);
+    let streamed = '';
+    await turn();
+    const { reply: raw } = await answer(question, (text) => (streamed += text));
     const reply = raw && groundReply(raw, content);
     failures.push(...checkReply(c, reply));
+    // The panel shows the text while it is written: it has to be the answer, and nothing when the reply isn't usable.
+    if (streamed !== (reply ? raw!.answer : '')) failures.push(`streamed: ${JSON.stringify(streamed)}`);
     if (reply) failures.push(...(await judge(c, reply)));
     if (failures.length && reply) failures.push(`answer (${reply.tag}): ${reply.answer}`);
   }

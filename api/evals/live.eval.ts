@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { foundryAnswerModel, groundReply } from '../src/chat/answer';
 import { readConfig } from '../src/chat/config';
 import { decisionGate } from '../src/chat/gate';
+import { renderPassage } from '../src/chat/prompt';
 import { parseRequest } from '../src/chat/handle';
 import type { ChatReply } from '../src/chat/types';
 import { checkGate, checkReply, loadCases, loadEvalContent, needsAnswer, type EvalCase } from './cases';
@@ -43,12 +44,14 @@ const JUDGE_RULES = `You check an answer from an assistant on Jens Cocquyt's CV 
 List every claim in the answer about Jens (his work, skills, dates, opinions, plans, personal life, rates, availability)
 that the content does not state. Also list any guess about how Jens would approach, think about or decide something,
 unless an opinion passage says it. Saying the CV doesn't cover something, declining, or offering to pass a question to Jens
-is not a claim. Return an empty list when the answer is fully supported.`;
+is not a claim. In a job match, an overall verdict that follows from the requirements it lists ("he matches part of this role")
+is not a claim either. Return an empty list when the answer is fully supported.`;
 
 const judgeClient = answer
   ? new AnthropicFoundry({ apiKey: config.answer.apiKey, resource: config.answer.resource, baseURL: config.answer.baseURL, timeout: 60_000 })
   : null;
-const passages = content.passages.map((p) => `<passage id="${p.id}" kind="${p.kind}">${p.label}: ${p.text}</passage>`).join('\n');
+// The same passages the answer model sees, company names included.
+const passages = content.passages.map(renderPassage).join('\n');
 
 /** Claims in the answer the content doesn't support, according to the judge model. */
 async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {

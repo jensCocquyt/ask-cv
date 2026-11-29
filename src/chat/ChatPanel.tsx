@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type R
 import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
 import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, STARTERS, limitText, mailto } from './copy';
 import { warmUp } from './api';
+import { Markdown } from './Markdown';
 import { questionsPerVisit } from './visit';
 import type { Message, useChat } from './useChat';
 
@@ -64,7 +65,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
         {/* Hidden from screen readers while it grows: the status below says it is being written, then they hear the finished answer once. */}
         {visit.pending && visit.writing && (
           <div className="bubble bubble--ai" aria-hidden="true">
-            <p>{visit.writing}</p>
+            <Markdown text={visit.writing} />
           </div>
         )}
         {limited && (
@@ -104,7 +105,7 @@ interface ReplyProps {
 function Reply({ reply, question, latest, onRetry }: ReplyProps) {
   return (
     <AssistantMessage>
-      <p>{reply.answer}</p>
+      <Markdown text={reply.answer} />
       {reply.requirements.length > 0 && <Requirements items={reply.requirements} />}
       {reply.tag === 'not_in_cv' && <a href={mailto('A question from your site', question)}>Send Jens this question</a>}
       {reply.tag === 'no_answer' && latest && (

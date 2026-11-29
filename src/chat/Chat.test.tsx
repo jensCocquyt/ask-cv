@@ -90,6 +90,17 @@ describe('Chat', () => {
     expect(screen.queryByRole('button', { name: 'Which stack did he use there?' })).toBeNull();
   });
 
+  it('renders lists and bold in an answer, and nothing else as markup', async () => {
+    open();
+    answerWith({ ...fromCv, answer: 'His AI work:\n- **RAG** with pgvector\n- embeddings\n\n<b>Not</b> HTML.' });
+    await ask('AI?');
+
+    const items = screen.getAllByRole('listitem');
+    expect(items.map((li) => li.textContent)).toEqual(['RAG with pgvector', 'embeddings']);
+    expect(within(items[0]).getByText('RAG').tagName).toBe('STRONG');
+    expect(screen.getByText('<b>Not</b> HTML.')).toBeInTheDocument();
+  });
+
   it('shows the answer while it is written, then the checked reply in its place', async () => {
     open();
     let stream!: ReadableStreamDefaultController<Uint8Array>;

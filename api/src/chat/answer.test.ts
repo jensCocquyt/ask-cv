@@ -118,8 +118,8 @@ describe('prompt', () => {
   it('carries the rules and the compiled content', () => {
     const system = buildSystemPrompt(content);
     expect(system).toContain('third person');
-    expect(system).toContain('two or three sentences');
-    expect(system).toContain("The CV doesn't say");
+    expect(system).toContain('up to four short sentences');
+    expect(system).toContain("isn't on his CV");
     expect(system).toContain('<passage id="experience.orise.what-you-built" kind="cv" location="Experience · Orise">');
     expect(system).toContain('<off_limits_topics>rates</off_limits_topics>');
   });

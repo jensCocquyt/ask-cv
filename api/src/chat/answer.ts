@@ -90,6 +90,7 @@ export function partialReply(json: string): { tag: string; passageIds: unknown; 
 /**
  * Passes the answer text on while the model writes it. Nothing is passed on for a "From the CV" or
  * "Personal" answer without a valid passage: that reply ends as "No answer", so none of it is shown.
+ * Like groundReply, this checks that a cited passage exists, not that the text follows from it.
  */
 export function answerFeed(content: CompiledContent, onText: (text: string) => void) {
   let sent = 0;

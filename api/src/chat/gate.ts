@@ -48,7 +48,7 @@ export function decisionGate(config: ChatConfig['gate'], fetchFn: typeof fetch =
       signal: AbortSignal.timeout(10_000),
     });
     // The path and the start of the body tell a wrong DECISION_ENDPOINT from a wrong deployment name.
-    if (!res.ok) throw new Error(`The gate returned HTTP ${res.status} for ${new URL(url).pathname}: ${(await res.text()).slice(0, 300)}`);
+    if (!res.ok) throw new Error(`The gate returned HTTP ${res.status} for ${new URL(url).pathname}: ${(await res.text().catch(() => '')).slice(0, 300)}`);
 
     const { answers } = (await res.json()) as { answers?: Record<string, { noul?: unknown }> };
     const scores = {} as GateScores;

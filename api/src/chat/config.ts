@@ -53,13 +53,13 @@ export function readConfig(env: Env = process.env) {
       historyTurns: num(env, 'MAX_HISTORY_TURNS', 3, { min: 0 }),
       historyChars: num(env, 'MAX_HISTORY_CHARS', 4000),
     },
-    // Free checks (MIL-20). Required once the chat is on; checked when the function starts.
+    // Free checks. Required once the chat is on; checked when the function starts.
     storage: env.STORAGE_CONNECTION_STRING || undefined,
     /** Signs visit tokens and keys the IP hashes. */
     secret: env.CHAT_SECRET || undefined,
     turnstileSecret: env.TURNSTILE_SECRET_KEY || undefined,
     visitHours: num(env, 'VISIT_HOURS', 12, { max: 48 }), // Counters are kept two days.
-    /** How long the question log keeps a question (MIL-22). */
+    /** How long the question log keeps a question. */
     retentionDays: num(env, 'QUESTION_RETENTION_DAYS', 30),
     quota: {
       perVisit: num(env, 'QUESTIONS_PER_VISIT', 30),

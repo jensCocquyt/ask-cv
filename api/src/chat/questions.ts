@@ -3,7 +3,7 @@ import type { TableClient } from '@azure/data-tables';
 import type { Outcome } from './handle';
 import type { ChatReply, Question } from './types';
 
-// The question log (MIL-22): every question with its reply, gate result and cost, kept for review
+// The question log: every question with its reply, gate result and cost, kept for review
 // in the "questions" table, one partition per UTC day. Rows older than QUESTION_RETENTION_DAYS are purged.
 
 /** Table storage caps a string property at 64 KiB (32K UTF-16 characters). */

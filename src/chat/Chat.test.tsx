@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ChatReply } from '../../api/src/chat/types';
+import type { ChatReply } from '@api/chat/types';
 import { Chat } from './Chat';
 import { loadVisit } from './useChat';
 

@@ -1,5 +1,5 @@
 import { useEffect, useReducer, type Dispatch } from 'react';
-import type { ChatReply } from '../../api/src/chat/types';
+import type { ChatReply } from '@api/chat/types';
 import { isReply, noAnswer, postChat } from './api';
 
 export type VisitorMessage = { role: 'visitor'; text: string };

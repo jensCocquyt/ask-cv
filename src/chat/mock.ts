@@ -1,7 +1,7 @@
 // Canned replies for `npm run dev:mock`. Quotes come from docs/content.json; never part of the production build.
 // Trigger words: "real-time", "outside"/"hobbies", "fit"/"vacancy", "fail", "weather", "limit". Anything else is "Not in the CV".
 import content from '../../docs/content.json';
-import type { ChatReply, Citation } from '../../api/src/chat/types';
+import type { ChatReply, Citation } from '@api/chat/types';
 import { noAnswer, type Question } from './api';
 import { QUESTIONS_PER_VISIT, limitText } from './copy';
 

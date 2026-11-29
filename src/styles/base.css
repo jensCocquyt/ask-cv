@@ -148,7 +148,7 @@ ul {
   min-height: var(--target);
 }
 
-/* A text link like Contact, in ink and heavier: it is the main action up here */
+/* A text link like "Email me", in ink and heavier: it is the main action up here */
 .download {
   font: 600 var(--size-small) var(--font-sans);
   white-space: nowrap;

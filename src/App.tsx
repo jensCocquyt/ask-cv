@@ -14,7 +14,7 @@ export function App() {
           </p>
           <nav className="top-links" aria-label="Page links">
             <a className="quiet-link" href={`mailto:${contact.email}`}>
-              Contact
+              {contact.call_to_action}
             </a>
             <a className="download" href="/jens-cocquyt-cv.pdf" download>
               Download CV

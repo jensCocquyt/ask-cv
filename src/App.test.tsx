@@ -85,10 +85,11 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Download CV' })).toHaveAttribute('download');
   });
 
-  it('links Contact to email, and opens LinkedIn and GitHub in a new tab', () => {
+  it('links both "Email me" links to email, and opens LinkedIn and GitHub in a new tab', () => {
     render(<App />);
-    expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', `mailto:${content.contact.email}`);
-    expect(screen.getByRole('link', { name: content.contact.call_to_action })).toHaveAttribute('href', `mailto:${content.contact.email}`);
+    const email = screen.getAllByRole('link', { name: content.contact.call_to_action });
+    expect(email).toHaveLength(2);
+    for (const link of email) expect(link).toHaveAttribute('href', `mailto:${content.contact.email}`);
     expect(screen.getByRole('link', { name: /^LinkedIn/ }).getAttribute('href')).toMatch(/^https:\/\/www\.linkedin\.com\//);
     expect(screen.getByRole('link', { name: /^GitHub/ }).getAttribute('href')).toMatch(/^https:\/\/github\.com\//);
     for (const name of ['LinkedIn (opens in a new tab)', 'GitHub (opens in a new tab)']) {

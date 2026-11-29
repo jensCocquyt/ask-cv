@@ -98,7 +98,7 @@ Fonts are loaded from Google Fonts: `IBM Plex Serif` (400, 500, 600, italic 400)
 
 A hand-drawn stroke: slanted, slightly faded ends and uneven corners. The values are `--highlighter` and `--radius-highlighter` in `tokens.css`.
 
-It is used under each text link (Contact, "Download CV", the footer links) and under each skill area. The foot of the stroke shows just under the ink underline, clear of the letters. On hover and on keyboard focus of a link the whole stroke shows behind the text, so nothing moves. A skill area is not a link: it has no ink underline and its stroke never changes.
+It is used under each text link ("Email me", "Download CV", the footer links) and under each skill area. The foot of the stroke shows just under the ink underline, clear of the letters. On hover and on keyboard focus of a link the whole stroke shows behind the text, so nothing moves. A skill area is not a link: it has no ink underline and its stroke never changes.
 
 Selected text is yellow too. The tab icon is a yellow square with an ink "J" in Instrument Sans 700 (`public/favicon.svg`).
 
@@ -108,7 +108,7 @@ Selected text is yellow too. The tab icon is a yellow square with an ink "J" in 
 
 Top to bottom:
 
-1. **Top bar.** Left: mono uppercase eyebrow "Senior full-stack engineer · Ghent". Right: "Contact" link (opens an email to Jens) and a "Download CV" link, the same kind of text link but in ink and 600 (Jens, 2026-11-26: "make download cv a link like contact"). Bottom border 1px `--rule-strong`. No section menu.
+1. **Top bar.** Left: mono uppercase eyebrow "Senior full-stack engineer · Ghent". Right: "Email me" link (opens an email to Jens; was "Contact", renamed by Jens 2026-11-29) and a "Download CV" link, the same kind of text link but in ink and 600 (Jens, 2026-11-26: "make download cv a link like contact"). Bottom border 1px `--rule-strong`. No section menu.
 2. **Header.** Padding 56px top and bottom. Left: the name (h1) and the intro. Right, level with the intro's last line: a 124×156 black-and-white portrait (`public/portrait.jpg`, head and shoulders, 4px radius), 48px from the text (Jens, 2026-11-29).
 3. **The CV.** Straight after the header, with no rule and no heading of its own (Jens, 2026-11-29). One column, sections 52px apart: Skills, Experience, Education. Skills labels, years and company names share the same columns (132px, then 212px).
 4. **Footer.** 1px ink rule. Left: contact links (email, and LinkedIn and GitHub, which open in a new tab). Right: mono "CV last updated [MONTH YEAR]".

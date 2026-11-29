@@ -4,25 +4,25 @@ import { foundryAnswerModel } from '../chat/answer';
 import { readConfig } from '../chat/config';
 import { loadContent } from '../chat/content';
 import { decisionGate } from '../chat/gate';
-import { BadRequest, answerQuestion, noAnswer, parseRequest, type ChatDeps, type ChatRequest, type OnText } from '../chat/handle';
+import { BadRequest, answerQuestion, noAnswer, parseRequest, type Answered, type Asked, type ChatDeps, type OnText } from '../chat/handle';
 import { tableHistory } from '../chat/history';
 import { questionLog } from '../chat/questions';
 import { quota } from '../chat/quota';
 import type { TableClient } from '@azure/data-tables';
-import { openTable, purgeOlderThan, tableCounters, type Counters } from '../chat/store';
-import type { ChatEvent, ChatReply } from '../chat/types';
+import { openTable, tableCounters, type Counters } from '../chat/store';
+import type { ChatEvent } from '../chat/types';
 import { hashIp } from '../chat/visit';
 import { endpoint, once, type Call, type Reply } from './endpoint';
 
 // POST /api/chat: { visit, message, conversation? } → server-sent ChatEvents, the last one the ChatReply (see chat/types.ts).
 // Free checks, in order: kill switch (CHAT_ENABLED), visit token (bot check), limits and budget.
+// Old rows are purged by the nightly workflow (purge-questions.yml).
 
 type Ready = Omit<ChatDeps, 'log' | 'quota' | 'record' | 'history'> & {
   counters: Counters;
   questions: TableClient;
   turns: TableClient;
   secret: string;
-  purge: () => Promise<unknown>;
 };
 
 /** Built on the first request and kept: a missing setting or content.json throws here. */
@@ -30,42 +30,25 @@ async function build(): Promise<Ready> {
   const config = readConfig();
   const content = loadContent();
   if (!config.storage || !config.secret) throw new Error('Set STORAGE_CONNECTION_STRING and CHAT_SECRET.');
-  const table = await openTable(config.storage, 'counters');
-  const questions = await openTable(config.storage, 'questions');
-  const turns = await openTable(config.storage, 'turns');
+  const { storage } = config;
+  const [counters, questions, turns] = await Promise.all(['counters', 'questions', 'turns'].map((name) => openTable(storage, name)));
   return {
     config,
     content,
     gate: config.gate.enabled ? decisionGate(config.gate) : null,
     answer: foundryAnswerModel(config.answer, content),
-    counters: tableCounters(table),
+    counters: tableCounters(counters),
     questions,
     turns,
     secret: config.secret,
-    // Counters and turns are kept two days: longer than a visit (VISIT_HOURS, at most 48).
-    purge: () => Promise.all([purgeOlderThan(table, 2), purgeOlderThan(turns, 2), purgeOlderThan(questions, config.retentionDays)]),
   };
-}
-
-let purgedOn = '';
-
-/** Purges old rows once a day, in the background. Tried again on the next request if it fails. */
-function purgeDaily(ready: Ready, context: InvocationContext) {
-  const today = new Date().toISOString().slice(0, 10);
-  if (purgedOn === today) return;
-  purgedOn = today;
-  ready.purge().catch((err) => {
-    purgedOn = '';
-    context.warn('purging old rows failed', err);
-  });
 }
 
 async function answer({ body, visit, ip, ready, context }: Call<Ready>): Promise<Reply> {
   // Logged on every request, so a gate left off by mistake shows up in the logs straight away.
   if (!ready.gate) context.warn('GATE_ENABLED=false: the chat runs without the topic and abuse gate.');
-  purgeDaily(ready, context);
 
-  let request: ChatRequest;
+  let request: Asked;
   try {
     request = parseRequest(body, ready.config.limits);
   } catch (err) {
@@ -87,9 +70,9 @@ async function answer({ body, visit, ip, ready, context }: Call<Ready>): Promise
 
 /**
  * Sends the answer as server-sent events while it is written: text events, then the reply. A failure ends as "No answer".
- * The function isn't done until the stream ends, so the logs still land.
+ * The stream ends once the bookkeeping is saved, and the function isn't done until then, so the rows and logs still land.
  */
-export function answerStream(work: (onText: OnText) => Promise<ChatReply>, context: InvocationContext): Readable {
+export function answerStream(work: (onText: OnText) => Promise<Answered>, context: InvocationContext): Readable {
   const events = new PassThrough();
   // A visitor who leaves mid-answer must not take the worker down. The question is still finished, booked and logged.
   events.on('error', (err) => context.warn('the answer stream broke', err.message));
@@ -99,9 +82,12 @@ export function answerStream(work: (onText: OnText) => Promise<ChatReply>, conte
   work((text) => send({ text }))
     .catch((err) => {
       context.error('chat failed', err);
-      return noAnswer();
+      return { reply: noAnswer(), saved: undefined };
     })
-    .then((reply) => send({ reply }))
+    .then(({ reply, saved }) => {
+      send({ reply });
+      return saved;
+    })
     .catch((err) => context.error('sending the reply failed', err))
     .finally(() => events.end());
   return events;

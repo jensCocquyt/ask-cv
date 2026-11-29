@@ -1,12 +1,13 @@
 import type { ChatReply, ChatRequest } from '@api/chat/types';
-import { NO_ANSWER } from './copy';
+import { BOT_CHECK_FAILED, NO_ANSWER } from './copy';
 import { visitToken } from './visit';
 
 export type Question = Omit<ChatRequest, 'visit'>;
 
 const mock = import.meta.env.MODE === 'mock';
 
-export const noAnswer: ChatReply = { tag: 'no_answer', answer: NO_ANSWER, citations: [], requirements: [], suggestions: [] };
+export const noAnswer: ChatReply = { tag: 'no_answer', answer: NO_ANSWER, requirements: [], suggestions: [] };
+const botCheckFailed: ChatReply = { ...noAnswer, answer: BOT_CHECK_FAILED };
 
 /** Starts the bot check and wakes the API while the visitor is still typing, so the first answer doesn't wait for both. */
 export function warmUp() {
@@ -17,6 +18,12 @@ export function warmUp() {
 export async function postChat(question: Question, onText: (text: string) => void = () => {}): Promise<ChatReply> {
   // `npm run dev:mock` answers from canned replies, so the panel works without Foundry keys.
   if (mock) return (await import('./mock')).mockChat(question, onText);
+  try {
+    await visitToken();
+  } catch (err) {
+    console.warn('The visit could not start:', err);
+    return botCheckFailed;
+  }
   try {
     const res = await post('/api/chat', question);
     return res.ok && res.body ? await readReply(res.body, onText) : noAnswer;
@@ -56,7 +63,6 @@ export function isReply(x: unknown): x is ChatReply {
   return (
     typeof r?.answer === 'string' &&
     TAGS.has(r.tag) &&
-    Array.isArray(r.citations) &&
     Array.isArray(r.requirements) &&
     Array.isArray(r.suggestions)
   );

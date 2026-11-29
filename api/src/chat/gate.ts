@@ -17,7 +17,8 @@ export const GATE_QUESTIONS = {
 };
 
 export type GateScores = Record<keyof typeof GATE_QUESTIONS, number>;
-export type Gate = (question: Question) => Promise<{ pass: boolean; scores: GateScores }>;
+/** The signal, when given, ends the call early. */
+export type Gate = (question: Question, signal?: AbortSignal) => Promise<{ pass: boolean; scores: GateScores }>;
 
 /** Pass: on topic or follow-up, and under every risk threshold. */
 export function decide(s: GateScores, t: ChatConfig['gate']): boolean {
@@ -34,7 +35,7 @@ export function decisionGate(config: ChatConfig['gate'], fetchFn: typeof fetch =
     Object.entries(GATE_QUESTIONS).map(([name, instructions]) => [name, { type: 'noul', instructions }]),
   );
 
-  return async ({ message, history }) => {
+  return async ({ message, history }, signal) => {
     const url = `${endpoint}/providers/microsoft/v1/systemone`;
     const res = await fetchFn(url, {
       method: 'POST',
@@ -45,7 +46,7 @@ export function decisionGate(config: ChatConfig['gate'], fetchFn: typeof fetch =
         state: { latest_message: message, earlier_turns: history },
         questions,
       }),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.any([AbortSignal.timeout(10_000), ...(signal ? [signal] : [])]),
     });
     // The path and the start of the body tell a wrong DECISION_ENDPOINT from a wrong deployment name.
     if (!res.ok) throw new Error(`The gate returned HTTP ${res.status} for ${new URL(url).pathname}: ${(await res.text().catch(() => '')).slice(0, 300)}`);

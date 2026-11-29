@@ -1,6 +1,6 @@
 name: Purge old questions
 
-# The question log keeps questions 30 days. The chat also purges once a day, but only when it gets traffic.
+# The only purge: questions older than 30 days, counters and turns older than 2 days.
 on:
   schedule:
     - cron: '17 3 * * *'
@@ -23,7 +23,7 @@ jobs:
       - run: npm --prefix api ci
       - name: Purge
         run: |
-          if [ -z "$STORAGE_CONNECTION_STRING" ]; then echo "::warning::No STORAGE_CONNECTION_STRING secret yet, nothing purged."; exit 0; fi
+          if [ -z "$STORAGE_CONNECTION_STRING" ]; then echo "::error::No STORAGE_CONNECTION_STRING secret, nothing purged."; exit 1; fi
           npm --prefix api run questions -- purge
         env:
           STORAGE_CONNECTION_STRING: ${{ secrets.STORAGE_CONNECTION_STRING }}

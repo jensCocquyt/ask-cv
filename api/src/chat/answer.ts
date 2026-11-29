@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
-import type { ChatReply, Citation, Question } from './types';
+import type { ChatReply, Question } from './types';
 
 // The structured reply the answer model must return. The model writes the fields in this order.
 export const ModelReply = z.object({
@@ -30,8 +30,9 @@ export interface Usage {
 /**
  * Calls the answer model. The reply is null for a refusal; any other failure throws.
  * onText gets the answer text piece by piece while the model writes it. The reply at the end is what counts.
+ * The signal ends the call, retries included.
  */
-export type AnswerModel = (question: Question, onText?: (text: string) => void) => Promise<{ reply: ModelReply | null; usage: Usage }>;
+export type AnswerModel = (question: Question, onText?: (text: string) => void, signal?: AbortSignal) => Promise<{ reply: ModelReply | null; usage: Usage }>;
 
 /** Claude Haiku in Microsoft Foundry. */
 export function foundryAnswerModel(config: ChatConfig['answer'], content: CompiledContent, fetchFn?: typeof fetch): AnswerModel {
@@ -42,14 +43,17 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
   const client = new AnthropicFoundry({ apiKey, resource, baseURL, timeout: 30_000, maxRetries: 1, fetch: fetchFn });
   const system = buildSystemPrompt(content);
 
-  return async ({ message, history }, onText) => {
-    const stream = client.messages.stream({
-      model: config.model,
-      max_tokens: config.maxTokens,
-      system,
-      messages: [{ role: 'user', content: buildUserMessage(message, history) }],
-      output_config: { effort: config.effort, format: zodOutputFormat(ModelReply) },
-    });
+  return async ({ message, history }, onText, signal) => {
+    const stream = client.messages.stream(
+      {
+        model: config.model,
+        max_tokens: config.maxTokens,
+        system,
+        messages: [{ role: 'user', content: buildUserMessage(message, history) }],
+        output_config: { effort: config.effort, format: zodOutputFormat(ModelReply) },
+      },
+      { signal },
+    );
     if (onText) {
       const feed = answerFeed(content, onText);
       stream.on('text', (_delta, json) => feed(json));
@@ -112,16 +116,15 @@ export function answerFeed(content: CompiledContent, onText: (text: string) => v
   };
 }
 
-/** Keeps the ids that name a passage of one of these kinds, and numbers each new one as a citation. */
-function citePassages(ids: string[], kinds: string[], content: CompiledContent, citations: Citation[]): string[] {
-  return ids.filter((id) => {
-    const p = content.passages.find((x) => x.id === id);
-    if (!p || !kinds.includes(p.kind)) return false;
-    if (!citations.some((c) => c.passageId === id)) {
-      citations.push({ n: citations.length + 1, passageId: id, location: p.location, text: p.text });
-    }
-    return true;
-  });
+/** The ids that name a passage of one of these kinds. */
+function validIds(ids: string[], kinds: string[], content: CompiledContent): string[] {
+  return ids.filter((id) => content.passages.some((p) => p.id === id && kinds.includes(p.kind)));
+}
+
+/** The reply the chat panel shows, and the passages it rests on. */
+export interface Grounded {
+  reply: ChatReply;
+  passages: string[];
 }
 
 /**
@@ -129,31 +132,28 @@ function citePassages(ids: string[], kinds: string[], content: CompiledContent, 
  * Unknown passage ids are dropped. Returns null ("No answer") when a "From the CV" or "Personal"
  * answer has no valid passage of the right kind, or a job match has no requirements.
  */
-export function groundReply(reply: ModelReply, content: CompiledContent): ChatReply | null {
+export function groundReply(reply: ModelReply, content: CompiledContent): Grounded | null {
   const answer = reply.answer.trim();
   if (!answer) return null;
-  // The panel shows no follow-ups any more, so the model isn't asked for them (fewer tokens, faster answers).
-  const suggestions: string[] = [];
-
-  const citations: Citation[] = [];
-  const cite = (ids: string[], kinds: string[]) => citePassages(ids, kinds, content, citations);
 
   switch (reply.tag) {
     case 'from_cv':
     case 'personal': {
-      const ok = cite(reply.passage_ids, KINDS[reply.tag] ?? []).length > 0;
-      return ok ? { tag: reply.tag, answer, citations, requirements: [], suggestions } : null;
+      const passages = validIds(reply.passage_ids, KINDS[reply.tag] ?? [], content);
+      return passages.length ? { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages } : null;
     }
     case 'checked_against_cv': {
       if (!reply.requirements.length) return null;
-      const requirements = reply.requirements.map((r, i) => {
-        const passageIds = cite(r.passage_ids, ['cv', 'opinion']);
+      const passages = new Set<string>();
+      const requirements = reply.requirements.map((r) => {
+        const ids = validIds(r.passage_ids, ['cv', 'opinion'], content);
+        for (const id of ids) passages.add(id);
         // Evidence without a real passage is no evidence.
-        return { ref: `R${i + 1}`, text: r.text.trim(), evidence: passageIds.length ? r.evidence : 'none', passageIds };
+        return { text: r.text.trim(), evidence: ids.length ? r.evidence : ('none' as const) };
       });
-      return { tag: reply.tag, answer, citations, requirements, suggestions };
+      return { reply: { tag: reply.tag, answer, requirements, suggestions: [] }, passages: [...passages] };
     }
     case 'not_in_cv':
-      return { tag: reply.tag, answer, citations: [], requirements: [], suggestions };
+      return { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages: [] };
   }
 }

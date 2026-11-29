@@ -18,7 +18,7 @@ The CV must be fully usable by someone who never opens the chat.
 | Topic | Decision |
 |---|---|
 | Home | CV first. No ask input at the top. One "Ask about Jens" button that stays bottom right. |
-| Header | The name as the title plus a short intro of at most two sentences. Nothing longer: "nobody reads it". |
+| Header | The name as the title plus a short intro of at most three sentences. Nothing longer: "nobody reads it". |
 | Chat position | A column docked on the right. It can be closed and reopened; the conversation is kept for the visit. |
 | Chat style | Bubbles. It must always be obvious who said what. No badges, names or source tags on messages (Jens, 2026-11-26: "way too complex"). |
 | Personal content | Never printed in the visible CV. It appears only inside chat answers. |
@@ -79,7 +79,7 @@ Yellow is never the only signal.
 | Section title (h2) | IBM Plex Serif | 26 / 1.2 | 500 | "The CV at a glance" |
 | Column title (h3) | IBM Plex Serif | 20 | 500 | Experience, Selected work, Skills, Education |
 | Chat title | IBM Plex Serif italic | 19 | 400 | "Ask about Jens" in the panel header |
-| Intro | Instrument Sans | 20 / 1.45 | 400 | at most two sentences, max 620px wide |
+| Intro | Instrument Sans | 20 / 1.45 | 400 | at most three sentences, max 620px wide |
 | Body | Instrument Sans | 16 / 1.5 | 400 | |
 | Chat text | Instrument Sans | 15.5 / 1.55 | 400 | |
 | Meta | Instrument Sans | 14 | 400 | |
@@ -216,7 +216,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Place | Copy |
 |---|---|
 | Eyebrow | Senior full-stack engineer · Ghent |
-| Intro | I like taking real-life problems from start to finish, from the architecture to the cloud. Lately AI is what excites me most, both what you can build with it and how it changes the way we build software. |
+| Intro | Full-stack engineer with over ten years of experience across frontend, backend and cloud. I like real problems, direct client contact and building things end to end. Lately I experiment a lot with AI, in what I build and in how I build it. |
 | CV heading | The CV at a glance |
 | Quiet links | Read the roles · Open the projects · Where each was used |
 | Ask button | Ask about Jens / Back to the conversation |

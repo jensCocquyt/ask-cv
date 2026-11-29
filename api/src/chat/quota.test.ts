@@ -76,9 +76,8 @@ describe('cost', () => {
     expect(answerCost({ input_tokens: 10_000, output_tokens: 1000 }, config.prices)).toBe(1500);
   });
 
-  it('takes a token per character and the full output cap as the worst case', () => {
-    const question = { message: 'x'.repeat(1000), history: [{ role: 'visitor' as const, text: 'y'.repeat(500) }] };
-    const input = 5000 + 1000 + 500 + 2000;
-    expect(worstCase(question, 5000, config)).toBe(Math.ceil(input * 0.1 + 3000 * 0.5));
+  it('takes a token per character, the longest history and the full output cap as the worst case', () => {
+    const input = 5000 + 1000 + 3 * 2 * 4000 + 2000;
+    expect(worstCase('x'.repeat(1000), 5000, config)).toBe(Math.ceil(input * 0.1 + 3000 * 0.5));
   });
 });

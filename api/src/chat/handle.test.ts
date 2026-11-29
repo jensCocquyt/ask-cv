@@ -93,6 +93,7 @@ describe('handleChat', () => {
     await expect(handleChat({ message: 'x'.repeat(12_001) }, deps())).rejects.toBeInstanceOf(BadRequest);
     await expect(handleChat({ message: 'x', conversation: -1 }, deps())).rejects.toBeInstanceOf(BadRequest);
     await expect(handleChat({ message: 'x', conversation: '1' }, deps())).rejects.toBeInstanceOf(BadRequest);
+    await expect(handleChat({ message: 'x', conversation: 1_000_001 }, deps())).rejects.toBeInstanceOf(BadRequest);
     // Room for a vacancy pasted into the question.
     expect((await handleChat({ message: 'x'.repeat(5000) }, deps())).tag).toBe('from_cv');
   });
@@ -102,12 +103,14 @@ describe('handleChat with the free checks', () => {
   const config = readConfig({ QUESTIONS_PER_VISIT: '1', DAILY_BUDGET_USD: '1' });
   const withQuota = (counters = memoryCounters()) => deps({ config, quota: quota(counters, config.quota, { visit: 'v', ipHash: 'ip' }) });
 
-  it('gives "Limit reached" after the visit limit, without a model call', async () => {
+  it('gives "Limit reached" after the visit limit, without reading the turns or calling a model', async () => {
     const counters = memoryCounters();
     expect((await handleChat({ message: 'Name?' }, withQuota(counters))).tag).toBe('from_cv');
-    const d = withQuota(counters);
+    const history: History = { read: vi.fn(async () => []), add: vi.fn(async () => {}) };
+    const d = { ...withQuota(counters), history };
     const out = await handleChat({ message: 'Again?' }, d);
     expect(out).toMatchObject({ tag: 'limit', answer: expect.stringContaining('1 questions') });
+    expect(history.read).not.toHaveBeenCalled();
     expect(d.gate).not.toHaveBeenCalled();
     expect(d.answer).not.toHaveBeenCalled();
   });

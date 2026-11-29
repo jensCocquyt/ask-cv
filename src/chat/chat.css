@@ -74,6 +74,28 @@
   color: var(--ink);
   cursor: pointer;
 }
+/* Clears the conversation; shown once there is one. */
+.chat__restart {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--target);
+  padding: 0 10px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--ink);
+  font: 500 var(--size-small) var(--font-sans);
+  cursor: pointer;
+}
+.chat__restart:hover {
+  background: var(--bubble);
+}
+.chat__restart:disabled {
+  background: transparent;
+  color: var(--muted);
+  cursor: default;
+}
 /* Messages */
 .chat__log {
   flex: 1;
@@ -253,10 +275,6 @@
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
-}
-.text-button:disabled {
-  color: var(--muted);
-  cursor: default;
 }
 .composer__hint {
   margin: 8px 0 0;

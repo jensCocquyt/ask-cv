@@ -151,7 +151,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 
 Kept deliberately bare: no avatars, names, labels or source tags.
 
-**Header.** `--surface` background, 1px ink bottom border. The title "Ask my assistant" (serif italic 19px) with "AI assistant, not Jens himself" under it (12.5px, `--muted`). Right: a 44px × icon button labelled "Close".
+**Header.** `--surface` background, 1px ink bottom border. The title "Ask my assistant" (serif italic 19px) with "Answered by AI, not by Jens" under it (12.5px, `--muted`). Right: once there is a conversation, a quiet "Start over" button with a restart icon (14.5px, no border), then a 44px × icon button labelled "Close".
 
 **Message list.** `role="log"`, 18px between messages, padding 18px 14px 20px.
 
@@ -161,7 +161,7 @@ Kept deliberately bare: no avatars, names, labels or source tags.
 
 **Starter questions.** Before the first question the list shows only the three starters, right-aligned outlined bubbles (1px ink, radius 14 14 4 14, min-height 44px). No suggestions after answers.
 
-**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border; the bottom border thickens to 4px while it has focus, with no focus ring) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy" and, once there is a conversation, "· Start over".
+**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border; the bottom border thickens to 4px while it has focus, with no focus ring) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy".
 
 ### 7.3 Marking the CV
 
@@ -217,10 +217,10 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Intro | Full-stack engineer with over ten years of experience across frontend, backend and cloud. I like real problems, direct client contact and building things end to end. Lately I experiment a lot with AI, in what I build and in how I build it. |
 | Quiet links | Read the roles · Open the projects · Where each was used |
 | Ask button | Ask my assistant / Back to the conversation |
-| Chat header | Ask my assistant · AI assistant, not Jens himself |
+| Chat header | Ask my assistant · Answered by AI, not by Jens · Start over |
 | Starters | Has he built anything real-time? · Would Jens fit our team? · Who is he outside work? |
 | Message box | Ask about Jens's work · Ask a follow-up · Send |
-| Footnote | Privacy · Start over |
+| Footnote | Privacy |
 | Unknown | The CV doesn't say. ... That one is for Jens. · Send Jens this question |
 | Footer | CV last updated [MONTH YEAR] |
 

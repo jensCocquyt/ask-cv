@@ -1,5 +1,5 @@
 import { useEffect, useReducer, type Dispatch } from 'react';
-import type { ChatReply, Turn } from '../../api/src/chat/types';
+import type { ChatReply } from '../../api/src/chat/types';
 import { isReply, noAnswer, postChat } from './api';
 
 export type VisitorMessage = { role: 'visitor'; text: string };
@@ -11,23 +11,23 @@ export interface Visit {
   /** The function answered "Limit reached". "Start over" keeps it. */
   limited: boolean;
   pending: boolean;
+  /** Counts up on "Start over", so the server starts a new history. */
+  conversation: number;
 }
 
 type Action = { type: 'ask'; question?: VisitorMessage } | { type: 'reply'; reply: ChatReply } | { type: 'reset' };
 
 const KEY = 'ask-jens.visit';
-const HISTORY_MESSAGES = 6;
-// Declined or failed answers say nothing the next question can build on.
-const SKIP_IN_HISTORY = new Set<ChatReply['tag']>(['no_answer', 'outside', 'limit']);
 
 export function loadVisit(): Visit {
-  const empty = { messages: [], limited: false, pending: false };
+  const empty = { messages: [], limited: false, pending: false, conversation: 0 };
   try {
     const saved: Visit | null = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
     if (!saved || !Array.isArray(saved.messages) || !saved.messages.every(isMessage)) return empty;
     // A reload while waiting lost the reply: show it as failed, so "Try again" picks the question up.
     const lost = !saved.limited && saved.messages.at(-1)?.role === 'visitor';
-    return { ...saved, pending: false, messages: lost ? [...saved.messages, { role: 'assistant', reply: noAnswer }] : saved.messages };
+    const conversation = Number.isInteger(saved.conversation) ? saved.conversation : 0;
+    return { ...saved, conversation, pending: false, messages: lost ? [...saved.messages, { role: 'assistant', reply: noAnswer }] : saved.messages };
   } catch {
     return empty;
   }
@@ -43,18 +43,6 @@ function saveVisit(visit: Visit) {
   } catch {
     // Private mode or storage full: the visit still works, it just doesn't survive a reload.
   }
-}
-
-/** The earlier question/answer pairs worth sending with a new question, oldest first. */
-export function historyOf(messages: Message[]): Turn[] {
-  const turns: Turn[] = [];
-  messages.forEach((m, i) => {
-    const next = messages[i + 1];
-    if (m.role === 'visitor' && next?.role === 'assistant' && !SKIP_IN_HISTORY.has(next.reply.tag)) {
-      turns.push({ role: 'visitor', text: m.text }, { role: 'assistant', text: next.reply.answer });
-    }
-  });
-  return turns.slice(-HISTORY_MESSAGES);
 }
 
 /** Drops a trailing "No answer", so a retry asks the same question again. */
@@ -74,7 +62,7 @@ function reduce(visit: Visit, action: Action): Visit {
       if (action.reply.tag === 'limit') return { ...visit, pending: false, limited: true };
       return { ...visit, pending: false, messages: [...visit.messages, { role: 'assistant', reply: action.reply }] };
     case 'reset':
-      return { ...visit, messages: [] };
+      return { ...visit, messages: [], conversation: visit.conversation + 1 };
   }
 }
 
@@ -86,7 +74,7 @@ async function ask(visit: Visit, dispatch: Dispatch<Action>, question?: VisitorM
   if (last?.role !== 'visitor') return;
 
   dispatch({ type: 'ask', question });
-  const reply = await postChat({ message: last.text, history: historyOf(messages.slice(0, -1)) });
+  const reply = await postChat({ message: last.text, conversation: visit.conversation });
   dispatch({ type: 'reply', reply });
 }
 

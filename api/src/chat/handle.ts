@@ -2,6 +2,7 @@ import { groundReply, type AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import type { Gate, GateScores } from './gate';
+import type { History } from './history';
 import { buildSystemPrompt } from './prompt';
 import { answerCost, worstCase, type Admission, type Quota } from './quota';
 import type { ChatReply, Question } from './types';
@@ -33,30 +34,24 @@ export interface ChatDeps {
   quota: Quota | null;
   /** Keeps the question for review (MIL-22). Null in tests that don't need it. */
   record: ((question: Question, outcome: Outcome) => Promise<unknown>) | null;
+  /** Earlier turns of this visit. Null in tests that don't need them. */
+  history: History | null;
   log: (message: string, data?: Record<string, unknown>) => void;
 }
 
 export class BadRequest extends Error {}
 
-/** Validates the body and keeps only what the models may see. */
-export function parseRequest(body: unknown, limits: ChatConfig['limits']): Question {
-  const { message, history = [] } = (body ?? {}) as Record<string, unknown>;
+const MAX_CONVERSATION = 1_000_000;
+
+/** Validates the body. Earlier turns are never taken from it. */
+export function parseRequest(body: unknown, limits: ChatConfig['limits']): { message: string; conversation: number } {
+  const { message, conversation = 0 } = (body ?? {}) as Record<string, unknown>;
   if (typeof message !== 'string' || !message.trim()) throw new BadRequest('"message" must be a non-empty string.');
-  if (!Array.isArray(history)) throw new BadRequest('"history" must be an array.');
-
   if (message.length > limits.messageChars) throw new BadRequest(`"message" is longer than ${limits.messageChars} characters.`);
-
-  // Keep the last few turns (a turn is a question and its answer). Trim first, so a long forged history is never walked.
-  const recent = limits.historyTurns ? history.slice(-limits.historyTurns * 2) : [];
-  const turns = recent.map((t) => {
-    const { role, text } = (t ?? {}) as Record<string, unknown>;
-    if ((role !== 'visitor' && role !== 'assistant') || typeof text !== 'string') {
-      throw new BadRequest('Each history turn needs "role" ("visitor" or "assistant") and "text".');
-    }
-    return { role, text: text.slice(0, limits.historyChars) } as const;
-  });
-
-  return { message: message.trim(), history: turns };
+  if (!Number.isInteger(conversation) || (conversation as number) < 0 || (conversation as number) > MAX_CONVERSATION) {
+    throw new BadRequest(`"conversation" must be a whole number from 0 to ${MAX_CONVERSATION}.`);
+  }
+  return { message: message.trim(), conversation: conversation as number };
 }
 
 /** What happened to one question: the reply, and what it took to get there. */
@@ -71,31 +66,43 @@ export interface Outcome {
 
 /** Free checks first, then the gate, the answer model and the grounding check. Every failure becomes "No answer". */
 export async function handleChat(body: unknown, deps: ChatDeps): Promise<ChatReply> {
-  const question = parseRequest(body, deps.config.limits);
-  const outcome = await checkAndAsk(question, deps);
+  const { message, conversation } = parseRequest(body, deps.config.limits);
+  const [question, outcome] = await checkAndAsk(message, conversation, deps);
   // A question stopped by a limit is not logged: it costs nothing, so logging it would let a visit write rows without limit.
   if (deps.record && !outcome.limit) await deps.record(question, outcome).catch((err) => deps.log('logging the question failed', { error: (err as Error).message }));
+  if (deps.history) await deps.history.add(conversation, message, outcome.reply).catch((err) => deps.log('keeping the turn failed', { error: (err as Error).message }));
   return outcome.reply;
 }
 
-async function checkAndAsk(question: Question, deps: ChatDeps): Promise<Outcome> {
-  const { config, content, quota, log } = deps;
-  if (!quota) return ask(question, deps);
+/** The earlier turns, read only once the limits let the question through. Without them it is answered without context. */
+async function withHistory(message: string, conversation: number, { history, log }: ChatDeps): Promise<Question> {
+  const turns = await history?.read(conversation).catch((err) => log('reading the turns failed', { error: (err as Error).message }));
+  return { message, history: turns ?? [] };
+}
 
-  const reserved = worstCase(question, buildSystemPrompt(content).length, config);
-  // Storage trouble fails closed, but as "No answer" rather than a 500.
-  const admitted = await quota.admit(reserved).catch((err) => log('limits not checked', { error: (err as Error).message }));
-  if (!admitted) return { reply: noAnswer(), cost: 0 };
-  if (admitted === 'visit') return { reply: limitReached(config.quota.perVisit), cost: 0, limit: admitted };
-  if (admitted !== 'ok') {
-    log('limit', { reason: admitted });
-    return { reply: noAnswer(), cost: 0, limit: admitted };
+async function checkAndAsk(message: string, conversation: number, deps: ChatDeps): Promise<[Question, Outcome]> {
+  const { config, content, quota, log } = deps;
+  const stopped = (outcome: Outcome): [Question, Outcome] => [{ message, history: [] }, outcome];
+  if (!quota) {
+    const question = await withHistory(message, conversation, deps);
+    return [question, await ask(question, deps)];
   }
 
+  const reserved = worstCase(message, buildSystemPrompt(content).length, config);
+  // Storage trouble fails closed, but as "No answer" rather than a 500.
+  const admitted = await quota.admit(reserved).catch((err) => log('limits not checked', { error: (err as Error).message }));
+  if (!admitted) return stopped({ reply: noAnswer(), cost: 0 });
+  if (admitted === 'visit') return stopped({ reply: limitReached(config.quota.perVisit), cost: 0, limit: admitted });
+  if (admitted !== 'ok') {
+    log('limit', { reason: admitted });
+    return stopped({ reply: noAnswer(), cost: 0, limit: admitted });
+  }
+
+  const question = await withHistory(message, conversation, deps);
   const outcome = await ask(question, deps);
   // An unknown cost keeps the full reservation. The reservation already over-counts, so a failed correction must not cost the visitor the answer.
   await quota.spend((outcome.cost ?? reserved) - reserved).catch((err) => log('booking the cost failed', { error: (err as Error).message }));
-  return outcome;
+  return [question, outcome];
 }
 
 async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps): Promise<Outcome> {

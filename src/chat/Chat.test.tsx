@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatReply } from '../../api/src/chat/types';
 import { Chat } from './Chat';
-import { historyOf, loadVisit, type Message } from './useChat';
+import { loadVisit } from './useChat';
 
 const fromCv: ChatReply = {
   tag: 'from_cv',
@@ -69,7 +69,8 @@ describe('Chat', () => {
     respond(200, fromCv);
     await ask('Has he built anything real-time?');
 
-    expect(sentBody(0)).toMatchObject({ message: 'Has he built anything real-time?', history: [] });
+    expect(sentBody(0)).toMatchObject({ message: 'Has he built anything real-time?', conversation: 0 });
+    expect(sentBody(0)).not.toHaveProperty('history');
     expect(sentBody(0).visit).toMatch(/^v/);
     expect(screen.getByText(fromCv.answer)).toBeInTheDocument();
     expect(screen.getByText(fromCv.answer).parentElement).toHaveTextContent(/^Assistant:/);
@@ -85,17 +86,14 @@ describe('Chat', () => {
     expect(screen.getByRole('button', { name: /^Back to the conversation/ })).toBeInTheDocument();
   });
 
-  it('sends earlier turns with the next question', async () => {
+  it('starts a new conversation on "Start over"', async () => {
     open();
     respond(200, fromCv);
     await ask('Has he built anything real-time?');
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
     respond(200, notInCv);
-    await ask('How fast was it?');
-
-    expect(sentBody(1).history).toEqual([
-      { role: 'visitor', text: 'Has he built anything real-time?' },
-      { role: 'assistant', text: fromCv.answer },
-    ]);
+    await ask('Does he speak Spanish?');
+    expect(sentBody(1).conversation).toBe(1);
   });
 
   it('links an unanswered question to an email to Jens', async () => {
@@ -203,12 +201,3 @@ describe('stored visit', () => {
   });
 });
 
-describe('historyOf', () => {
-  const q = (text: string): Message => ({ role: 'visitor', text });
-  const a = (tag: ChatReply['tag'], answer: string): Message => ({ role: 'assistant', reply: { ...notInCv, tag, answer } });
-
-  it('keeps the last three answered turns and skips failed or declined ones', () => {
-    const messages = [q('1'), a('from_cv', 'a1'), q('2'), a('no_answer', 'x'), q('3'), a('outside', 'x'), q('4'), a('personal', 'a4'), q('5'), a('not_in_cv', 'a5'), q('6'), a('from_cv', 'a6')];
-    expect(historyOf(messages).map((t) => t.text)).toEqual(['4', 'a4', '5', 'a5', '6', 'a6']);
-  });
-});

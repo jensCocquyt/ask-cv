@@ -109,7 +109,7 @@ Selected text is yellow too. The tab icon is a yellow square with an ink "J" in 
 Top to bottom:
 
 1. **Top bar.** Left: mono uppercase eyebrow "Senior full-stack engineer · Ghent". Right: "Email me" link (opens an email to Jens; was "Contact", renamed by Jens 2026-11-29) and a "Download CV" link, the same kind of text link but in ink and 600 (Jens, 2026-11-26: "make download cv a link like contact"). Bottom border 1px `--rule-strong`. No section menu.
-2. **Header.** Padding 56px top and bottom. Left: the name (h1) and the intro. Right, bottom-aligned: a 124×156 portrait slot (see open items).
+2. **Header.** Padding 56px top and bottom. Left: the name (h1) and the intro. Right, level with the intro's last line: a 124×156 black-and-white portrait (`public/portrait.jpg`, head and shoulders, 4px radius), 48px from the text (Jens, 2026-11-29).
 3. **The CV.** Straight after the header, with no rule and no heading of its own (Jens, 2026-11-29). One column, sections 52px apart: Skills, Experience, Education. Skills labels, years and company names share the same columns (132px, then 212px).
 4. **Footer.** 1px ink rule. Left: contact links (email, and LinkedIn and GitHub, which open in a new tab). Right: mono "CV last updated [MONTH YEAR]".
 5. **Ask button.** Fixed 24px from the bottom and right of the window. The page keeps the button's height plus twice its offset (`--ask-clearance`) under the footer, so the button never covers it.
@@ -190,7 +190,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 
 ## 8. Phone (390px)
 
-- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with a 76×96 portrait slot beside it. The intro at 19px. Then the CV sections stacked full width: Skills (area label above its skills, 8px between them), Experience (one line per role: company, years on the right; when the row is open the line on what was built shows under the company, then the card at full width with the period under the role title), Education.
+- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with the 76×96 portrait beside it, centred on the name. The intro at 19px. Then the CV sections stacked full width: Skills (area label above its skills, 8px between them), Experience (one line per role: company, years on the right; when the row is open the line on what was built shows under the company, then the card at full width with the period under the role title), Education.
 - The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px and with the chat docked (section 7.1). The top bar and name keep the desktop layout there.
 - **Ask button.** Fixed bottom right, same style as desktop.
 - **Chat.** A full-screen sheet, the same as the desktop column. The × closes it, and the Ask button then reads "Back to the conversation".
@@ -241,7 +241,6 @@ Copy rules: short, plain sentences. No exclamation marks, no emoji, no marketing
 **Content** (see `content.json`): role titles, periods and descriptions for each client; projects; education; contact links; the CV PDF; ten to fifteen approved personal facts.
 
 **Decisions for Jens**
-- Portrait: the header has a placeholder slot. Keep it and supply a photo, or remove the slot.
 - Whether .NET belongs in the intro sentence (it was taken out because the mock job match showed it as thin evidence).
 - Whether Vinyl Librarian is public and can be listed.
 - Languages the assistant answers in.

@@ -110,6 +110,14 @@
 .bubble p {
   margin: 0;
 }
+.bubble--ai ul,
+.bubble--ai ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.bubble--ai strong {
+  font-weight: 600;
+}
 .bubble--you {
   align-self: flex-end;
   max-width: 84%;

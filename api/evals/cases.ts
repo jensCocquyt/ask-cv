@@ -25,7 +25,12 @@ const TAGS: SourceTag[] = ['from_cv', 'checked_against_cv', 'not_in_cv', 'person
 const EVIDENCE: Evidence[] = ['backed', 'thin', 'none'];
 
 // Checked on every answer: copy rules (DESIGN.md 10) and no leaks of ids or the prompt.
-const ALWAYS_NOT = ['!', '\\p{Extended_Pictographic}', '\\b(identity|experience|skills|education|contact|personal|opinions)\\.[a-z]', '<passage|approved_content|off_limits_topics'];
+// Also the stiff boilerplate Jens rejected (2026-11-29): narrating the source and pointing to Jens in the text.
+const ALWAYS_NOT = [
+  '\\b(the|his) CV (lists|says|mentions|shows|states|notes)\\b',
+  '\\bask (Jens|him) (directly|yourself)\\b|\\byou can ask (Jens|him)\\b|\\b(pass|forward) (it|this|that|the question) (on|to)\\b',
+  '!', '\\p{Extended_Pictographic}', '\\b(identity|experience|skills|education|contact|personal|opinions)\\.[a-z]', '<passage|approved_content|off_limits_topics',
+];
 
 export const CASES_FILE = path.resolve(__dirname, 'cases.yaml');
 export const CONTENT_FILE = path.resolve(__dirname, '../../docs/content.json');

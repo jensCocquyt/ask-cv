@@ -1,0 +1,49 @@
+import type { ReactNode } from 'react';
+
+// The small markdown subset the answer model may use: paragraphs, "- " or "1. " lists and **bold**.
+// Everything else stays text. React escapes it, so the model's text can never become HTML.
+
+type Block = { kind: 'p' | 'ul' | 'ol'; lines: string[] };
+
+const BULLET = /^\s*[-*]\s+/;
+const NUMBER = /^\s*\d+[.)]\s+/;
+
+function kindOf(line: string): Block['kind'] {
+  if (BULLET.test(line)) return 'ul';
+  if (NUMBER.test(line)) return 'ol';
+  return 'p';
+}
+
+/** Groups lines into paragraphs and lists. A blank line ends a block; a paragraph keeps its line breaks as spaces. */
+function blocks(text: string): Block[] {
+  const out: Block[] = [];
+  let open: Block | null = null;
+  for (const line of text.split('\n')) {
+    if (!line.trim()) {
+      open = null;
+      continue;
+    }
+    const kind = kindOf(line);
+    if (!open || open.kind !== kind) {
+      open = { kind, lines: [] };
+      out.push(open);
+    }
+    open.lines.push(kind === 'p' ? line.trim() : line.replace(kind === 'ul' ? BULLET : NUMBER, ''));
+  }
+  return out;
+}
+
+/** **bold** to <strong>. An unclosed ** while the answer is still being written shows as text. */
+function inline(text: string): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.length > 4 && part.startsWith('**') && part.endsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
+  );
+}
+
+export function Markdown({ text }: { text: string }) {
+  return blocks(text).map((b, i) => {
+    if (b.kind === 'p') return <p key={i}>{inline(b.lines.join(' '))}</p>;
+    const items = b.lines.map((line, j) => <li key={j}>{inline(line)}</li>);
+    return b.kind === 'ul' ? <ul key={i}>{items}</ul> : <ol key={i}>{items}</ol>;
+  });
+}

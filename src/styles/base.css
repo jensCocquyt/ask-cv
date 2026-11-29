@@ -49,6 +49,74 @@ ul {
   text-underline-offset: 3px;
 }
 
+::selection {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+/* Text links: the foot of the highlighter shows under the text; hover and keyboard focus show all of it.
+   Drawn behind the text, so nothing moves. Skill areas get the foot too, and stay that way. */
+.quiet-link,
+.contact-links a,
+.download,
+.skill-area {
+  position: relative;
+  isolation: isolate;
+}
+
+.quiet-link::after,
+.contact-links a::after,
+.download::after,
+.skill-area::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: calc(-1 * var(--highlighter-reach));
+  right: calc(-1 * var(--highlighter-reach));
+  height: calc(1lh + var(--highlighter-grow));
+  translate: 0 calc(-50% + var(--highlighter-drop));
+  background: var(--highlighter);
+  border-radius: var(--radius-highlighter);
+  clip-path: var(--highlighter-rest);
+  transition:
+    translate var(--highlighter-fade),
+    clip-path var(--highlighter-fade);
+}
+
+/* Keyboard focus shows the same as hover, next to the focus ring. */
+.quiet-link:focus-visible::after,
+.contact-links a:focus-visible::after,
+.download:focus-visible::after {
+  translate: 0 -50%;
+  clip-path: inset(0);
+}
+
+.quiet-link:focus-visible {
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .quiet-link:hover::after,
+  .contact-links a:hover::after,
+  .download:hover::after {
+    translate: 0 -50%;
+    clip-path: inset(0);
+  }
+
+  .quiet-link:hover {
+    color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiet-link::after,
+  .contact-links a::after,
+  .download::after {
+    transition: none;
+  }
+}
+
 /* Top bar */
 .top-bar {
   display: flex;
@@ -73,23 +141,23 @@ ul {
   gap: 20px;
 }
 
-/* Outlined button; a text link on phone (DESIGN.md 8) */
-.download {
+/* Text links, as tall as a touch target */
+.top-links a {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   min-height: var(--target);
-  padding: 0 14px;
-  border: var(--border);
-  border-radius: var(--radius);
+}
+
+/* A text link like Contact, in ink and heavier: it is the main action up here */
+.download {
   font: 600 var(--size-small) var(--font-sans);
   white-space: nowrap;
-  text-decoration: none;
+  text-underline-offset: 3px;
 }
 
 /* Header */
 .header {
-  padding: 56px 0 48px;
+  padding: 56px 0;
 }
 
 .name {
@@ -99,50 +167,51 @@ ul {
 }
 
 .intro {
-  max-width: 620px;
-  margin: 20px 0 0;
-  font-size: var(--size-intro);
-  line-height: 1.45;
-  color: var(--text-2);
+  max-width: var(--intro-measure);
+  margin: 24px 0 0;
+  font: 400 var(--size-intro) / 1.4 var(--font-serif);
+  letter-spacing: -0.01em;
 }
 
-/* The CV at a glance */
-.cv {
-  border-top: var(--rule-section);
-  padding-top: 16px;
-}
-
+/* Skills, Experience, Education */
 .cv h2 {
-  margin: 0 0 28px;
-  font: 500 var(--size-h2) / 1.2 var(--font-serif);
-}
-
-.cv h3 {
   margin: 0 0 14px;
-  font: 500 var(--size-h3) / 1.2 var(--font-serif);
+  font: 500 var(--size-h2) / 1.2 var(--font-serif);
 }
 
 .cv > section + section {
   margin-top: var(--cv-section-gap);
 }
 
-.row {
+/* One ink line under each section title, light lines between the rows */
+.rows,
+.skill-rows {
+  border-top: var(--border);
+}
+
+.skill-rows {
+  padding-top: var(--skill-top);
+}
+
+.row + .row {
   border-top: 1px solid var(--rule);
 }
 
-.row:last-child {
-  border-bottom: 1px solid var(--rule);
-}
-
-/* Years in Experience and Education */
+/* Years in Experience and Education: a small label, like the skill areas */
 .row .date {
-  font: 500 var(--size-year) / 1.3 var(--font-serif);
-  font-variant-numeric: tabular-nums; /* the font shorthand resets it */
-  letter-spacing: -0.01em;
+  font: 500 var(--size-label) / 1.4 var(--font-mono);
+  text-transform: uppercase;
 }
 
 .row strong {
   font-weight: 600;
+}
+
+/* Company and degree names, in the serif */
+.company,
+.degree-row strong {
+  font: 500 var(--size-row-name) / 1.3 var(--font-serif);
+  letter-spacing: -0.01em;
 }
 
 /* Skills: one line per area, on the same columns as Experience */
@@ -154,10 +223,11 @@ ul {
   padding: var(--skill-pad) 0;
 }
 
+/* As wide as its word, so the stroke under it is too */
 .skill-area {
+  justify-self: start;
   font: 500 var(--size-label) / 1.4 var(--font-mono);
   text-transform: uppercase;
-  color: var(--text-3);
 }
 
 /* Experience: year, company, one line on what was built; opens in place. */
@@ -206,11 +276,30 @@ details[open] .built {
   border-bottom: 1px solid var(--muted);
 }
 
-/* As tall as the first line, so it stays beside it when the sentence wraps */
+/* The arrow in a small square button, as tall as the first line so it stays beside it when the sentence wraps.
+   Yellow when the row is hovered, focused or open. */
 .chevron {
+  box-sizing: border-box;
   align-self: start;
+  width: 1lh;
   height: 1lh;
-  color: var(--muted);
+  padding: var(--chevron-pad);
+  border: 1px solid var(--border-quiet);
+  border-radius: var(--radius);
+  color: var(--ink);
+}
+
+summary:focus-visible .chevron,
+details[open] .chevron {
+  background: var(--accent);
+  border-color: var(--ink);
+}
+
+@media (hover: hover) {
+  .role-line:hover .chevron {
+    background: var(--accent);
+    border-color: var(--ink);
+  }
 }
 
 details[open] .chevron {
@@ -308,17 +397,6 @@ details[open] .chevron {
     gap: 14px;
   }
 
-  .download {
-    padding: 0;
-    border: 0;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .download svg {
-    display: none;
-  }
-
   .header {
     padding: 32px 0 32px;
   }
@@ -331,16 +409,15 @@ details[open] .chevron {
     margin-top: 14px;
     font-size: var(--size-intro-phone);
   }
-
-  .cv h2 {
-    margin-bottom: 20px;
-  }
 }
 
 /* Narrow column: a phone, a window up to about 720px, or the chat docked (DESIGN.md 8). The page is the container. */
 @container (max-width: 640px) {
+  /* Room for the stroke between the area and its skills, and more between areas */
   .skill-row {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--skill-stack-gap);
+    padding: var(--skill-stack-pad) 0;
   }
 
   /* Company and year on the line; what was built shows when the row is open */
@@ -356,6 +433,13 @@ details[open] .chevron {
   .company {
     grid-column: 1;
     grid-row: 1;
+  }
+
+  /* Names stay in the text face here: the serif is wider and wraps long names. */
+  .company,
+  .degree-row strong {
+    font: 600 var(--size-body) / 1.5 var(--font-sans);
+    letter-spacing: normal;
   }
 
   .chevron {

@@ -33,10 +33,10 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   }, [onClose]);
 
   return (
-    <aside className="chat" aria-label="Ask my assistant">
+    <aside className="chat" aria-label="Ask my AI assistant">
       <header className="chat__header">
         <h2 className="chat__title">
-          Ask my assistant <span>Answered by AI, not by Jens</span>
+          Ask my AI assistant
         </h2>
         {visit.messages.length > 0 && (
           <button type="button" className="chat__restart" disabled={visit.pending} onClick={startOver}>

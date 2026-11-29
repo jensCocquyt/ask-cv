@@ -10,6 +10,11 @@ describe('App', () => {
     expect(screen.getByText(content.identity.intro)).toBeInTheDocument();
   });
 
+  it('shows the portrait in the header', () => {
+    render(<App />);
+    expect(screen.getByRole('img', { name: `Portrait of ${content.identity.name}` })).toHaveAttribute('src', '/portrait.jpg');
+  });
+
   it('lists every role, skill area and degree', () => {
     render(<App />);
     const experience = screen.getByRole('heading', { name: 'Experience' }).closest('section')!;

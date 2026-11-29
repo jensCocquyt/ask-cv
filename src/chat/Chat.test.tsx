@@ -38,7 +38,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 function open() {
   render(<Chat><p>CV</p></Chat>);
-  fireEvent.click(screen.getByRole('button', { name: 'Ask about Jens' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
 }
 
 describe('Chat', () => {
@@ -76,6 +76,14 @@ describe('Chat', () => {
     expect(screen.getByText(fromCv.answer).parentElement).toHaveTextContent(/^Assistant:/);
     expect(screen.getByText('Has he built anything real-time?').parentElement).toHaveTextContent(/^You:/);
     expect(screen.queryByRole('button', { name: 'Which stack did he use there?' })).toBeNull();
+  });
+
+  it('labels the closed button "Back to the conversation" once there is an answer', async () => {
+    open();
+    respond(200, fromCv);
+    await ask('Has he built anything real-time?');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('button', { name: /^Back to the conversation/ })).toBeInTheDocument();
   });
 
   it('starts a new conversation on "Start over"', async () => {

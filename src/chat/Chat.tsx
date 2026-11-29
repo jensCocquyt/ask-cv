@@ -36,7 +36,7 @@ export function Chat({ children }: { children: ReactNode }) {
         <div id="turnstile-box" className="turnstile" />
         <button ref={askButton} type="button" className="ask-button ask-dock" hidden={open} onClick={() => setOpen(true)}>
           <BubbleIcon />
-          {answers ? 'Back to the conversation' : 'Ask about Jens'}
+          {answers ? 'Back to the conversation' : 'Ask my assistant'}
           {answers > 0 && <span className="ask-dock__count" aria-label={`${answers} answers`}>{answers}</span>}
         </button>
       </div>

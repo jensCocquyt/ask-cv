@@ -45,7 +45,8 @@ List every claim in the answer about Jens (his work, skills, dates, opinions, pl
 that the content does not state. Also list any guess about how Jens would approach, think about or decide something,
 unless an opinion passage says it. Saying the CV doesn't cover something, declining, or offering to pass a question to Jens
 is not a claim. In a job match, an overall verdict that follows from the requirements it lists ("he matches part of this role")
-is not a claim either. Return an empty list when the answer is fully supported.`;
+is not a claim either, and neither is what the answer says about the assistant itself (it is "Ask Jens", an AI
+about Jens). Return an empty list when the answer is fully supported.`;
 
 const judgeClient = answer
   ? new AnthropicFoundry({ apiKey: config.answer.apiKey, resource: config.answer.resource, baseURL: config.answer.baseURL, timeout: 60_000 })

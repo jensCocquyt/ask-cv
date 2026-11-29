@@ -114,14 +114,13 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
 
 export function Cv({ experience, skills, education }: { experience: Role[]; skills: SkillEntry[]; education: Degree[] }) {
   return (
-    <section className="cv" aria-labelledby="cv-title">
-      <h2 id="cv-title">The CV at a glance</h2>
+    <section className="cv" aria-label="CV">
       <section aria-labelledby="skills-title">
-        <h3 id="skills-title">Skills</h3>
+        <h2 id="skills-title">Skills</h2>
         <Skills skills={skills} />
       </section>
       <section aria-labelledby="experience-title">
-        <h3 id="experience-title">Experience</h3>
+        <h2 id="experience-title">Experience</h2>
         <ul className="rows">
           {experience.map((role, i) => (
             <RoleRow key={role.id} role={role} client={underEmployer(experience, i)} />
@@ -129,7 +128,7 @@ export function Cv({ experience, skills, education }: { experience: Role[]; skil
         </ul>
       </section>
       <section aria-labelledby="education-title">
-        <h3 id="education-title">Education</h3>
+        <h2 id="education-title">Education</h2>
         <ul className="rows">
           {education.map((degree) => (
             <li className="row degree-row" key={degree.id} id={`education.${degree.id}`} tabIndex={-1} data-passage={`education.${degree.id}`}>

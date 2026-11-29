@@ -7,7 +7,6 @@
   /* Colour */
   --paper: #F3F4F1;            /* page background, text on ink */
   --ink: #16181B;              /* text, strong borders, "You" bubble, badges */
-  --text-2: #2B3036;           /* intro sentence */
   --text-3: #3D434A;           /* secondary text, labels */
   --muted: #4F555C;            /* dates, meta, footnotes */
   --dim: #5C6269;              /* dimmed CV text while an answer is marked */
@@ -33,12 +32,12 @@
   /* Type sizes */
   --size-name: clamp(52px, 6.6cqw, 80px);  /* needs container-type: inline-size on the page container */
   --size-name-phone: 44px;
-  --size-h2: 26px;
-  --size-h3: 20px;
+  --size-h2: 20px;             /* Skills, Experience, Education */
   --size-row-name: 18px;       /* company and degree names, serif */
   --size-chat-title: 19px;     /* serif italic */
-  --size-intro: 20px;
-  --size-intro-phone: 17px;
+  --size-intro: 24px;          /* serif */
+  --size-intro-phone: 19px;
+  --intro-measure: 780px;
   --size-body: 16px;
   --size-chat: 15.5px;
   --size-small: 14.5px;        /* quiet links, chips */
@@ -54,7 +53,6 @@
   --radius-bubble-ai: 4px 14px 14px 14px;
   --border: 1px solid var(--ink);
   --border-heavy-bottom: 4px;  /* message box */
-  --rule-section: 3px solid var(--ink);
   --focus-ring: 2px solid var(--ink);
 
   /* Layout */

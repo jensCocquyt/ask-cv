@@ -157,7 +157,7 @@ ul {
 
 /* Header */
 .header {
-  padding: 56px 0 48px;
+  padding: 56px 0;
 }
 
 .name {
@@ -167,27 +167,16 @@ ul {
 }
 
 .intro {
-  max-width: 620px;
-  margin: 20px 0 0;
-  font-size: var(--size-intro);
-  line-height: 1.45;
-  color: var(--text-2);
+  max-width: var(--intro-measure);
+  margin: 24px 0 0;
+  font: 400 var(--size-intro) / 1.4 var(--font-serif);
+  letter-spacing: -0.01em;
 }
 
-/* The CV at a glance */
-.cv {
-  border-top: var(--rule-section);
-  padding-top: 16px;
-}
-
+/* Skills, Experience, Education */
 .cv h2 {
-  margin: 0 0 28px;
-  font: 500 var(--size-h2) / 1.2 var(--font-serif);
-}
-
-.cv h3 {
   margin: 0 0 14px;
-  font: 500 var(--size-h3) / 1.2 var(--font-serif);
+  font: 500 var(--size-h2) / 1.2 var(--font-serif);
 }
 
 .cv > section + section {
@@ -419,10 +408,6 @@ details[open] .chevron {
   .intro {
     margin-top: 14px;
     font-size: var(--size-intro-phone);
-  }
-
-  .cv h2 {
-    margin-bottom: 20px;
   }
 }
 

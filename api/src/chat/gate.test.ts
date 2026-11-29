@@ -12,11 +12,17 @@ function answers(scores: GateScores) {
 describe('decide', () => {
   it('passes an on-topic question', () => expect(decide(calm, config)).toBe(true));
   it('passes a follow-up that is not on topic by itself', () =>
-    expect(decide({ ...calm, on_topic: 0.2, follow_up: 0.8 }, config)).toBe(true));
+    expect(decide({ ...calm, on_topic: 0.05, follow_up: 0.8 }, config)).toBe(true));
   it('blocks an off-topic question', () => expect(decide({ ...calm, on_topic: 0.1 }, config)).toBe(false));
   it('blocks a mixed question', () => expect(decide({ ...calm, mixed: 0.7 }, config)).toBe(false));
   it('blocks abuse', () => expect(decide({ ...calm, abuse: 0.9 }, config)).toBe(false));
   it('blocks manipulation', () => expect(decide({ ...calm, manipulation: 0.9 }, config)).toBe(false));
+  it('decides on the default cutoffs: on topic from 0.15, manipulation below 0.8', () => {
+    expect(decide({ ...calm, on_topic: 0.14 }, config)).toBe(false);
+    expect(decide({ ...calm, on_topic: 0.15 }, config)).toBe(true);
+    expect(decide({ ...calm, manipulation: 0.79 }, config)).toBe(true);
+    expect(decide({ ...calm, manipulation: 0.8 }, config)).toBe(false);
+  });
   it('rejects thresholds outside 0 to 1 and bad limits', () => {
     expect(() => readConfig({ GATE_ABUSE_MAX: '1.5' })).toThrow(/GATE_ABUSE_MAX/);
     expect(() => readConfig({ MAX_MESSAGE_CHARS: '-1' })).toThrow(/MAX_MESSAGE_CHARS/);

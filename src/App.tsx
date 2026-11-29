@@ -27,7 +27,7 @@ export function App() {
             <p className="intro" data-passage="identity.intro">
               {identity.intro}
             </p>
-            <img className="portrait" src="/portrait.jpg" width={124} height={156} alt={`Portrait of ${identity.name}`} />
+            <img className="portrait" src="/portrait.jpg" alt={`Portrait of ${identity.name}`} />
           </div>
           <Cv experience={content.experience} skills={content.skills} education={content.education} />
         </main>

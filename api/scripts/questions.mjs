@@ -1,7 +1,7 @@
 // Reads or purges the question log (MIL-22). Needs STORAGE_CONNECTION_STRING.
 //   npm --prefix api run questions            last 7 days, oldest first
 //   npm --prefix api run questions -- 30      last 30 days
-//   npm --prefix api run questions -- purge   delete questions older than QUESTION_RETENTION_DAYS (30), counters older than 2 days
+//   npm --prefix api run questions -- purge   delete questions older than QUESTION_RETENTION_DAYS (30), counters and turns older than 2 days
 import { TableClient } from '@azure/data-tables';
 
 const connection = process.env.STORAGE_CONNECTION_STRING;
@@ -47,6 +47,7 @@ if (arg === 'purge') {
   console.log(`Deleted ${await purge(table, keep)} questions older than ${keep} days.`);
   // The chat purges these too, but only once a day and without waiting for it.
   console.log(`Deleted ${await purge(open('counters'), 2)} counters older than 2 days.`);
+  console.log(`Deleted ${await purge(open('turns'), 2)} turns older than 2 days.`);
 } else {
   const span = days(arg, 7);
   const from = new Date(Date.now() - (span - 1) * 86_400_000).toISOString().slice(0, 10);

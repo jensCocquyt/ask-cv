@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '../../api/src/chat/types';
-import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, STARTERS, limitText, mailto } from './copy';
+import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, STARTERS, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
 import { warmUp } from './api';
 import { Markdown } from './Markdown';
 import { questionsPerVisit } from './visit';
@@ -22,6 +22,12 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
 
   useEffect(warmUp, []);
 
+  // The button unmounts with the conversation, so focus goes to the message box instead of the page.
+  function restart() {
+    startOver();
+    document.getElementById('chat-message')?.focus();
+  }
+
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [visit.messages.length, visit.pending, visit.writing, limited]);
@@ -34,11 +40,17 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   }, [onClose]);
 
   return (
-    <aside className="chat" aria-label="Ask my assistant">
+    <aside className="chat" aria-label="Ask my AI assistant">
       <header className="chat__header">
         <h2 className="chat__title">
-          Ask my assistant <span>AI assistant, not Jens himself</span>
+          Ask my AI assistant
         </h2>
+        {visit.messages.length > 0 && (
+          <button type="button" className="chat__restart" disabled={visit.pending} onClick={restart}>
+            <RestartIcon />
+            Start over
+          </button>
+        )}
         <button type="button" className="chat__close" aria-label="Close" onClick={onClose}>
           <CloseIcon />
         </button>
@@ -80,7 +92,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
         {waitingText(visit.pending, visit.writing)}
       </p>
 
-      <Composer limited={limited} busy={visit.pending} followUp={visit.messages.length > 0} onSend={send} onStartOver={startOver} />
+      <Composer limited={limited} busy={visit.pending} followUp={visit.messages.length > 0} onSend={send} />
     </aside>
   );
 }
@@ -169,10 +181,9 @@ interface ComposerProps {
   busy: boolean;
   followUp: boolean;
   onSend: (text: string) => void;
-  onStartOver: () => void;
 }
 
-function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProps) {
+function Composer({ limited, busy, followUp, onSend }: ComposerProps) {
   const [text, setText] = useState('');
   const [privacy, setPrivacy] = useState(false);
   const length = text.trim().length;
@@ -220,19 +231,18 @@ function Composer({ limited, busy, followUp, onSend, onStartOver }: ComposerProp
         <button type="button" className="text-button" aria-expanded={privacy} onClick={() => setPrivacy(!privacy)}>
           Privacy
         </button>
-        {followUp && (
-          <>
-            {' · '}
-            <button type="button" className="text-button" disabled={busy} onClick={onStartOver}>
-              Start over
-            </button>
-          </>
-        )}
       </p>
       {privacy && (
         <p className="composer__privacy">
           {PRIVACY.replace('contact me.', '')}
           <a href={`mailto:${EMAIL}`}>contact me</a>.
+          {' '}
+          {TURNSTILE_PRIVACY.before}
+          <a href={TURNSTILE_PRIVACY.url} target="_blank" rel="noreferrer">
+            {TURNSTILE_PRIVACY.link}
+            {' '}<span className="visually-hidden">(opens in a new tab)</span>
+          </a>
+          {TURNSTILE_PRIVACY.after}
         </p>
       )}
     </form>
@@ -243,6 +253,14 @@ function CloseIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" stroke="currentColor" strokeWidth="1.8">
       <path d="M2 2l10 10M12 2L2 12" />
+    </svg>
+  );
+}
+
+function RestartIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 7a4.5 4.5 0 1 0 1.4-3.3M2.2 1.8v2.6h2.6" />
     </svg>
   );
 }

@@ -117,6 +117,7 @@ describe('Chat', () => {
     answerWith(fromCv);
     await ask('Has he built anything real-time?');
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(screen.getByLabelText('Your message')).toHaveFocus();
     answerWith(notInCv);
     await ask('Does he speak Spanish?');
     expect(sentBody(1).conversation).toBe(1);

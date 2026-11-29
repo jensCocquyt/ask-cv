@@ -21,6 +21,12 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
 
   useEffect(warmUp, []);
 
+  // The button unmounts with the conversation, so focus goes to the message box instead of the page.
+  function restart() {
+    startOver();
+    document.getElementById('chat-message')?.focus();
+  }
+
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [visit.messages.length, visit.pending, visit.writing, limited]);
@@ -39,7 +45,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
           Ask my AI assistant
         </h2>
         {visit.messages.length > 0 && (
-          <button type="button" className="chat__restart" disabled={visit.pending} onClick={startOver}>
+          <button type="button" className="chat__restart" disabled={visit.pending} onClick={restart}>
             <RestartIcon />
             Start over
           </button>

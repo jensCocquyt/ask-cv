@@ -29,10 +29,10 @@ function history(table = fakeTable(), l = limits) {
 }
 
 describe('tableHistory', () => {
-  it('reads the last three answered turns of the conversation, oldest first', async () => {
+  it('reads the last six answered turns of the conversation, oldest first', async () => {
     const h = history();
-    for (const n of [1, 2, 3, 4]) await h.add(0, `q${n}`, reply('from_cv', `a${n}`));
-    expect((await h.read(0)).map((t) => t.text)).toEqual(['q2', 'a2', 'q3', 'a3', 'q4', 'a4']);
+    for (const n of [1, 2, 3, 4, 5, 6, 7]) await h.add(0, `q${n}`, reply('from_cv', `a${n}`));
+    expect((await h.read(0)).map((t) => t.text)).toEqual([2, 3, 4, 5, 6, 7].flatMap((n) => [`q${n}`, `a${n}`]));
     expect((await h.read(0))[0].role).toBe('visitor');
   });
 

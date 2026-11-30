@@ -136,7 +136,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `ANTHROPIC_FOUNDRY_RESOURCE` | | Foundry resource name (or `ANTHROPIC_FOUNDRY_BASE_URL`) |
 | `ANTHROPIC_FOUNDRY_API_KEY` | | Foundry key for the answer model |
 | `ANSWER_MODEL` | `claude-haiku-5-5` | Deployment name of the answer model |
-| `ANSWER_EFFORT` | `low` | `low`, `medium` or `high` |
+| `ANSWER_EFFORT` | `medium` | `low`, `medium` or `high` |
 | `ANSWER_MAX_TOKENS` | `3000` | Answer length cap, with room for a job match |
 | `DECISION_ENDPOINT` | | Foundry resource endpoint, `https://<resource>.services.ai.azure.com` |
 | `DECISION_API_KEY` | | Foundry key for the gate |
@@ -145,7 +145,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `GATE_ON_TOPIC_MIN` / `GATE_FOLLOW_UP_MIN` | `0.15` / `0.5` | A message passes when either is reached... |
 | `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` / `0.5` / `0.8` | ...and all three stay below these |
 | `MAX_MESSAGE_CHARS` | `12000` | Longest message, with room for a pasted vacancy |
-| `MAX_HISTORY_TURNS` | `3` | Earlier turns the models get with each question |
+| `MAX_HISTORY_TURNS` | `6` | Earlier turns the models get with each question |
 | `STORAGE_CONNECTION_STRING` | | Storage account for the counters (`UseDevelopmentStorage=true` with Azurite locally) |
 | `CHAT_SECRET` | | Long random string. Signs visit tokens and keys the IP hashes; changing it ends every visit |
 | `TURNSTILE_SECRET_KEY` | | Cloudflare Turnstile secret key. Locally the test key `1x0000000000000000000000000000000AA` always passes |

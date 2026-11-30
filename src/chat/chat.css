@@ -115,6 +115,9 @@
   margin: 0;
   padding-left: 20px;
 }
+/* The page reset removes markers; answers need them. */
+.bubble--ai ul:not(.requirements) { list-style: disc; }
+.bubble--ai ol { list-style: decimal; }
 .bubble--ai strong {
   font-weight: 600;
 }
@@ -169,6 +172,22 @@
 }
 .dots i:nth-child(2) { background: var(--dot-2); }
 .dots i:nth-child(3) { background: var(--dot-3); }
+
+/* A caret after the last word while the answer is being written. */
+.bubble--writing > p:last-child::after,
+.bubble--writing > :is(ul, ol):last-child > li:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.12em;
+  height: 1em;
+  margin-left: 0.15em;
+  vertical-align: text-bottom;
+  background: var(--ink);
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+  50% { opacity: 0; }
+}
 
 /* Job match */
 .requirements {
@@ -315,5 +334,12 @@
     z-index: 20;
     width: auto;
     border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble--writing > p:last-child::after,
+  .bubble--writing > :is(ul, ol):last-child > li:last-child::after {
+    animation: none;
   }
 }

@@ -77,7 +77,7 @@ describe('cost', () => {
   });
 
   it('takes a token per character, the longest history and the full output cap as the worst case', () => {
-    const input = 5000 + 1000 + 3 * 2 * 4000 + 2000;
+    const input = 5000 + 1000 + 6 * 2 * 4000 + 2000;
     expect(worstCase('x'.repeat(1000), 5000, config)).toBe(Math.ceil(input * 0.1 + 3000 * 0.5));
   });
 });

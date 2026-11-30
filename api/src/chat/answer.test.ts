@@ -172,7 +172,7 @@ describe('foundryAnswerModel', () => {
     expect(body.model).toBe('my-haiku');
     expect(body.stream).toBe(true);
     expect(body.max_tokens).toBe(3000);
-    expect(body.output_config.effort).toBe('low');
+    expect(body.output_config.effort).toBe('medium');
     expect(body.output_config.format.type).toBe('json_schema');
     expect(body.system).toContain('experience.orise.what-you-built');
   });

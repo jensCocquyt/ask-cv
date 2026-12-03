@@ -33,7 +33,7 @@ export async function postChat(question: Question, onText: (text: string) => voi
   }
   try {
     let res = await post('/api/chat', question).catch(() => null);
-    // Nothing was answered or booked yet, so asking once more is safe.
+    // No response yet means no stream: the function counts and answers only inside the stream, so asking again is safe.
     if (!res || NOT_STARTED.has(res.status)) {
       await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
       res = await post('/api/chat', question);

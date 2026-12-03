@@ -32,6 +32,17 @@ describe('endpoint', () => {
     vi.stubEnv('CHAT_SECRET', 's3cret');
   }
 
+  it('logs the raw X-Forwarded-For only when asked, even with the chat off', async () => {
+    const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const { handler } = spec();
+    const request = () => new Request('http://localhost/api/t', { method: 'POST', body: '{}', headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.9' } });
+    await handler(request(), log);
+    expect(log.log).not.toHaveBeenCalled();
+    vi.stubEnv('LOG_FORWARDED_FOR', 'true');
+    await handler(request(), log);
+    expect(log.log).toHaveBeenCalledWith('x-forwarded-for', '6.6.6.6, 203.0.113.9');
+  });
+
   it('is off unless CHAT_ENABLED=true', async () => {
     vi.stubEnv('CHAT_ENABLED', '');
     const { handler, ready } = spec();

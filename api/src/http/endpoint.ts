@@ -73,6 +73,9 @@ function ipHop(): number {
 export function endpoint<T>(spec: Endpoint<T>): Handler {
   return async function (request, log) {
     const startedAt = Date.now();
+    const forwardedFor = request.headers.get('x-forwarded-for');
+    // LOG_FORWARDED_FOR=true logs the raw header, to check CLIENT_IP_HOP on a new host (works with the chat off). It holds IP addresses, so it stays off otherwise.
+    if (process.env.LOG_FORWARDED_FOR === 'true') log.log('x-forwarded-for', forwardedFor);
     // Read on every call, so flipping the setting needs no deploy.
     if (process.env.CHAT_ENABLED !== 'true') return json(503, { error: 'The chat is switched off.' });
 
@@ -102,7 +105,7 @@ export function endpoint<T>(spec: Endpoint<T>): Handler {
       return json(500, spec.unavailable);
     }
 
-    const ip = clientIp(request.headers.get('x-forwarded-for'), ipHop());
+    const ip = clientIp(forwardedFor, ipHop());
     try {
       const reply = await spec.handle({ body, visit, ip, ready, log, startedAt });
       return reply instanceof Readable ? eventStream(reply) : json(...reply);

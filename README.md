@@ -228,7 +228,8 @@ The API also runs as a container (`api/Dockerfile`), in Sweden Central next to F
    ```
    The image must exist first (merge to `main` once) and be public: in the package settings on GitHub, set its visibility to Public. It holds no secrets.
 2. Give the GitHub OIDC app Contributor on the new resource group, and set the repository variables `CONTAINER_APP_NAME=ask-cv-api` and `CONTAINER_APP_RESOURCE_GROUP=ask-cv-api`.
-3. Check `<apiUrl>/api/health` (the deployment prints `apiUrl`), then redeploy with `chatEnabled=true`.
+3. Check `<apiUrl>/api/health` (the deployment prints `apiUrl`).
+4. Check where the client sits in `X-Forwarded-For`: set `LOG_FORWARDED_FOR=true` on the app, send `curl -X POST <apiUrl>/api/visit -H 'X-Forwarded-For: 6.6.6.6' -d '{}'`, and find the logged header. Your own address must be the last entry (`CLIENT_IP_HOP=1`); if not, set `CLIENT_IP_HOP` to its position from the end. Remove the setting again, then redeploy with `chatEnabled=true`.
 
 Ingress cuts a request at 240 seconds, not 45. With `minReplicas=0` the app scales to zero and the first request pulls the image (a few seconds); `minReplicas=1` keeps one replica warm.
 

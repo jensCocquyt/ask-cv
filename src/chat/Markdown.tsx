@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-// The small markdown subset the answer model may use: paragraphs, "- " or "1. " lists, **bold** and the repo link.
+// The small markdown subset the answer model may use: paragraphs, "- " or "1. " lists, **bold** and the links in LINKS.
 // Everything else stays text. React escapes it, so the model's text can never become HTML.
 
 type Block = { kind: 'p' | 'ul' | 'ol'; lines: string[] };
@@ -34,7 +34,7 @@ function blocks(text: string): Block[] {
 }
 
 // Only these exact URLs become links, so a pasted vacancy can't make the model link anywhere else.
-const LINKS = ['https://github.com/jensCocquyt/ask-cv'];
+const LINKS = ['https://github.com/jensCocquyt/ask-cv', 'https://www.discogs.com/user/jens.cocquyt/collection'];
 const LINK = new RegExp(`(${LINKS.map((u) => u.replace(/[.]/g, '\\.')).join('|')})(?![\\w/-]|\\.\\w)`);
 
 /** **bold** to <strong>, the allowed URLs to links. An unclosed ** while the answer is still being written shows as text. */

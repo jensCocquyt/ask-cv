@@ -117,11 +117,15 @@ describe('Chat', () => {
   it('links only the allowed repo URL in an answer', async () => {
     open();
     const others = 'https://github.com.evil.com/jensCocquyt/x https://github.com/other/x https://github.com/jensCocquyt/ask-cv-fork https://github.com/jensCocquyt/ask-cv.evil.com/x';
-    answerWith({ ...fromCv, answer: `The code is at https://github.com/jensCocquyt/ask-cv. Not ${others}.` });
+    answerWith({ ...fromCv, answer: `The code is at https://github.com/jensCocquyt/ask-cv. Records: https://www.discogs.com/user/jens.cocquyt/collection. Not ${others}.` });
     await ask('Where is the code?');
 
-    const link = screen.getByRole('link', { name: /github/ });
-    expect(link).toHaveAttribute('href', 'https://github.com/jensCocquyt/ask-cv');
+    const links = screen.getAllByRole('link', { name: /github|discogs/ });
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      'https://github.com/jensCocquyt/ask-cv',
+      'https://www.discogs.com/user/jens.cocquyt/collection',
+    ]);
+    const link = links[0];
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAccessibleName('https://github.com/jensCocquyt/ask-cv (opens in a new tab)');
   });

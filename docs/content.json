@@ -267,6 +267,11 @@
       "text": "For me it's an accelerator. It lets me experiment and learn in a very hands-on way."
     },
     {
+      "id": "frontend-frameworks",
+      "topic": "Frontend frameworks: Angular, React, Vue",
+      "text": "They all have their place. Angular is opinionated and works well in enterprise environments. React is ideal for setting something up quickly."
+    },
+    {
       "id": "ai-agents",
       "topic": "AI coding agents",
       "draft": true,

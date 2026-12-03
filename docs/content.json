@@ -279,8 +279,7 @@
     {
       "id": "ai-agents",
       "topic": "AI coding agents",
-      "draft": true,
-      "text": "Coding agents like Claude Code speed things up most when the spec is clear. I still review every change myself before it goes in."
+      "text": "Coding agents like Claude Code speed things up most when the spec is clear. They're a real accelerator, and not only for speed: they open up a new way of learning, because you can set up a proof of concept with a new technology or framework very quickly. It's up to the developer not to copy blindly, but to understand what the agent proposes, steer it in the right direction and make the important architecture decisions."
     }
   ],
   "off_limits": ["anything about money (rates, salary, prices)", "anything about family"],

@@ -45,7 +45,9 @@ describe('postChat', () => {
     expect(await postChat({ message: 'Q?' })).toEqual(reply);
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 502 })).mockResolvedValueOnce(new Response(null, { status: 502 }));
     expect((await postChat({ message: 'Q?' })).tag).toBe('no_answer');
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 })).mockResolvedValueOnce(streamed([`data: ${JSON.stringify({ reply })}\n\n`]));
+    expect(await postChat({ message: 'Q?' })).toEqual(reply);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
   });
 
   it('does not ask again after a slow failure', async () => {

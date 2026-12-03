@@ -17,7 +17,7 @@ The CV must be fully usable by someone who never opens the chat.
 
 | Topic | Decision |
 |---|---|
-| Home | CV first. No ask input at the top. One "Ask my assistant" button that stays bottom right (label changed from "Ask about Jens", Jens, 2026-11-29). |
+| Home | CV first. No ask input at the top. One "Ask my assistant" button that stays bottom right (label changed from "Ask about Jens", Jens, 2026-11-29). On phone it shows only the speech-bubble icon, and the label stays for screen readers (Jens, 2026-11-29: "Can the button just be the icon on mobile?"). |
 | Header | The name as the title plus a short intro of at most three sentences. Nothing longer: "nobody reads it". |
 | Chat position | A column docked on the right. It can be closed and reopened; the conversation is kept for the visit. |
 | Chat style | Bubbles. It must always be obvious who said what. No badges, names or source tags on messages (Jens, 2026-11-26: "way too complex"). |

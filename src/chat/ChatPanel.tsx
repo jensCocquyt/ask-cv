@@ -63,7 +63,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
           m.role === 'visitor' ? (
             <VisitorMessage key={i} text={m.text} />
           ) : (
-            <Reply key={i} reply={m.reply} question={questionBefore(visit.messages, i)} latest={m === last} onRetry={retry} />
+            <Reply key={i} reply={m.reply} question={questionBefore(visit.messages, i)} latest={m === last} onRetry={retry} onAsk={send} />
           ),
         )}
 
@@ -112,9 +112,10 @@ interface ReplyProps {
   question: string;
   latest: boolean;
   onRetry: () => void;
+  onAsk: (question: string) => void;
 }
 
-function Reply({ reply, question, latest, onRetry }: ReplyProps) {
+function Reply({ reply, question, latest, onRetry, onAsk }: ReplyProps) {
   return (
     <AssistantMessage>
       <Markdown text={reply.answer} />
@@ -124,6 +125,13 @@ function Reply({ reply, question, latest, onRetry }: ReplyProps) {
         <button type="button" className="chat__retry" onClick={onRetry}>
           Try again
         </button>
+      )}
+      {/* Only an off-topic reply carries suggestions, and only the latest one offers them. */}
+      {latest && reply.suggestions.length > 0 && (
+        <div className="try-instead">
+          <p>Try instead</p>
+          <Suggestions items={reply.suggestions} onPick={onAsk} />
+        </div>
       )}
     </AssistantMessage>
   );

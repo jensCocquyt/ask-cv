@@ -17,6 +17,8 @@ export interface Call<T> {
   ip: string | undefined;
   ready: T;
   context: InvocationContext;
+  /** When the function started on this request (ms), before setup. */
+  startedAt: number;
 }
 
 export interface Endpoint<T> {
@@ -54,6 +56,7 @@ export function once<T>(build: () => Promise<T>): () => Promise<T> {
 
 export function endpoint<T>(spec: Endpoint<T>) {
   return async function (request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
+    const startedAt = Date.now();
     // Read on every call, so flipping the app setting needs no deploy.
     if (process.env.CHAT_ENABLED !== 'true') return json(503, { error: 'The chat is switched off.' });
 
@@ -85,7 +88,7 @@ export function endpoint<T>(spec: Endpoint<T>) {
 
     const ip = clientIp(request.headers.get('x-forwarded-for'));
     try {
-      const reply = await spec.handle({ body, visit, ip, ready, context });
+      const reply = await spec.handle({ body, visit, ip, ready, context, startedAt });
       return reply instanceof Readable ? eventStream(reply) : json(...reply);
     } catch (err) {
       context.error(`${spec.name} failed`, err);

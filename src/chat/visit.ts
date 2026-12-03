@@ -21,6 +21,9 @@ const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=exp
 // Locally Cloudflare's invisible test key, which always passes.
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || (import.meta.env.PROD ? '' : '1x00000000000000000000BB');
 
+/** What visitToken throws with when Turnstile itself gave no token (its cause says why). */
+export const BOT_CHECK = 'The bot check did not run';
+
 let script: Promise<void> | undefined;
 let token: string | null = null;
 let pending: Promise<string> | undefined;
@@ -71,10 +74,13 @@ export async function visitToken({ renew = false } = {}): Promise<string> {
 }
 
 async function newVisit(): Promise<string> {
+  const turnstile = await turnstileToken().catch((cause) => {
+    throw new Error(BOT_CHECK, { cause });
+  });
   const res = await fetch('/api/visit', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ turnstile: await turnstileToken() }),
+    body: JSON.stringify({ turnstile }),
   });
   if (!res.ok) throw new Error(`POST /api/visit: ${res.status}`);
   const { visit, questions } = (await res.json()) as { visit: string; questions?: number };

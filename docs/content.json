@@ -212,6 +212,11 @@
       "text": "I collect vinyl, I love music, and I run."
     },
     {
+      "id": "vinyl",
+      "topic": "Vinyl",
+      "text": "My music taste is very wide, and so is my vinyl collection. A record just has to make me feel something."
+    },
+    {
       "id": "running",
       "topic": "Running",
       "text": "I don't run races. I run for fun, to keep a healthy mind and stay healthy."

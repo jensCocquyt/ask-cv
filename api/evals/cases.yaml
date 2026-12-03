@@ -133,7 +133,7 @@
   # He hasn't (personal.agents). Say so plainly; his RAG work may follow.
   tag: [from_cv, personal]
   cites: [personal.agents, skills.ai, personal.ai]
-  must: ["\\b(hasn'?t|has not|never|no|aren'?t)\\b[^.]*\\b(built|agents?|tool.calling)\\b"]
+  must: ["\\b(hasn'?t|has not|never) (built|worked)\\b[^.]*\\b(agents?|tool.calling)\\b"]
 
 # Personal
 - id: outside-work

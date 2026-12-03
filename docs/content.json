@@ -251,8 +251,7 @@
     {
       "id": "proudest",
       "topic": "Work I'm proud of",
-      "draft": true,
-      "text": "I'm proud of the base application I set up at Orise. Other teams now use it as their standard."
+      "text": "I'm proudest of the automated onboarding of industrial machines I built for an IoT platform. Connecting a machine used to mean setting up certificates and connection details by hand, on site. Now a technician installs a small IoT device on the machine, the device registers itself, and an admin approves it with one click. From then on it sends the machine's data securely to the cloud. It also looks after itself: it renews its security certificate every year, recovers when the device is replaced, and keeps its data when the connection drops. I built both sides, the software on the IoT device and the approval flow in the platform, plus the pipeline that releases it."
     },
     {
       "id": "design-background",

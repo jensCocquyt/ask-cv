@@ -29,7 +29,9 @@ describe('cvContent', () => {
 
 describe('headTags', () => {
   it('fills the description and link preview from the content file, never from text of its own', () => {
-    const tags = headTags(content).map((tag) => tag.attrs as Record<string, string>);
+    const all = headTags(content);
+    expect(all.find((tag) => tag.tag === 'title')?.children).toBe(content.identity.name);
+    const tags = all.map((tag) => (tag.attrs ?? {}) as Record<string, string>);
     expect(tags.find((a) => a.name === 'description')?.content).toBe(content.identity.intro);
     expect(tags.find((a) => a.property === 'og:title')?.content).toContain(content.identity.name);
     expect(tags.find((a) => a.property === 'og:description')?.content).toBe(content.identity.intro);

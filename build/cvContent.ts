@@ -35,7 +35,7 @@ export function cvContent(data: Record<string, unknown>) {
   return withoutDrafts(Object.fromEntries(CV_SECTIONS.map((section) => [section, pick(section, data[section])])));
 }
 
-/** The description and link-preview tags, from the name, eyebrow and intro in the content file. */
+/** The title, description and link-preview tags, from the name, eyebrow and intro in the content file. */
 export function headTags(data: Record<string, unknown>): HtmlTagDescriptor[] {
   // Through cvContent, so a draft or a field that stays server side can't reach the tags.
   const { name, eyebrow, intro } = (cvContent(data).identity ?? {}) as Record<string, unknown>;
@@ -45,6 +45,7 @@ export function headTags(data: Record<string, unknown>): HtmlTagDescriptor[] {
   const title = `${name}, ${eyebrow}`;
   const meta = (attrs: Record<string, string>): HtmlTagDescriptor => ({ tag: 'meta', attrs, injectTo: 'head' });
   return [
+    { tag: 'title', children: name as string, injectTo: 'head' },
     meta({ name: 'description', content: intro as string }),
     meta({ property: 'og:type', content: 'profile' }),
     meta({ property: 'og:title', content: title }),

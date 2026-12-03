@@ -199,6 +199,21 @@ describe('Chat', () => {
     delete window.turnstile;
   });
 
+  it('keeps the plain "No answer" when the visit endpoint refuses', async () => {
+    sessionStorage.clear();
+    vi.resetModules();
+    const fresh = await import('./Chat');
+    window.turnstile = { render: (_el, options) => ((options.callback as (t: string) => void)('ts'), 'w1'), remove: () => {} };
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fetchMock.mockResolvedValue(new Response('{}', { status: 429 }));
+    render(<fresh.Chat><p>CV</p></fresh.Chat>);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
+    await ask('Has he built anything real-time?');
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByText(/The bot check didn't load/)).toBeNull();
+    delete window.turnstile;
+  });
+
   it('offers "Try again" for a malformed reply', async () => {
     open();
     answerWith({ tag: 'from_cv', answer: 'x' });

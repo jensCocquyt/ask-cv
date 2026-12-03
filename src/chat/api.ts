@@ -1,6 +1,6 @@
 import type { ChatReply, ChatRequest } from '@api/chat/types';
 import { BOT_CHECK_FAILED, NO_ANSWER } from './copy';
-import { visitToken } from './visit';
+import { BOT_CHECK, visitToken } from './visit';
 
 export type Question = Omit<ChatRequest, 'visit'>;
 
@@ -22,7 +22,8 @@ export async function postChat(question: Question, onText: (text: string) => voi
     await visitToken();
   } catch (err) {
     console.warn('The visit could not start:', err);
-    return botCheckFailed;
+    // A refused or failed /api/visit is not something a content blocker explains.
+    return err instanceof Error && err.message === BOT_CHECK ? botCheckFailed : noAnswer;
   }
   try {
     const res = await post('/api/chat', question);

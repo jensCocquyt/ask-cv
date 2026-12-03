@@ -32,6 +32,8 @@ export function readConfig(env: Env = process.env) {
       apiKey: env.ANTHROPIC_FOUNDRY_API_KEY || undefined,
       model: env.ANSWER_MODEL || 'claude-haiku-5-5',
       effort: effort as 'low' | 'medium' | 'high',
+      // "off" turns the model's thinking off (allowed up to effort high).
+      thinkingOff: env.ANSWER_THINKING === 'off',
       // Room for a job match: a pasted vacancy's requirements, each with its evidence.
       maxTokens: num(env, 'ANSWER_MAX_TOKENS', 3000),
     },

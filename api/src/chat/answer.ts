@@ -51,6 +51,7 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
         system,
         messages: [{ role: 'user', content: buildUserMessage(message, history) }],
         output_config: { effort: config.effort, format: zodOutputFormat(ModelReply) },
+        ...(config.thinkingOff && { thinking: { type: 'disabled' as const } }),
       },
       { signal },
     );

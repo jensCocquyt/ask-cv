@@ -18,6 +18,10 @@ on:
         description: Answer model effort (low, medium, high); empty uses the app default
         required: false
         default: ''
+      thinking:
+        description: Answer model thinking (off); empty keeps the model default
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -42,6 +46,7 @@ jobs:
       DECISION_DEPLOYMENT: ${{ vars.DECISION_DEPLOYMENT }}
       ANSWER_MODEL: ${{ vars.ANSWER_MODEL }}
       ANSWER_EFFORT: ${{ inputs.effort }}
+      ANSWER_THINKING: ${{ inputs.thinking }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

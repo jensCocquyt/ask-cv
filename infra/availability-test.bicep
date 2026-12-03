@@ -45,7 +45,7 @@ resource healthTest 'Microsoft.Insights/webtests@2022-06-15' = {
     // One location is enough to keep the host warm, and each location is billed per run.
     Locations: [{ Id: 'emea-nl-ams-azr' }]
     Request: { RequestUrl: '${siteUrl}/api/health', HttpVerb: 'GET' }
-    ValidationRules: { ExpectedHttpStatusCode: 200, SSLCheck: false }
+    ValidationRules: { ExpectedHttpStatusCode: 200, SSLCheck: true, SSLCertRemainingLifetimeCheck: 7 }
   }
 }
 

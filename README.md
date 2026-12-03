@@ -181,6 +181,13 @@ Rows older than `QUESTION_RETENTION_DAYS` are deleted by `.github/workflows/purg
 npm run check   # lint, type check, tests (site and API), build
 ```
 
+The Table storage code (counters, chat history) also runs against the Azurite emulator, in the checks workflow and locally:
+
+```sh
+npx -p azurite azurite-table --inMemoryPersistence &
+STORAGE_CONNECTION_STRING=UseDevelopmentStorage=true npm --prefix api test
+```
+
 ## Eval
 
 `api/evals/cases.yaml` holds about 40 questions with expected outcomes: CV and not-in-CV questions, personal, money and family, Dutch and French, follow-ups, job match, pasted instructions, off-topic, abuse and manipulation. Run it after every change to the prompt, the gate or `content.json`:

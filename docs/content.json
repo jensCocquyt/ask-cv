@@ -3,7 +3,7 @@
     "name": "Jens Cocquyt",
     "eyebrow": "Senior full-stack engineer · Ghent",
     "intro": "Full-stack engineer with over ten years of experience across frontend, backend and cloud. I like real problems, direct client contact and building things end to end. Lately I experiment a lot with AI, in what I build and in how I build it.",
-    "summary": "Senior full-stack engineer with over ten years in TypeScript, Angular and .NET, currently working on a real-time monitoring platform for industrial machines on Azure. AI is what excites me most: I use Claude Code every day and experiment with RAG apps and chatbots in my own time.",
+    "summary": "Senior full-stack engineer with over ten years in TypeScript, Angular and .NET, currently working on a real-time monitoring platform for industrial machines on Azure. AI is what excites me most: I work with coding agents like Claude Code every day and experiment with RAG apps and chatbots in my own time.",
     "spoken_languages": ["Dutch (native)", "English (fluent)", "French (basic)"],
     "cv_last_updated": "November 2026"
   },
@@ -184,7 +184,7 @@
     {
       "id": "ai",
       "topic": "AI",
-      "text": "AI is what excites me most: I use Claude Code every day and experiment with RAG apps and chatbots in my own time."
+      "text": "AI is what excites me most: I work with coding agents like Claude Code every day and experiment with RAG apps and chatbots in my own time."
     },
     {
       "id": "this-site",

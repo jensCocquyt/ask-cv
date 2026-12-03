@@ -163,7 +163,7 @@
   align-self: flex-start;
   display: flex;
   align-items: baseline;
-  gap: var(--dot-gap);
+  gap: var(--space-4);
   padding: var(--space-6) 0;
   color: var(--muted);
   font-size: var(--size-small);

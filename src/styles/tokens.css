@@ -109,11 +109,11 @@
   --count-size: 22px;          /* the answer count on the Ask button */
   --count-line: 20px;
   --count-pad: 7px;
-  --dot: 5px;                  /* the three waiting dots */
-  --dot-gap: 4px;
+  --dot: 3px;                  /* the three waiting dots after "Thinking" */
+  --dot-gap: 2px;
   --dot-pulse: 1.2s;           /* one wave across the waiting dots */
-  --dot-rise: 2px;             /* how far a dot lifts in that wave */
-  --dot-dim: 0.3;              /* a dot's opacity between its turns in that wave */
+  --dot-dim: 0.25;             /* a dot's opacity between its turns in that wave */
+  --shimmer: 1.8s;             /* one sweep of light across "Thinking" */
   --turnstile-bottom: 96px;    /* a Turnstile challenge, above the message box */
 
   /* Elevation */

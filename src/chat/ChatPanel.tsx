@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '@api/chat/types';
-import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, SLOW_WAIT, STARTERS, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
+import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, SLOW_WAIT, STARTERS, THINKING, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
 import { warmUp } from './api';
 import { Markdown } from './Markdown';
 import { questionsPerVisit } from './visit';
@@ -110,14 +110,14 @@ function useSlowWait(waiting: boolean) {
   return slow;
 }
 
-/** The dots while the answer is on its way. */
+/** "Thinking" and the dots while the answer is on its way. */
 function Waiting({ slow }: { slow: boolean }) {
   return (
-    <div className="bubble bubble--ai waiting" aria-hidden="true">
+    <div className="waiting" aria-hidden="true">
+      <span className="waiting__text">{slow ? SLOW_WAIT : THINKING}</span>
       <span className="dots">
         <i /> <i /> <i />
       </span>
-      {slow && <span className="waiting__text">{SLOW_WAIT}</span>}
     </div>
   );
 }
@@ -125,7 +125,7 @@ function Waiting({ slow }: { slow: boolean }) {
 function waitingText(pending: boolean, writing: string, slow: boolean) {
   if (!pending) return '';
   if (writing) return 'Writing the answer';
-  return slow ? SLOW_WAIT : 'Waiting for the answer';
+  return slow ? `${SLOW_WAIT}…` : 'Waiting for the answer';
 }
 
 function questionBefore(messages: Message[], index: number) {

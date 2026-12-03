@@ -158,14 +158,13 @@
   white-space: nowrap;
 }
 
-/* Waiting */
-.bubble--ai.waiting {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-10);
-  padding: var(--space-10) var(--space-12);
-}
-.waiting__text {
+/* Waiting: "Thinking" with three small dots, no bubble. A light sweeps across the words. */
+.waiting {
+  align-self: flex-start;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-6) 0;
   color: var(--muted);
   font-size: var(--size-small);
 }
@@ -182,19 +181,35 @@
 .dots i:nth-child(2) { background: var(--dot-2); }
 .dots i:nth-child(3) { background: var(--dot-3); }
 
-/* A wave runs across the dots while the visitor waits, so a slow answer doesn't look stuck.
-   With reduced motion they stay as above: dark to light. */
+/* With reduced motion the words stay muted and the dots stay as above: dark to light. */
 @media (prefers-reduced-motion: no-preference) {
   .dots i {
-    background: var(--dot-1);
+    background: var(--muted);
     animation: dot-pulse var(--dot-pulse) ease-in-out infinite;
   }
-  .dots i:nth-child(2) { background: var(--dot-1); animation-delay: calc(var(--dot-pulse) / 6); }
-  .dots i:nth-child(3) { background: var(--dot-1); animation-delay: calc(var(--dot-pulse) / 3); }
+  .dots i:nth-child(2) { background: var(--muted); animation-delay: calc(var(--dot-pulse) / 6); }
+  .dots i:nth-child(3) { background: var(--muted); animation-delay: calc(var(--dot-pulse) / 3); }
+}
+/* The sweep needs text clipping; without it, or in forced colours, the word stays plain muted text. */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .waiting__text {
+      background: linear-gradient(90deg, var(--muted) 35%, var(--ink) 50%, var(--muted) 65%);
+      background-size: 250% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmer var(--shimmer) linear infinite;
+    }
+  }
+}
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
 }
 @keyframes dot-pulse {
-  0%, 60%, 100% { opacity: var(--dot-dim); transform: translateY(0); }
-  30% { opacity: 1; transform: translateY(calc(-1 * var(--dot-rise))); }
+  0%, 60%, 100% { opacity: var(--dot-dim); }
+  30% { opacity: 1; }
 }
 
 /* A caret after the last word while the answer is being written. */

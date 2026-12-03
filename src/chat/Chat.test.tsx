@@ -138,12 +138,13 @@ describe('Chat', () => {
       open();
       fetchMock.mockResolvedValueOnce(new Response(new ReadableStream()));
       await ask('Has he built anything real-time?');
-      expect(screen.queryByText("Reading Jens's CV…")).toBeNull();
+      expect(screen.getByText('Thinking').closest('[aria-hidden]')).not.toBeNull();
+      expect(screen.queryByText("Reading Jens's CV")).toBeNull();
       await act(() => vi.advanceTimersByTimeAsync(4000));
-      // On screen next to the dots, and in the status line for screen readers.
-      const [bubble, status] = screen.getAllByText("Reading Jens's CV…");
-      expect(bubble.closest('[aria-hidden]')).not.toBeNull();
-      expect(status).toHaveAttribute('role', 'status');
+      // On screen in place of "Thinking", and in the status line for screen readers.
+      expect(screen.queryByText('Thinking')).toBeNull();
+      expect(screen.getByText("Reading Jens's CV").closest('[aria-hidden]')).not.toBeNull();
+      expect(screen.getByText("Reading Jens's CV…")).toHaveAttribute('role', 'status');
     } finally {
       vi.useRealTimers();
     }

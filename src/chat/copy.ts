@@ -14,8 +14,11 @@ export const TURNSTILE_PRIVACY = {
   after: ').',
 };
 
-/** Next to the dots when the answer takes longer than usual. */
-export const SLOW_WAIT = "Reading Jens's CV…";
+/** Before the dots while the answer is on its way. */
+export const THINKING = 'Thinking';
+
+/** Takes the place of THINKING when the answer takes longer than usual. The dots follow it on screen. */
+export const SLOW_WAIT = "Reading Jens's CV";
 
 export const STARTERS = ['Has he built anything real-time?', 'Would Jens fit our team?', 'Who is he outside work?'];
 // One copy of the texts the API sends too.

@@ -106,10 +106,19 @@ async function run(c: EvalCase): Promise<string[]> {
   }
   if (answer && needsAnswer(c)) {
     let streamed = '';
+    let started = 0;
+    let firstText = 0;
     const { reply: raw } = await call(() => {
       streamed = '';
-      return answer(question, (text) => (streamed += text));
+      started = Date.now();
+      firstText = 0;
+      return answer(question, (text) => {
+        firstText ||= Date.now();
+        streamed += text;
+      });
     });
+    // First-word and total time of the answer model alone, so efforts can be compared.
+    console.log(`timing ${c.id}: first=${firstText ? firstText - started : '-'} total=${Date.now() - started}`);
     const grounded = raw && groundReply(raw, content);
     const reply = grounded?.reply;
     failures.push(...checkReply(c, grounded));

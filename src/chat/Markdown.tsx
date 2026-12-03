@@ -35,7 +35,7 @@ function blocks(text: string): Block[] {
 
 // Only these exact URLs become links, so a pasted vacancy can't make the model link anywhere else.
 const LINKS = ['https://github.com/jensCocquyt/ask-cv'];
-const LINK = new RegExp(`(${LINKS.map((u) => u.replace(/[.]/g, '\\.')).join('|')})(?![\\w/-])`);
+const LINK = new RegExp(`(${LINKS.map((u) => u.replace(/[.]/g, '\\.')).join('|')})(?![\\w/-]|\\.\\w)`);
 
 /** **bold** to <strong>, the allowed URLs to links. An unclosed ** while the answer is still being written shows as text. */
 function inline(text: string): ReactNode[] {

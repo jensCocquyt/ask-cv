@@ -211,7 +211,7 @@ A push to `main` builds and deploys the site and the API to Azure Static Web App
 
 ### Keeping the API warm
 
-The managed functions scale to zero when nobody uses them, and the first question after that waits for a new host. An Application Insights availability test in `infra/availability-test.bicep` calls `/api/health` every 5 minutes from one location, so the host mostly stays up, and the portal shows the uptime. Azure can still recycle a host now and then; only a paid plan with an always-ready instance rules cold starts out. Deploy it once:
+The managed functions scale to zero when nobody uses them, and the first question after that waits for a new host. An Application Insights availability test in `infra/availability-test.bicep` calls `/api/health` every 5 minutes from one location, so the host mostly stays up, and the portal shows the uptime. Standard tests are billed per run (about 8,900 a month here; see the Azure Monitor pricing page), and the workspace only holds the test results. Azure can still recycle a host now and then; only a paid plan with an always-ready instance rules cold starts out. Deploy it once:
 
 ```sh
 az deployment group create --resource-group <resource group of the Static Web App> \

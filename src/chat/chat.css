@@ -142,6 +142,7 @@
 .bubble--ai a {
   color: var(--ink);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .bubble__full {
   white-space: pre-wrap;

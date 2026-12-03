@@ -159,6 +159,15 @@
 }
 
 /* Waiting */
+.bubble--ai.waiting {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-10);
+}
+.waiting__text {
+  color: var(--muted);
+  font-size: var(--size-small);
+}
 .dots {
   display: inline-flex;
   gap: var(--dot-gap);

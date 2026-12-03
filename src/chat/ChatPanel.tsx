@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '@api/chat/types';
-import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, STARTERS, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
+import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, SLOW_WAIT, STARTERS, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
 import { warmUp } from './api';
 import { Markdown } from './Markdown';
 import { questionsPerVisit } from './visit';
@@ -19,6 +19,8 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   const log = useRef<HTMLDivElement>(null);
   const limited = visit.limited;
   const last = visit.messages.at(-1);
+  const waiting = visit.pending && !visit.writing;
+  const slow = useSlowWait(waiting);
 
   useEffect(warmUp, []);
 
@@ -67,13 +69,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
           ),
         )}
 
-        {visit.pending && !visit.writing && (
-          <div className="bubble bubble--ai" aria-hidden="true">
-            <span className="dots">
-              <i /> <i /> <i />
-            </span>
-          </div>
-        )}
+        {waiting && <Waiting slow={slow} />}
         {/* Hidden from screen readers while it grows: the status below says it is being written, then they hear the finished answer once. */}
         {visit.pending && visit.writing && (
           <div className="bubble bubble--ai bubble--writing" aria-hidden="true">
@@ -89,7 +85,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
       </div>
       {/* Always mounted: a live region is only announced reliably when its text changes. */}
       <p className="visually-hidden" role="status">
-        {waitingText(visit.pending, visit.writing)}
+        {waitingText(visit.pending, visit.writing, slow)}
       </p>
 
       <Composer limited={limited} busy={visit.pending} followUp={visit.messages.length > 0} onSend={send} />
@@ -97,9 +93,39 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   );
 }
 
-function waitingText(pending: boolean, writing: string) {
+/** After this long without a word, the dots say what is going on. Most answers start within 3 s. */
+const SLOW_WAIT_MS = 4000;
+
+/** True once the visitor has waited SLOW_WAIT_MS for the first word of this answer. */
+function useSlowWait(waiting: boolean) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setSlow(true), SLOW_WAIT_MS);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [waiting]);
+  return slow;
+}
+
+/** The dots while the answer is on its way. */
+function Waiting({ slow }: { slow: boolean }) {
+  return (
+    <div className="bubble bubble--ai waiting" aria-hidden="true">
+      <span className="dots">
+        <i /> <i /> <i />
+      </span>
+      {slow && <span className="waiting__text">{SLOW_WAIT}</span>}
+    </div>
+  );
+}
+
+function waitingText(pending: boolean, writing: string, slow: boolean) {
   if (!pending) return '';
-  return writing ? 'Writing the answer' : 'Waiting for the answer';
+  if (writing) return 'Writing the answer';
+  return slow ? SLOW_WAIT : 'Waiting for the answer';
 }
 
 function questionBefore(messages: Message[], index: number) {

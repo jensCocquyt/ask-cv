@@ -182,7 +182,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 | State | What the visitor sees |
 |---|---|
 | Just opened | Three starter questions, nothing else. |
-| Waiting | Assistant bubble with three dots, until the answer starts. A wave runs across the dots (each lifts and darkens in turn); with reduced motion they stay still, dark to light. Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. "Not in the CV" and job-match answers have no passage check on their text, with or without streaming, so they show as they come. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
+| Waiting | Assistant bubble with three dots, until the answer starts. A wave runs across the dots (each lifts and darkens in turn); with reduced motion they stay still, dark to light. After 4 s without a word, "Reading Jens's CV…" appears next to the dots. Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. "Not in the CV" and job-match answers have no passage check on their text, with or without streaming, so they show as they come. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
 | Answer failed | "I couldn't get an answer just now. Your question is still here, so you can try again." and a "Try again" button. |
 | Bot check blocked | "The bot check didn't load, so I can't answer. A content blocker may be stopping it." and a "Try again" button. |
 | Too many questions at once | "Lots of questions right now. Try again in a minute." and a "Try again" button. |
@@ -222,6 +222,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Ask button | Ask my assistant / Back to the conversation |
 | Chat header | Ask my AI assistant · Start over |
 | Starters | Has he built anything real-time? · Would Jens fit our team? · Who is he outside work? |
+| Slow answer (after 4 s, next to the dots) | Reading Jens's CV… |
 | Message box | Ask about Jens's work · Ask a follow-up · Send |
 | Footnote | Privacy |
 | Unknown | That isn't on his CV. ... (wording varies) · Send Jens this question |
@@ -233,7 +234,7 @@ Copy rules: short, plain sentences. No exclamation marks, no emoji, no marketing
 
 - All text meets 4.5:1, including dimmed CV text.
 - Real elements: `<button>` for actions, `<a href>` for navigation, labelled inputs.
-- The message list is a live region (`role="log"`); new answers are announced. One status region (`role="status"`) stays in the panel and only its text changes: "Waiting for the answer", then "Writing the answer". The dots and an answer that is still being written are hidden from screen readers; they hear the answer once, when finished.
+- The message list is a live region (`role="log"`); new answers are announced. One status region (`role="status"`) stays in the panel and only its text changes: "Waiting for the answer", "Reading Jens's CV…" after 4 s, then "Writing the answer". The dots and an answer that is still being written are hidden from screen readers; they hear the answer once, when finished.
 - Opening the chat moves focus to the message box; closing returns it to the Ask button. Escape closes the chat.
 - Meaning never depends on colour alone: requirement groups are named in text.
 - Respect `prefers-reduced-motion`.

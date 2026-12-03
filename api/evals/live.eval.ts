@@ -31,12 +31,16 @@ const answer = config.answer.apiKey ? foundryAnswerModel(config.answer, content)
 // Foundry allows 50,000 input tokens a minute and a call is about 4,500, so the calls are spaced out.
 const GAP_MS = Number(env.EVAL_CALL_GAP_MS ?? 8000);
 let nextCall = 0;
+// Set by a 429: every call waiting for its turn waits out the pause too.
+let pausedUntil = 0;
 
-/** Waits for this call's turn. */
+/** Waits for this call's turn. A call whose turn falls inside a pause takes a new turn after it. */
 async function turn() {
-  const wait = Math.max(0, nextCall - Date.now());
-  nextCall = Date.now() + wait + GAP_MS;
-  await new Promise((resolve) => setTimeout(resolve, wait));
+  do {
+    const wait = Math.max(0, nextCall - Date.now());
+    nextCall = Date.now() + wait + GAP_MS;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  } while (Date.now() < pausedUntil);
 }
 
 /** Runs a model call in its turn. A 429 means the minute's tokens are spent: wait a minute and try again, twice at most. */
@@ -47,7 +51,8 @@ async function call<T>(fn: () => Promise<T>): Promise<T> {
       return await fn();
     } catch (err) {
       if ((err as { status?: number }).status !== 429 || attempt === 2) throw err;
-      nextCall = Math.max(nextCall, Date.now() + 60_000);
+      pausedUntil = Date.now() + 60_000;
+      nextCall = Math.max(nextCall, pausedUntil);
     }
   }
 }

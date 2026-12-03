@@ -189,12 +189,12 @@
     {
       "id": "this-site",
       "topic": "The assistant on this site",
-      "text": "I built this site and its AI assistant with Claude Code. The assistant runs Claude Haiku in Microsoft Foundry and answers only from my CV content. A separate gate model checks each question first; I added it mainly to experiment, and it isn't really needed. About 40 test questions check the answers when I change it. The code is public: https://github.com/jensCocquyt/ask-cv"
+      "text": "I built this site and its AI assistant with Claude Code. The assistant runs Claude Haiku in Microsoft Foundry and answers only from my CV content. A gate model checks each question first. I added it mainly to experiment; it isn't really needed. About 40 test questions check the answers after each change. The code is public: https://github.com/jensCocquyt/ask-cv"
     },
     {
       "id": "other-ai-work",
       "topic": "Other RAG apps and chatbots",
-      "text": "The assistant on this site is the only chatbot I've built that is really up and running. I also worked on a RAG application for document search."
+      "text": "This assistant is the only chatbot I've built that is live. I also worked on a RAG application for document search."
     },
     {
       "id": "agents",
@@ -209,17 +209,17 @@
     {
       "id": "hobbies",
       "topic": "Hobbies",
-      "text": "I collect vinyl, I love music, and I run."
+      "text": "I collect vinyl, love music and run."
     },
     {
       "id": "vinyl",
       "topic": "Vinyl",
-      "text": "My music taste is very wide, and so is my vinyl collection. You can browse it on Discogs: https://www.discogs.com/user/jens.cocquyt/collection"
+      "text": "My music taste is wide, and so is my vinyl collection. Browse it on Discogs: https://www.discogs.com/user/jens.cocquyt/collection"
     },
     {
       "id": "running",
       "topic": "Running",
-      "text": "I don't run races. I run for fun, to keep a healthy mind and stay healthy."
+      "text": "I don't run races. I run for fun and to stay healthy, body and mind."
     },
     {
       "id": "favourite-problems",
@@ -229,12 +229,12 @@
     {
       "id": "looking-for",
       "topic": "What I'm looking for next",
-      "text": "A full-stack project on a specific product, where I can build things end to end. I love working directly with the client and staying hands-on."
+      "text": "A full-stack project on a specific product, where I build things end to end. I like working directly with the client and staying hands-on."
     },
     {
       "id": "music",
       "topic": "Music I like",
-      "text": "I mostly listen to electronic music and hip-hop. Some artists I like are Rosalía, Fred again.., Fontaines D.C. and James Blake."
+      "text": "I mostly listen to electronic music and hip-hop. Artists I like include Rosalía, Fred again.., Fontaines D.C. and James Blake."
     },
     {
       "id": "concerts",
@@ -255,23 +255,22 @@
     {
       "id": "work-location",
       "topic": "Remote, on-site or hybrid",
-      "text": "I like working on-site or hybrid. Being together at the office makes for a better company culture."
+      "text": "I prefer on-site or hybrid work, because it improves the company culture."
     },
     {
       "id": "team-role",
       "topic": "My role in a team",
-      "draft": true,
       "text": "In a team I often end up setting up the frontend foundations others build on, like the Nx workspace at Attentia and the base application at Orise."
     },
     {
       "id": "proudest",
       "topic": "Work I'm proud of",
-      "text": "I'm proudest of the automated onboarding of industrial machines I built for an IoT platform. Connecting a machine used to mean setting up certificates and connection details by hand, on site. Now a technician installs a small IoT device on the machine, the device registers itself, and an admin approves it with one click. From then on it sends the machine's data securely to the cloud. It also looks after itself: it renews its security certificate every year, recovers when the device is replaced, and keeps its data when the connection drops. I built both sides, the software on the IoT device and the approval flow in the platform, plus the pipeline that releases it."
+      "text": "I'm proudest of the automated onboarding of industrial machines I built for an IoT platform. Connecting a machine used to mean setting up certificates and connection details by hand, on site. Now a technician installs a small IoT device, it registers itself, and an admin approves it with one click. From then on it sends machine data securely to the cloud, renews its certificate every year, recovers when the device is replaced and keeps its data when the connection drops. I built the device software, the approval flow in the platform and the pipeline that releases it."
     },
     {
       "id": "design-background",
       "topic": "Design background",
-      "text": "I studied graphical and digital media before informatics, so I care about how an interface looks as well as how it works. A well-designed application makes me happy."
+      "text": "I studied graphical and digital media before informatics, so I care how an interface looks, not just how it works. A well-designed application makes me happy."
     }
   ],
   "opinions": [
@@ -288,12 +287,12 @@
     {
       "id": "backend-dotnet-node",
       "topic": ".NET or Node for the backend",
-      "text": "Both. I have no strong preference between them."
+      "text": "Both. I don't have a strong preference."
     },
     {
       "id": "ai-agents",
       "topic": "AI coding agents",
-      "text": "Coding agents like Claude Code speed things up most when the spec is clear. They're a real accelerator, and not only for speed: they open up a new way of learning, because you can set up a proof of concept with a new technology or framework very quickly. It's up to the developer not to copy blindly, but to understand what the agent proposes, steer it in the right direction and make the important architecture decisions."
+      "text": "Coding agents like Claude Code are a real accelerator, most of all when the spec is clear. They also change how you learn: you can build a proof of concept with a new technology or framework very quickly. The developer still has to understand what the agent proposes instead of copying it blindly, steer it and make the important architecture decisions."
     }
   ],
   "off_limits": ["anything about money (rates, salary, prices)", "anything about family"],

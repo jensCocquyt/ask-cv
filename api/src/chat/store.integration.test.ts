@@ -6,12 +6,17 @@ import { openTable, tableCounters } from './store';
 import type { ChatReply } from './types';
 
 // The table code against real Table storage semantics (ETags, 409, 412, range filters), in the Azurite emulator.
-// Runs only when STORAGE_CONNECTION_STRING points at the emulator: `npx azurite-table --inMemoryPersistence`, then
+// Runs only when STORAGE_CONNECTION_STRING points at the emulator: `npx -p azurite azurite-table --inMemoryPersistence`, then
 // STORAGE_CONNECTION_STRING=UseDevelopmentStorage=true npm --prefix api test. The checks workflow does the same.
 
 const connection = process.env.STORAGE_CONNECTION_STRING ?? '';
 const emulator = connection.includes('UseDevelopmentStorage=true');
 const run = `${Date.now()}`;
+
+// A broken workflow env would otherwise skip everything below and stay green.
+it.runIf(process.env.CI)('has the emulator in CI', () => {
+  expect(emulator).toBe(true);
+});
 
 describe.skipIf(!emulator)('Table storage (Azurite)', () => {
   let counters: TableClient;

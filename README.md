@@ -182,7 +182,7 @@ npm run check   # lint, type check, tests (site and API), build
 The Table storage code (counters, chat history) also runs against the Azurite emulator, in the checks workflow and locally:
 
 ```sh
-npx azurite-table --inMemoryPersistence &
+npx -p azurite azurite-table --inMemoryPersistence &
 STORAGE_CONNECTION_STRING=UseDevelopmentStorage=true npm --prefix api test
 ```
 

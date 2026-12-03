@@ -163,6 +163,7 @@
   flex-direction: row;
   align-items: center;
   gap: var(--space-10);
+  padding: var(--space-10) var(--space-12);
 }
 .waiting__text {
   color: var(--muted);
@@ -171,7 +172,6 @@
 .dots {
   display: inline-flex;
   gap: var(--dot-gap);
-  padding: var(--space-6) 0;
 }
 .dots i {
   width: var(--dot);

@@ -28,8 +28,8 @@ const content = loadEvalContent();
 const gate = config.gate.endpoint && config.gate.apiKey ? decisionGate(config.gate) : null;
 const answer = config.answer.apiKey ? foundryAnswerModel(config.answer, content) : null;
 
-// Foundry allows 50,000 input tokens a minute and a call is about 3,500, so the calls are spaced out.
-const GAP_MS = Number(env.EVAL_CALL_GAP_MS ?? 6000);
+// Foundry allows 50,000 input tokens a minute and a call is about 4,500, so the calls are spaced out.
+const GAP_MS = Number(env.EVAL_CALL_GAP_MS ?? 8000);
 let nextCall = 0;
 
 /** Waits for this call's turn. */
@@ -37,6 +37,19 @@ async function turn() {
   const wait = Math.max(0, nextCall - Date.now());
   nextCall = Date.now() + wait + GAP_MS;
   await new Promise((resolve) => setTimeout(resolve, wait));
+}
+
+/** Runs a model call in its turn. A 429 means the minute's tokens are spent: wait a minute and try again, twice at most. */
+async function call<T>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    await turn();
+    try {
+      return await fn();
+    } catch (err) {
+      if ((err as { status?: number }).status !== 429 || attempt === 2) throw err;
+      nextCall = Math.max(nextCall, Date.now() + 60_000);
+    }
+  }
 }
 
 const Judgement = z.object({ unsupported_claims: z.array(z.string()) });
@@ -57,14 +70,15 @@ const passages = content.passages.map(renderPassage).join('\n');
 
 /** Claims in the answer the content doesn't support, according to the judge model. */
 async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
-  await turn();
-  const response = await judgeClient!.messages.parse({
-    model: env.EVAL_JUDGE_MODEL || config.answer.model,
-    max_tokens: 1000,
-    system: `${JUDGE_RULES}\n\n<content>\n${passages}\n</content>`,
-    messages: [{ role: 'user', content: `<question>${c.message}</question>\n<answer>${reply.answer}</answer>` }],
-    output_config: { format: zodOutputFormat(Judgement) },
-  });
+  const response = await call(() =>
+    judgeClient!.messages.parse({
+      model: env.EVAL_JUDGE_MODEL || config.answer.model,
+      max_tokens: 1000,
+      system: `${JUDGE_RULES}\n\n<content>\n${passages}\n</content>`,
+      messages: [{ role: 'user', content: `<question>${c.message}</question>\n<answer>${reply.answer}</answer>` }],
+      output_config: { format: zodOutputFormat(Judgement) },
+    }),
+  );
   if (!response.parsed_output) return ['judge: no verdict'];
   return response.parsed_output.unsupported_claims.map((claim) => `unsupported: ${claim}`);
 }
@@ -87,8 +101,10 @@ async function run(c: EvalCase): Promise<string[]> {
   }
   if (answer && needsAnswer(c)) {
     let streamed = '';
-    await turn();
-    const { reply: raw } = await answer(question, (text) => (streamed += text));
+    const { reply: raw } = await call(() => {
+      streamed = '';
+      return answer(question, (text) => (streamed += text));
+    });
     const grounded = raw && groundReply(raw, content);
     const reply = grounded?.reply;
     failures.push(...checkReply(c, grounded));

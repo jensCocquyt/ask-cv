@@ -23,9 +23,8 @@ resource keepWarm 'Microsoft.Logic/workflows@2019-05-01' = {
       actions: {
         ping: {
           type: 'Http'
-          inputs: { method: 'GET', uri: '${siteUrl}/api/health' }
-          // One try: the next run is only minutes away.
-          runtimeConfiguration: { contentTransfer: {} }
+          // No retries: the next run is only minutes away.
+          inputs: { method: 'GET', uri: '${siteUrl}/api/health', retryPolicy: { type: 'none' } }
         }
       }
     }

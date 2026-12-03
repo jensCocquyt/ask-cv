@@ -33,14 +33,18 @@ export function readVisit(token: unknown, secret: string, maxHours: number, now 
   return age >= 0 && age <= maxHours * 3600 ? id : null;
 }
 
-/** The client IP behind Azure's front end, without the port. */
+/**
+ * The client IP behind Static Web Apps, without the port. Measured on a preview (2026-12-03), the header is
+ * "<client>:<port>, <Azure's own proxy>:<port>". Anything before those two came from the client and can be forged.
+ */
 export function clientIp(forwardedFor: string | null): string | undefined {
-  // Azure appends the address it saw; anything before it came from the client and can be forged.
-  const last = forwardedFor?.split(',').at(-1)?.trim();
-  if (!last) return undefined;
-  const v6 = last.match(/^\[(.+)\](:\d+)?$/);
+  const hops = forwardedFor?.split(',').map((hop) => hop.trim()).filter(Boolean) ?? [];
+  // A single entry is what the one hop in front of us saw (the Functions host run locally).
+  const client = hops.at(-2) ?? hops.at(-1);
+  if (!client) return undefined;
+  const v6 = client.match(/^\[(.+)\](:\d+)?$/);
   if (v6) return v6[1];
-  return /^[\d.]+:\d+$/.test(last) ? last.split(':')[0] : last;
+  return /^[\d.]+:\d+$/.test(client) ? client.split(':')[0] : client;
 }
 
 /** IP addresses are only stored as a keyed hash. */

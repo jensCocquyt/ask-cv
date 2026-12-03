@@ -21,12 +21,15 @@ describe('visit token', () => {
 });
 
 describe('client IP', () => {
-  it('takes the address Azure appended, without the port', () => {
-    expect(clientIp('203.0.113.7:51234')).toBe('203.0.113.7');
+  it('takes the address Static Web Apps saw, not its own proxy, without the port', () => {
+    // As measured on a preview: the client, then Azure's proxy.
+    expect(clientIp('172.214.47.41:13409, 20.36.144.196:26372')).toBe('172.214.47.41');
     // A forged entry from the client comes first and is ignored.
-    expect(clientIp('1.2.3.4, 203.0.113.7:51234')).toBe('203.0.113.7');
-    expect(clientIp('[2001:db8::1]:443')).toBe('2001:db8::1');
-    expect(clientIp('2001:db8::1')).toBe('2001:db8::1');
+    expect(clientIp('1.2.3.4, 172.214.47.41:13410, 20.36.144.196:53373')).toBe('172.214.47.41');
+    expect(clientIp('[2001:db8::1]:443, 20.36.144.196:26372')).toBe('2001:db8::1');
+    expect(clientIp('2001:db8::1, 20.36.144.196:26372')).toBe('2001:db8::1');
+    // One hop only, as with the Functions host run locally.
+    expect(clientIp('203.0.113.7:51234')).toBe('203.0.113.7');
     expect(clientIp(null)).toBeUndefined();
   });
 

@@ -3,7 +3,8 @@ import type { AnswerModel } from './answer';
 import { readConfig } from './config';
 import type { CompiledContent } from './content';
 import type { Gate } from './gate';
-import { BadRequest, handleChat, NO_ANSWER, OUTSIDE, type ChatDeps } from './handle';
+import { BUSY, NO_ANSWER, OUTSIDE } from './copy';
+import { BadRequest, answerQuestion, parseRequest, questionDeadline, type ChatDeps, type OnText } from './handle';
 import type { History } from './history';
 import { quota } from './quota';
 import { memoryCounters } from './store';
@@ -15,20 +16,28 @@ const content: CompiledContent = {
 const scores = { on_topic: 0.9, follow_up: 0, mixed: 0, abuse: 0, manipulation: 0 };
 
 function deps(over: Partial<ChatDeps> = {}): ChatDeps {
+  const config = over.config ?? readConfig({});
   return {
-    config: readConfig({}),
     content,
     gate: vi.fn<Gate>(async () => ({ pass: true, scores })),
     answer: vi.fn<AnswerModel>(async () => ({
       reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] },
       usage: { input_tokens: 1000, output_tokens: 100 },
     })),
-    quota: null,
-    record: null,
-    history: null,
+    quota: quota(memoryCounters(), config.quota, { visit: 'v', ipHash: 'ip' }),
+    record: vi.fn(async () => {}),
+    history: { read: vi.fn(async () => []), add: vi.fn(async () => {}) },
     log: () => {},
     ...over,
+    config,
   };
+}
+
+/** The reply, once the bookkeeping is done too. */
+async function handleChat(body: unknown, d: ChatDeps, onText?: OnText) {
+  const { reply, saved } = await answerQuestion(parseRequest(body, d.config.limits), d, onText);
+  await saved;
+  return reply;
 }
 
 describe('handleChat', () => {
@@ -36,7 +45,6 @@ describe('handleChat', () => {
     const d = deps();
     const out = await handleChat({ message: 'What is his name?' }, d);
     expect(out.tag).toBe('from_cv');
-    expect(out.citations[0].passageId).toBe('identity.name');
     expect(d.answer).toHaveBeenCalledOnce();
   });
 
@@ -90,6 +98,35 @@ describe('handleChat', () => {
     expect(reply).toMatchObject({ tag: 'no_answer', answer: NO_ANSWER });
     // The error, with the upstream body in it, is only logged.
     expect(JSON.stringify(reply)).not.toContain('upstream body');
+    expect(d.answer).not.toHaveBeenCalled();
+  });
+
+  it('gives the gate and the answer model one deadline, and has the reply before the bookkeeping is done', async () => {
+    let saved = false;
+    const record = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      saved = true;
+    };
+    const d = deps({ record });
+    const out = await answerQuestion({ message: 'Name?', conversation: 0 }, d);
+    expect(out.reply.tag).toBe('from_cv');
+    expect(saved).toBe(false);
+    await out.saved;
+    expect(saved).toBe(true);
+    const deadline = vi.mocked(d.gate!).mock.calls[0][1];
+    expect(deadline).toBeInstanceOf(AbortSignal);
+    expect(vi.mocked(d.answer).mock.calls[0][2]).toBe(deadline);
+  });
+
+  it('counts the deadline from when the function started, and skips the models once it has passed', async () => {
+    expect(questionDeadline(Date.now() - 31_000).aborted).toBe(false);
+    const gate = vi.fn<Gate>(async (_q, signal) => {
+      signal?.throwIfAborted();
+      return { pass: true, scores };
+    });
+    const d = deps({ gate });
+    const out = await answerQuestion({ message: 'Name?', conversation: 0 }, d, undefined, questionDeadline(Date.now() - 40_000));
+    expect(out.reply.tag).toBe('no_answer');
     expect(d.answer).not.toHaveBeenCalled();
   });
 
@@ -152,14 +189,14 @@ describe('handleChat with the free checks', () => {
 
   it('gives "No answer" without a model call when the limits cannot be checked', async () => {
     const d = withQuota();
-    d.quota = { admit: async () => { throw new Error('too busy'); }, spend: d.quota!.spend };
+    d.quota = { admit: async () => { throw new Error('too busy'); }, spend: d.quota.spend };
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
     expect(d.answer).not.toHaveBeenCalled();
   });
 
   it('still answers when booking the real cost fails', async () => {
     const d = withQuota();
-    d.quota = { admit: d.quota!.admit, spend: async () => { throw new Error('storage down'); } };
+    d.quota = { admit: d.quota.admit, spend: async () => { throw new Error('storage down'); } };
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('from_cv');
   });
 
@@ -177,9 +214,18 @@ describe('handleChat with the free checks', () => {
 
   it('gives "No answer" without a model call when the day is over budget', async () => {
     const d = deps({ config: readConfig({ DAILY_BUDGET_USD: '0.000001' }) });
-    d.quota = quota(memoryCounters(), d.config.quota, { visit: 'v', ipHash: 'ip' });
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
     expect(d.answer).not.toHaveBeenCalled();
+  });
+
+  it('asks to try again in a minute past the per-minute limit', async () => {
+    const config = readConfig({ QUESTIONS_PER_MINUTE: '1' });
+    const counters = memoryCounters();
+    const d = (visit: string) => deps({ config, quota: quota(counters, config.quota, { visit, ipHash: visit }) });
+    await handleChat({ message: 'One' }, d('a'));
+    const second = d('b');
+    expect(await handleChat({ message: 'Two' }, second)).toMatchObject({ tag: 'no_answer', answer: BUSY });
+    expect(second.answer).not.toHaveBeenCalled();
   });
 });
 
@@ -189,7 +235,7 @@ describe('handleChat question log', () => {
     await handleChat({ message: 'Name?' }, deps({ record }));
     expect(record).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'Name?' }),
-      expect.objectContaining({ reply: expect.objectContaining({ tag: 'from_cv' }), cost: 150, gate: { pass: true, scores } }),
+      expect.objectContaining({ reply: expect.objectContaining({ tag: 'from_cv' }), passages: ['identity.name'], cost: 150, gate: { pass: true, scores } }),
     );
   });
 

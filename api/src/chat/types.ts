@@ -22,36 +22,21 @@ export interface Question {
 }
 
 /**
- * One source tag per assistant message (DESIGN.md 7.2):
- * from_cv "From the CV", checked_against_cv "Checked against the CV",
- * not_in_cv "Not in the CV", personal "Personal, kept out of the CV",
- * outside "Outside what I do", no_answer "No answer", limit "Limit reached".
+ * What kind of reply it is. The panel shows no tag (DESIGN.md 2), but acts on it:
+ * not_in_cv gets the "Send Jens this question" link, no_answer "Try again", limit closes the composer.
  */
 export type SourceTag = 'from_cv' | 'checked_against_cv' | 'not_in_cv' | 'personal' | 'outside' | 'no_answer' | 'limit';
-
-export interface Citation {
-  /** The number on the citation card and on the mark in the CV. */
-  n: number;
-  passageId: string;
-  /** "Experience · Orise" */
-  location: string;
-  text: string;
-}
 
 export type Evidence = 'backed' | 'thin' | 'none';
 
 export interface Requirement {
-  /** R1, R2, ... */
-  ref: string;
   text: string;
   evidence: Evidence;
-  passageIds: string[];
 }
 
 export interface ChatReply {
   tag: SourceTag;
   answer: string;
-  citations: Citation[];
   /** Job match only: requirements grouped by evidence, never a score. */
   requirements: Requirement[];
   /** "Try instead" questions for an off-topic message. */

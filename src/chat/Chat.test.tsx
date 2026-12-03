@@ -7,13 +7,13 @@ import { loadVisit } from './useChat';
 const fromCv: ChatReply = {
   tag: 'from_cv',
   answer: 'Yes. At Orise he built a real-time platform.',
-  citations: [{ n: 1, passageId: 'experience.orise.built', location: 'Experience · Orise', text: 'A real-time monitoring platform.' }],
   requirements: [],
-  suggestions: ['Which stack did he use there?'],
+  suggestions: [],
 };
-const notInCv: ChatReply = { tag: 'not_in_cv', answer: "The CV doesn't say.", citations: [], requirements: [], suggestions: [] };
+const notInCv: ChatReply = { tag: 'not_in_cv', answer: "The CV doesn't say.", requirements: [], suggestions: [] };
 
 let fetchMock: ReturnType<typeof vi.fn>;
+let pings = 0;
 
 function respond(status: number, body?: unknown) {
   fetchMock.mockResolvedValueOnce(new Response(body === undefined ? null : JSON.stringify(body), { status }));
@@ -35,7 +35,9 @@ beforeEach(() => {
   sessionStorage.clear();
   sessionStorage.setItem('ask-jens.token', 'v1');
   fetchMock = vi.fn();
-  vi.stubGlobal('fetch', fetchMock);
+  pings = 0;
+  // The wake-up ping is counted apart, so it doesn't take the responses queued for the chat.
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === '/api/health' ? Promise.resolve(new Response(String(++pings))) : (fetchMock as unknown as typeof fetch)(url, init)));
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   Element.prototype.scrollTo = () => {};
 });
@@ -55,6 +57,12 @@ describe('Chat', () => {
     open();
     await vi.waitFor(() => expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/visit']));
     delete window.turnstile;
+  });
+
+  it('wakes the API when the chat opens, also with a visit already stored', () => {
+    open();
+    expect(pings).toBe(1);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('opens with starter questions and focuses the message box', () => {
@@ -173,6 +181,48 @@ describe('Chat', () => {
     expect(screen.getByText(fromCv.answer)).toBeInTheDocument();
   });
 
+  it('offers questions to try instead under an off-topic reply, and asks the one picked', async () => {
+    open();
+    answerWith({ tag: 'outside', answer: 'I only answer questions about Jens.', requirements: [], suggestions: ['Who is he outside work?'] });
+    await ask('What is the weather?');
+    expect(screen.getByText('Try instead')).toBeInTheDocument();
+    answerWith(notInCv);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Who is he outside work?' })));
+    expect(sentBody(1).message).toBe('Who is he outside work?');
+    // Only the latest reply offers them.
+    expect(screen.queryByText('Try instead')).toBeNull();
+  });
+
+  it('says so when the bot check cannot run, instead of a plain "No answer"', async () => {
+    sessionStorage.clear();
+    vi.resetModules();
+    const fresh = await import('./Chat');
+    window.turnstile = { render: (_el, options) => ((options['error-callback'] as () => void)(), 'w1'), remove: () => {} };
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<fresh.Chat><p>CV</p></fresh.Chat>);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
+    await ask('Has he built anything real-time?');
+    expect(await screen.findByText(/The bot check didn't load/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    delete window.turnstile;
+  });
+
+  it('keeps the plain "No answer" when the visit endpoint refuses', async () => {
+    sessionStorage.clear();
+    vi.resetModules();
+    const fresh = await import('./Chat');
+    window.turnstile = { render: (_el, options) => ((options.callback as (t: string) => void)('ts'), 'w1'), remove: () => {} };
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fetchMock.mockResolvedValue(new Response('{}', { status: 429 }));
+    render(<fresh.Chat><p>CV</p></fresh.Chat>);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
+    await ask('Has he built anything real-time?');
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByText(/The bot check didn't load/)).toBeNull();
+    delete window.turnstile;
+  });
+
   it('offers "Try again" for a malformed reply', async () => {
     open();
     answerWith({ tag: 'from_cv', answer: 'x' });
@@ -222,11 +272,10 @@ describe('Chat', () => {
     answerWith({
       tag: 'checked_against_cv',
       answer: 'Partly.',
-      citations: [],
       requirements: [
-        { ref: 'R1', text: 'React', evidence: 'backed', passageIds: [] },
-        { ref: 'R2', text: 'Kotlin', evidence: 'none', passageIds: [] },
-        { ref: 'R3', text: 'Go', evidence: 'none', passageIds: [] },
+        { text: 'React', evidence: 'backed' },
+        { text: 'Kotlin', evidence: 'none' },
+        { text: 'Go', evidence: 'none' },
       ],
       suggestions: [],
     } satisfies ChatReply);

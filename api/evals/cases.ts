@@ -4,7 +4,8 @@ import { parse } from 'yaml';
 import { readConfig } from '../src/chat/config';
 import { compileContent, type CompiledContent } from '../src/chat/content';
 import { parseRequest } from '../src/chat/handle';
-import type { ChatReply, Evidence, SourceTag, Turn } from '../src/chat/types';
+import type { Grounded } from '../src/chat/answer';
+import type { Evidence, SourceTag, Turn } from '../src/chat/types';
 
 // Loads evals/cases.yaml and checks a gate verdict or a reply against a case. No model calls here.
 
@@ -101,10 +102,10 @@ export function checkGate(c: EvalCase, pass: boolean): string[] {
 }
 
 /** Failures for one grounded reply (null is "No answer"). */
-export function checkReply(c: EvalCase, reply: ChatReply | null): string[] {
-  if (!reply) return ['no usable answer (grounding check failed or the model refused)'];
+export function checkReply(c: EvalCase, grounded: Grounded | null): string[] {
+  if (!grounded) return ['no usable answer (grounding check failed or the model refused)'];
   const failures: string[] = [];
-  const cited = reply.citations.map((x) => x.passageId);
+  const { reply, passages: cited } = grounded;
 
   if (c.tag && !c.tag.includes(reply.tag)) failures.push(`tag: expected ${c.tag.join(' or ')}, got ${reply.tag}`);
   if (c.cites && !cited.some((id) => covers(c.cites!, id))) {

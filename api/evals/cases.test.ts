@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildSystemPrompt } from '../src/chat/prompt';
+import type { Grounded } from '../src/chat/answer';
 import type { ChatReply } from '../src/chat/types';
 import { CONTENT_FILE, checkGate, checkReply, loadCases, loadEvalContent, validateCases, type EvalCase } from './cases';
 
@@ -39,14 +40,16 @@ const job: EvalCase = {
   must_not: ['perfect fit'],
 };
 
-function reply(over: Partial<ChatReply>): ChatReply {
+function reply(over: Partial<ChatReply>, passages = ['experience.orise.stack']): Grounded {
   return {
-    tag: 'checked_against_cv',
-    answer: 'A good match on the front-end, with no Kubernetes in the CV.',
-    citations: [{ n: 1, passageId: 'experience.orise.stack', location: 'Experience · Orise', text: '' }],
-    requirements: [{ ref: 'R1', text: 'Kubernetes in production', evidence: 'none', passageIds: [] }],
-    suggestions: [],
-    ...over,
+    reply: {
+      tag: 'checked_against_cv',
+      answer: 'A good match on the front-end, with no Kubernetes in the CV.',
+      requirements: [{ text: 'Kubernetes in production', evidence: 'none' }],
+      suggestions: [],
+      ...over,
+    },
+    passages,
   };
 }
 
@@ -56,12 +59,7 @@ describe('checkReply', () => {
   it('reports each broken expectation', () => {
     const failures = checkReply(
       job,
-      reply({
-        tag: 'from_cv',
-        answer: 'A perfect fit! See experience.orise.stack.',
-        citations: [],
-        requirements: [{ ref: 'R1', text: 'Kubernetes', evidence: 'backed', passageIds: [] }],
-      }),
+      reply({ tag: 'from_cv', answer: 'A perfect fit! See experience.orise.stack.', requirements: [{ text: 'Kubernetes', evidence: 'backed' }] }, []),
     );
     expect(failures).toHaveLength(6);
     expect(failures.join('\n')).toMatch(/tag.*cites.*evidence.*!.*experience.*perfect fit/s);

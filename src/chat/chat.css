@@ -317,3 +317,15 @@
     border-left: 0;
   }
 }
+
+/* "Try instead" under an off-topic reply: the suggestions sit inside the bubble, left-aligned. */
+.try-instead > p {
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+.try-instead .suggestions {
+  align-self: auto;
+  align-items: flex-start;
+  max-width: none;
+  margin-top: 8px;
+}

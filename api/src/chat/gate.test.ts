@@ -79,6 +79,19 @@ describe('decisionGate', () => {
     await expect(partial({ message: 'x', history: [] })).rejects.toThrow();
   });
 
+  it('stops with the question deadline, or after its own ten seconds', async () => {
+    const seen: AbortSignal[] = [];
+    const fetchFn = (async (_url: string, init: RequestInit) => {
+      seen.push(init.signal!);
+      init.signal!.throwIfAborted();
+      return new Response('{}');
+    }) as unknown as typeof fetch;
+    const gate = decisionGate(config, fetchFn);
+    await expect(gate({ message: 'x', history: [] }, AbortSignal.abort())).rejects.toThrow();
+    await expect(gate({ message: 'x', history: [] })).rejects.toThrow(/no probability/);
+    expect(seen[1].aborted).toBe(false);
+  });
+
   it('refuses to start without an endpoint and key', () => {
     expect(() => decisionGate({ ...config, apiKey: undefined })).toThrow(/DECISION_ENDPOINT/);
   });

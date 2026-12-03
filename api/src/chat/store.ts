@@ -63,20 +63,3 @@ export async function openTable(connectionString: string, name: string): Promise
   }
   return client;
 }
-
-/** Deletes rows last written more than `days` ago. */
-export async function purgeOlderThan(client: TableClient, days: number, now = Date.now()): Promise<number> {
-  const cutoff = new Date(now - days * 86_400_000).toISOString();
-  let deleted = 0;
-  const old = client.listEntities({ queryOptions: { filter: `Timestamp lt datetime'${cutoff}'`, select: ['PartitionKey', 'RowKey'] } });
-  for await (const e of old) {
-    // Another instance's purge may have got there first.
-    try {
-      await client.deleteEntity(e.partitionKey!, e.rowKey!);
-      deleted++;
-    } catch (err) {
-      if (status(err) !== 404) throw err;
-    }
-  }
-  return deleted;
-}

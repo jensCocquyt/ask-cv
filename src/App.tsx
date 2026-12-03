@@ -9,7 +9,7 @@ export function App() {
     <Chat>
       <div className="page">
         <header className="top-bar">
-          <p className="eyebrow" data-passage="identity.eyebrow">
+          <p className="eyebrow">
             {keepHyphenatedWords(identity.eyebrow)}
           </p>
           <nav className="top-links" aria-label="Page links">
@@ -24,7 +24,7 @@ export function App() {
         <main>
           <div className="header">
             <h1 className="name">{identity.name}</h1>
-            <p className="intro" data-passage="identity.intro">
+            <p className="intro">
               {identity.intro}
             </p>
             <img className="portrait" src="/portrait.jpg" alt={`Portrait of ${identity.name}`} />

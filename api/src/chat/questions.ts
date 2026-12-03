@@ -17,7 +17,7 @@ function requirementsJson(requirements: ChatReply['requirements']) {
 }
 
 export function questionRow(visit: string, question: Question, outcome: Outcome, now = new Date()) {
-  const { reply, cost, gate, limit } = outcome;
+  const { reply, passages, cost, gate } = outcome;
   return {
     partitionKey: now.toISOString().slice(0, 10),
     // Sorts by time within the day.
@@ -27,11 +27,10 @@ export function questionRow(visit: string, question: Question, outcome: Outcome,
     historyTurns: question.history.length,
     tag: reply.tag,
     answer: clip(reply.answer),
-    passages: [...new Set([...reply.citations.map((c) => c.passageId)])].join(' '),
+    passages: passages.join(' '),
     requirements: requirementsJson(reply.requirements),
     gatePass: gate?.pass ?? null,
     gateScores: gate ? JSON.stringify(gate.scores) : '',
-    limit: limit ?? '',
     /** Micro-dollars; -1 when unknown. */
     cost: cost ?? -1,
   };

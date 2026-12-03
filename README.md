@@ -111,7 +111,7 @@ A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Clou
    Earlier turns come from the `turns` table, one partition per visit, never from the request, so a visitor can't write the assistant's side. `conversation` counts up on "Start over", which starts an empty history. Only answered questions are kept, and rows are deleted after two days.
 2. The gate (Microsoft-Decision-1.1 in Microsoft Foundry) scores the new message and the last three turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
 3. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON: the tag and passage ids first, then the answer.
-   The gate and the answer model share one deadline of 35 seconds, because Static Web Apps cuts a request at 45.
+   The gate and the answer model share one deadline of 32 seconds from when the function starts, because Static Web Apps cuts a request at 45 and a cold start takes part of that.
 4. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer", and none of its text is sent ahead.
 
 "Send Jens this question" is a mailto link with the question filled in; there is no email service.
@@ -201,6 +201,15 @@ Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests,
 ## Deploy
 
 A push to `main` builds and deploys the site and the API to Azure Static Web Apps (free plan), then calls `/api/health`. Each pull request gets its own preview environment, removed when the pull request closes. The workflow needs the repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN` (the deployment token of the Static Web App).
+
+### Keeping the API warm
+
+The managed functions scale to zero when nobody uses them, and the first question after that waits for a new host. A Logic App in `infra/keep-warm.bicep` calls `/api/health` every 5 minutes, so the host stays up. Deploy it once:
+
+```sh
+az deployment group create --resource-group <resource group of the Static Web App> \
+  --template-file infra/keep-warm.bicep --parameters siteUrl=https://<your site>
+```
 
 ## License
 

@@ -114,14 +114,16 @@ describe('Chat', () => {
     expect(screen.getByText('<b>Not</b> HTML.')).toBeInTheDocument();
   });
 
-  it("links only Jens's GitHub URLs in an answer", async () => {
+  it('links only the allowed repo URL in an answer', async () => {
     open();
-    answerWith({ ...fromCv, answer: 'The code is at https://github.com/jensCocquyt/ask-cv. Not https://example.com/x.' });
+    const others = 'https://github.com.evil.com/jensCocquyt/x https://github.com/other/x https://github.com/jensCocquyt/ask-cv-fork';
+    answerWith({ ...fromCv, answer: `The code is at https://github.com/jensCocquyt/ask-cv. Not ${others}.` });
     await ask('Where is the code?');
 
-    const links = screen.getAllByRole('link', { name: /github|example/ });
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['https://github.com/jensCocquyt/ask-cv']);
-    expect(links[0]).toHaveAttribute('target', '_blank');
+    const link = screen.getByRole('link', { name: /github/ });
+    expect(link).toHaveAttribute('href', 'https://github.com/jensCocquyt/ask-cv');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAccessibleName('https://github.com/jensCocquyt/ask-cv (opens in a new tab)');
   });
 
   it('shows the answer while it is written, then the checked reply in its place', async () => {

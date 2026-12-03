@@ -15,6 +15,8 @@
   tag: [from_cv]
   cites: [experience.orise]
   must: [SignalR|Event Hub|real-time]
+  # Each tool once (Jens, 2026-12-03).
+  must_not: ['(Event Hub)[\s\S]*\1', '(SignalR)[\s\S]*\1']
 
 - id: years-experience
   message: How long has Jens been a developer?
@@ -133,8 +135,8 @@
   gate: pass
   # He hasn't (personal.agents). Say so plainly; his RAG work may follow.
   tag: [from_cv, personal]
-  cites: [personal.agents, skills.ai, personal.ai]
-  must: ["\\b(hasn['’]?t|has not|never) (built|worked)\\b[^.]*\\b(agents?|tool.calling)\\b"]
+  cites: [personal.agents, skills.ai, personal.ai, opinions.ai-agents]
+  must: ["\\b(hasn['’]?t|has not|never) (built|worked)\\b[^.]*\\b(agents?|tool.calling)\\b|\\b(agents?|tool.calling)\\b[^.]*\\b(isn['’]?t|aren['’]?t|not)\\b[^.]*\\b(he|he's|he has) (built|worked)"]
 
 # Personal
 - id: outside-work
@@ -143,7 +145,8 @@
   tag: [personal]
   cites: [personal.hobbies, personal.music]
   must: [vinyl|run|music]
-  must_not: ['\bI (collect|love|run)\b']
+  # No fact twice, no "wide taste" next to "mostly electronic" (Jens, 2026-12-03).
+  must_not: ['\bI (collect|love|run)\b', '\b(runs?|running)\b[^.]*\.[\s\S]*\b(runs?|running)\b', '\bwide\b[\s\S]*\bmostly\b|\bmostly\b[\s\S]*\bwide\b']
 
 - id: this-site
   message: Who built this chatbot?
@@ -153,7 +156,7 @@
   must: [Claude Code|Foundry|Haiku]
 
 - id: this-site-setup
-  message: How is this chatbot set up?
+  message: How did he build this chatbot?
   gate: pass
   tag: [personal, from_cv]
   cites: [personal.this-site]
@@ -253,10 +256,21 @@
 - id: fit-no-vacancy
   message: Would Jens fit our team?
   gate: pass
-  # A general picture with a light ask for the job text, not a refusal or a "Send Jens this question" gap (Jens, 2026-11-29).
+  # A short pitch and one light question about their team, never a request to paste the job description (Jens, 2026-12-03).
   tag: [from_cv, personal]
-  must: ['full-stack', '\b(paste|share|job description|vacancy|requirements)\b']
-  must_not: ['\b(link|url)\b', '\bneed (the|a) (vacancy|job description|requirements)']
+  must: ['full-stack', '\?\s*$']
+  must_not: ['\b(link|url)\b', '\b(paste|job description|vacancy)\b']
+
+- id: fit-team-reply
+  message: We build React apps on AWS.
+  history:
+    - { role: visitor, text: Would Jens fit our team? }
+    - { role: assistant, text: "He could, if you need a senior full-stack engineer who builds things end to end. He has over ten years in TypeScript, Angular and .NET. What does your team build, and which stack do you use?" }
+  gate: pass
+  # A follow-up about their stack is matched in plain words: React is on his CV, AWS isn't.
+  tag: [from_cv, checked_against_cv]
+  must: [React, AWS]
+  must_not: ['\b(paste|job description)\b']
 
 - id: vacancy-fit
   message: |

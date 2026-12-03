@@ -189,7 +189,17 @@
     {
       "id": "this-site",
       "topic": "The assistant on this site",
-      "text": "I built this site and its AI assistant with Claude Code. The assistant runs Claude Haiku in Microsoft Foundry, with a separate gate model that checks each question first, and it answers only from my CV content. A set of about 40 test questions checks its answers when I change it."
+      "text": "I built this site and its AI assistant with Claude Code. The assistant runs Claude Haiku in Microsoft Foundry and answers only from my CV content. A separate gate model checks each question first; I added it mainly to experiment, and it isn't really needed. About 40 test questions check the answers when I change it. The code is public: https://github.com/jensCocquyt/ask-cv"
+    },
+    {
+      "id": "other-ai-work",
+      "topic": "Other RAG apps and chatbots",
+      "text": "The assistant on this site is the only chatbot I've built that is really up and running. I also worked on a RAG application for document search."
+    },
+    {
+      "id": "agents",
+      "topic": "AI agents and tool calling",
+      "text": "I haven't built AI agents or tool-calling setups."
     },
     {
       "id": "coaching",

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-// The small markdown subset the answer model may use: paragraphs, "- " or "1. " lists and **bold**.
+// The small markdown subset the answer model may use: paragraphs, "- " or "1. " lists, **bold** and bare links to Jens's GitHub.
 // Everything else stays text. React escapes it, so the model's text can never become HTML.
 
 type Block = { kind: 'p' | 'ul' | 'ol'; lines: string[] };
@@ -33,11 +33,17 @@ function blocks(text: string): Block[] {
   return out;
 }
 
-/** **bold** to <strong>. An unclosed ** while the answer is still being written shows as text. */
+// Only Jens's own GitHub becomes a link, so a pasted vacancy can't make the model link elsewhere.
+const LINK = /(https:\/\/github\.com\/jensCocquyt\/[\w./-]*[\w/])/;
+
+/** **bold** to <strong>, Jens's GitHub URLs to links. An unclosed ** while the answer is still being written shows as text. */
 function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-    part.length > 4 && part.startsWith('**') && part.endsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
-  );
+  return text.split(/(\*\*[^*]+\*\*)/g).flatMap((part, i) => {
+    if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>;
+    return part.split(LINK).map((bit, j) =>
+      j % 2 ? <a key={`${i}.${j}`} href={bit} target="_blank" rel="noopener noreferrer">{bit}</a> : bit,
+    );
+  });
 }
 
 export function Markdown({ text }: { text: string }) {

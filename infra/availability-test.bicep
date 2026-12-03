@@ -40,7 +40,8 @@ resource healthTest 'Microsoft.Insights/webtests@2022-06-15' = {
     Enabled: true
     Frequency: 300
     Timeout: 30
-    RetryEnabled: false
+    // A failed run is tried again before it counts, so one slow cold start sends no email.
+    RetryEnabled: true
     // One location is enough to keep the host warm, and each location is billed per run.
     Locations: [{ Id: 'emea-nl-ams-azr' }]
     Request: { RequestUrl: '${siteUrl}/api/health', HttpVerb: 'GET' }

@@ -253,6 +253,11 @@
       "text": "I like working closely with other developers and with colleagues in other roles."
     },
     {
+      "id": "work-location",
+      "topic": "Remote, on-site or hybrid",
+      "text": "I like working on-site or hybrid. Being together at the office makes for a better company culture."
+    },
+    {
       "id": "team-role",
       "topic": "My role in a team",
       "draft": true,

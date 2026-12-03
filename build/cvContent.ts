@@ -37,14 +37,18 @@ export function cvContent(data: Record<string, unknown>) {
 
 /** The description and link-preview tags, from the name, eyebrow and intro in the content file. */
 export function headTags(data: Record<string, unknown>): HtmlTagDescriptor[] {
-  const { name, eyebrow, intro } = data.identity as Record<string, string>;
+  // Through cvContent, so a draft or a field that stays server side can't reach the tags.
+  const { name, eyebrow, intro } = (cvContent(data).identity ?? {}) as Record<string, unknown>;
+  if (![name, eyebrow, intro].every((field) => typeof field === 'string')) {
+    throw new Error('content.json: identity needs a published name, eyebrow and intro for the head tags');
+  }
   const title = `${name}, ${eyebrow}`;
   const meta = (attrs: Record<string, string>): HtmlTagDescriptor => ({ tag: 'meta', attrs, injectTo: 'head' });
   return [
-    meta({ name: 'description', content: intro }),
+    meta({ name: 'description', content: intro as string }),
     meta({ property: 'og:type', content: 'profile' }),
     meta({ property: 'og:title', content: title }),
-    meta({ property: 'og:description', content: intro }),
+    meta({ property: 'og:description', content: intro as string }),
     meta({ name: 'twitter:card', content: 'summary' }),
   ];
 }

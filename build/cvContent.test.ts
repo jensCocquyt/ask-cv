@@ -34,4 +34,9 @@ describe('headTags', () => {
     expect(tags.find((a) => a.property === 'og:title')?.content).toContain(content.identity.name);
     expect(tags.find((a) => a.property === 'og:description')?.content).toBe(content.identity.intro);
   });
+
+  it('refuses to build tags from a draft intro', () => {
+    const identity = { ...content.identity, intro: { draft: true, text: 'x' } };
+    expect(() => headTags({ ...content, identity })).toThrow(/identity needs/);
+  });
 });

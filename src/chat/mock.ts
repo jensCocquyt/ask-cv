@@ -26,7 +26,7 @@ function answerFor({ message }: Question): ChatReply {
   }
   if (/chatbot/i.test(message)) return reply('personal', `In his words: "${thisSite.text}"`);
   if (/real-?time/i.test(message)) {
-    return reply('from_cv', 'Yes. At Orise he built a **real-time monitoring platform** for industrial machines:\n- telemetry ingestion in .NET, stored in ADX\n- live data flows on SignalR and Event Hub');
+    return reply('from_cv', 'Yes. At Orise he works on a **real-time monitoring platform** for industrial machines:\n- telemetry ingestion in .NET, stored in ADX\n- live data flows on SignalR and Event Hub');
   }
   if (/outside|hobb/i.test(message)) return reply('personal', `In his words: "${hobbies.text}"`);
   if (/fail/i.test(message)) return noAnswer;

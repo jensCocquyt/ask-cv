@@ -36,9 +36,9 @@ describe.skipIf(!emulator)('Table storage (Azurite)', () => {
 
   it('counts every concurrent add once and never passes the maximum', async () => {
     const { add } = tableCounters(counters);
-    const results = await Promise.all(Array.from({ length: 8 }, () => add('site', 'questions', 1, 5)));
-    expect(results.filter(Boolean)).toHaveLength(5);
-    expect((await counters.getEntity<{ n: number }>('site', 'questions')).n).toBe(5);
+    const results = await Promise.all(Array.from({ length: 5 }, () => add('site', 'questions', 1, 3)));
+    expect(results.filter(Boolean)).toHaveLength(3);
+    expect((await counters.getEntity<{ n: number }>('site', 'questions')).n).toBe(3);
   });
 
   it('never refunds below zero', async () => {

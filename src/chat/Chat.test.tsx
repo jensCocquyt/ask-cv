@@ -69,7 +69,7 @@ describe('Chat', () => {
     open();
     expect(screen.getByRole('complementary', { name: 'Ask my AI assistant' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Ask my AI assistant' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Has he built anything real-time?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'How did he build this chatbot?' })).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toHaveFocus();
   });
 
@@ -92,14 +92,14 @@ describe('Chat', () => {
   it('shows the answer', async () => {
     open();
     answerWith(fromCv);
-    await ask('Has he built anything real-time?');
+    await ask('How did he build this chatbot?');
 
-    expect(sentBody(0)).toMatchObject({ message: 'Has he built anything real-time?', conversation: 0 });
+    expect(sentBody(0)).toMatchObject({ message: 'How did he build this chatbot?', conversation: 0 });
     expect(sentBody(0)).not.toHaveProperty('history');
     expect(sentBody(0).visit).toMatch(/^v/);
     expect(screen.getByText(fromCv.answer)).toBeInTheDocument();
     expect(screen.getByText(fromCv.answer).parentElement).toHaveTextContent(/^Assistant:/);
-    expect(screen.getByText('Has he built anything real-time?').parentElement).toHaveTextContent(/^You:/);
+    expect(screen.getByText('How did he build this chatbot?').parentElement).toHaveTextContent(/^You:/);
     expect(screen.queryByRole('button', { name: 'Which stack did he use there?' })).toBeNull();
   });
 
@@ -136,7 +136,7 @@ describe('Chat', () => {
     fetchMock.mockResolvedValueOnce(new Response(new ReadableStream({ start: (c) => void (stream = c) })));
     const line = (event: unknown) => stream.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
 
-    await ask('Has he built anything real-time?');
+    await ask('How did he build this chatbot?');
     expect(screen.getByText('Waiting for the answer')).toHaveAttribute('role', 'status');
     await act(async () => line({ text: 'Yes. At ' }));
     await act(async () => line({ text: 'Orise' }));
@@ -153,7 +153,7 @@ describe('Chat', () => {
     try {
       open();
       fetchMock.mockResolvedValueOnce(new Response(new ReadableStream()));
-      await ask('Has he built anything real-time?');
+      await ask('How did he build this chatbot?');
       expect(screen.getByText('Thinking').closest('[aria-hidden]')).not.toBeNull();
       expect(screen.queryByText("Reading Jens's CV")).toBeNull();
       await act(() => vi.advanceTimersByTimeAsync(4000));
@@ -169,7 +169,7 @@ describe('Chat', () => {
   it('labels the closed button "Back to the conversation" once there is an answer', async () => {
     open();
     answerWith(fromCv);
-    await ask('Has he built anything real-time?');
+    await ask('How did he build this chatbot?');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.getByRole('button', { name: /^Back to the conversation/ })).toBeInTheDocument();
   });
@@ -178,7 +178,7 @@ describe('Chat', () => {
     open();
     expect(screen.queryByRole('button', { name: 'Start over' })).toBeNull();
     answerWith(fromCv);
-    await ask('Has he built anything real-time?');
+    await ask('How did he build this chatbot?');
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
     expect(screen.getByLabelText('Your message')).toHaveFocus();
     answerWith(notInCv);
@@ -189,7 +189,7 @@ describe('Chat', () => {
   it('disables "Start over" while an answer is coming', async () => {
     open();
     fetchMock.mockReturnValueOnce(new Promise(() => {}));
-    await ask('Has he built anything real-time?');
+    await ask('How did he build this chatbot?');
     expect(screen.getByRole('button', { name: 'Start over' })).toBeDisabled();
   });
 
@@ -205,7 +205,7 @@ describe('Chat', () => {
   it('keeps the conversation when closed and counts answers on the button', async () => {
     open();
     answerWith(fromCv);
-    await ask('Has he built anything real-time?');
+    await ask('How did he build this chatbot?');
     fireEvent.keyDown(window, { key: 'Escape' });
 
     const button = screen.getByRole('button', { name: /Back to the conversation/ });
@@ -235,7 +235,7 @@ describe('Chat', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     render(<fresh.Chat><p>CV</p></fresh.Chat>);
     fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
-    await ask('Has he built anything real-time?');
+    await ask('How did he build this chatbot?');
     expect(await screen.findByText(/The bot check didn't load/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -251,7 +251,7 @@ describe('Chat', () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 429 }));
     render(<fresh.Chat><p>CV</p></fresh.Chat>);
     fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
-    await ask('Has he built anything real-time?');
+    await ask('How did he build this chatbot?');
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(screen.queryByText(/The bot check didn't load/)).toBeNull();
     delete window.turnstile;
@@ -260,19 +260,19 @@ describe('Chat', () => {
   it('offers "Try again" for a malformed reply', async () => {
     open();
     answerWith({ tag: 'from_cv', answer: 'x' });
-    await ask('Has he built anything real-time?');
+    await ask('How did he build this chatbot?');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
   it('retries the same question after a failure', async () => {
     open();
     respond(503, { error: 'The chat is switched off.' });
-    await ask('Has he built anything real-time?');
+    await ask('How did he build this chatbot?');
     answerWith(fromCv);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })));
-    expect(sentBody(1).message).toBe('Has he built anything real-time?');
+    expect(sentBody(1).message).toBe('How did he build this chatbot?');
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
-    expect(screen.getAllByText('Has he built anything real-time?')).toHaveLength(1);
+    expect(screen.getAllByText('How did he build this chatbot?')).toHaveLength(1);
   });
 
   it('gets a new visit token after a 401 and asks again', async () => {
@@ -281,7 +281,7 @@ describe('Chat', () => {
     respond(401, { error: 'Start a visit first (POST /api/visit).' });
     respond(200, { visit: 'v2', questions: 30 });
     answerWith(fromCv);
-    await ask('Has he built anything real-time?');
+    await ask('How did he build this chatbot?');
 
     expect(await screen.findByText(fromCv.answer)).toBeInTheDocument();
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/chat', '/api/visit', '/api/chat']);
@@ -295,7 +295,7 @@ describe('Chat', () => {
     sessionStorage.setItem('ask-jens.questions', '20');
     open();
     answerWith({ ...notInCv, tag: 'limit', answer: 'Limit' });
-    await ask('Has he built anything real-time?');
+    await ask('How did he build this chatbot?');
     expect(screen.getByText(/limit for one visit: 20 questions/)).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toBeDisabled();
     expect(screen.getByRole('link', { name: 'Email Jens' })).toBeInTheDocument();

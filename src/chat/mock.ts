@@ -1,5 +1,5 @@
 // Canned replies for `npm run dev:mock`. Quotes come from docs/content.json; never part of the production build.
-// Trigger words: "real-time", "outside"/"hobbies", "fit"/"vacancy", "fail", "weather", "limit". Anything else is "Not in the CV".
+// Trigger words: "chatbot", "real-time", "outside"/"hobbies", "fit"/"vacancy", "fail", "weather", "limit". Anything else is "Not in the CV".
 import content from '../../docs/content.json';
 import type { ChatReply } from '@api/chat/types';
 import { noAnswer, type Question } from './api';
@@ -7,6 +7,7 @@ import { OUTSIDE, TRY_INSTEAD } from '@api/chat/copy';
 import { QUESTIONS_PER_VISIT, limitText } from './copy';
 
 const hobbies = content.personal.find((p) => p.id === 'hobbies')!;
+const thisSite = content.personal.find((p) => p.id === 'this-site')!;
 
 function reply(tag: ChatReply['tag'], answer: string, extra: Partial<ChatReply> = {}): ChatReply {
   return { tag, answer, requirements: [], suggestions: [], ...extra };
@@ -23,6 +24,7 @@ function answerFor({ message }: Question): ChatReply {
       ],
     });
   }
+  if (/chatbot/i.test(message)) return reply('personal', `In his words: "${thisSite.text}"`);
   if (/real-?time/i.test(message)) {
     return reply('from_cv', 'Yes. At Orise he built a **real-time monitoring platform** for industrial machines:\n- telemetry ingestion in .NET, stored in ADX\n- live data flows on SignalR and Event Hub');
   }

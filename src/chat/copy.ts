@@ -23,7 +23,7 @@ export const SLOW_WAIT = "Reading Jens's CV";
 /** The only URLs an answer may turn into links: the ones in content.json passages (copy.test.ts checks). */
 export const LINKS = ['https://github.com/jensCocquyt/ask-cv', 'https://www.discogs.com/user/jens.cocquyt/collection'];
 
-export const STARTERS = ['Has he built anything real-time?', 'Would Jens fit our team?', 'Who is he outside work?'];
+export const STARTERS = ['How did he build this chatbot?', 'Would Jens fit our team?', 'Who is he outside work?'];
 // One copy of the texts the API sends too.
 export { MAX_MESSAGE_CHARS, NO_ANSWER, limitText } from '@api/chat/copy';
 /** Shown instead of NO_ANSWER when the Cloudflare check can't run: trying again alone won't help. */

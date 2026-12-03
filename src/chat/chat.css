@@ -178,9 +178,9 @@
 .bubble--writing > :is(ul, ol):last-child > li:last-child::after {
   content: '';
   display: inline-block;
-  width: 0.12em;
+  width: var(--caret-width);
   height: 1em;
-  margin-left: 0.15em;
+  margin-left: var(--caret-gap);
   vertical-align: text-bottom;
   background: var(--ink);
   animation: caret 1s steps(1) infinite;

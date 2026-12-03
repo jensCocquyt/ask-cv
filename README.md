@@ -211,12 +211,15 @@ A push to `main` builds and deploys the site and the API to Azure Static Web App
 
 ### Keeping the API warm
 
-The managed functions scale to zero when nobody uses them, and the first question after that waits for a new host. A Logic App in `infra/keep-warm.bicep` calls `/api/health` every 5 minutes, so the host stays up. Deploy it once:
+The managed functions scale to zero when nobody uses them, and the first question after that waits for a new host. An Application Insights availability test in `infra/availability-test.bicep` calls `/api/health` every 5 minutes from one location, so the host mostly stays up, and the portal shows the uptime. Azure can still recycle a host now and then; only a paid plan with an always-ready instance rules cold starts out. Deploy it once:
 
 ```sh
 az deployment group create --resource-group <resource group of the Static Web App> \
-  --template-file infra/keep-warm.bicep --parameters siteUrl=https://<your site>
+  --template-file infra/availability-test.bicep \
+  --parameters siteUrl=https://<your site> alertEmail=<you@example.com>
 ```
+
+Leave out `alertEmail` for no alert. With it, a failed check sends one email.
 
 ## License
 

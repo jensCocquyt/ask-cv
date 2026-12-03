@@ -153,7 +153,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `VISIT_HOURS` | `12` | How long a visit token lasts (at most 48, the counters are kept two days) |
 | `QUESTIONS_PER_VISIT` | `30` | Visit limit ("Limit reached") |
 | `QUESTIONS_PER_IP_HOUR` / `QUESTIONS_PER_IP_DAY` | `40` / `100` | Per IP address, across visits |
-| `QUESTIONS_PER_MINUTE` | `10` | Site-wide cap per minute, under Foundry's tokens-per-minute quota |
+| `QUESTIONS_PER_MINUTE` | `10` | Site-wide cap per minute, under Foundry's tokens-per-minute quota. One busy visitor can use it up for the others for a few minutes; accepted |
 | `QUESTIONS_PER_DAY` | `1000` | Site-wide cap per UTC day |
 | `DAILY_BUDGET_USD` | `0.5` | Site-wide spend per UTC day |
 | `ANSWER_PRICE_INPUT_PER_MTOK` / `ANSWER_PRICE_OUTPUT_PER_MTOK` | `0.1` / `0.5` | Answer model prices in dollars per million tokens (Claude Haiku 5.5) |
@@ -173,7 +173,7 @@ STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions -
 
 Or open the table in the Azure portal (storage account, Storage browser, Tables).
 
-Rows older than `QUESTION_RETENTION_DAYS` are deleted by `.github/workflows/purge-questions.yml` every night, together with counters and turns older than 2 days. It needs the repository secret `STORAGE_CONNECTION_STRING`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too.
+Rows older than `QUESTION_RETENTION_DAYS` are deleted by `.github/workflows/purge-questions.yml` every night, together with counters and turns older than 2 days. It needs the repository secret `STORAGE_CONNECTION_STRING`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too. GitHub switches scheduled workflows off after 60 days without a commit (it emails first); re-enable it under Actions, or the 30-day deletion stops.
 
 ## Checks
 

@@ -20,6 +20,8 @@ export function warmUp() {
 // What Static Web Apps returns when the function host didn't come up (a cold start). 503 is the chat switched off.
 const NOT_STARTED = new Set([500, 502, 504]);
 const RETRY_MS = 1000;
+// A slower failure has used up the visitor's patience: no second wait on top.
+const RETRY_WITHIN_MS = 15_000;
 
 /** POST /api/chat. onText gets the answer piece by piece while it is written. Never throws: any failure is "No answer". */
 export async function postChat(question: Question, onText: (text: string) => void = () => {}): Promise<ChatReply> {
@@ -32,13 +34,14 @@ export async function postChat(question: Question, onText: (text: string) => voi
     return botCheckFailed;
   }
   try {
+    const started = Date.now();
     let res = await post('/api/chat', question).catch(() => null);
     // No response yet means no stream: the function counts and answers only inside the stream, so asking again is safe.
-    if (!res || NOT_STARTED.has(res.status)) {
+    if ((!res || NOT_STARTED.has(res.status)) && Date.now() - started < RETRY_WITHIN_MS) {
       await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
       res = await post('/api/chat', question);
     }
-    return res.ok && res.body ? await readReply(res.body, onText) : noAnswer;
+    return res?.ok && res.body ? await readReply(res.body, onText) : noAnswer;
   } catch {
     return noAnswer;
   }

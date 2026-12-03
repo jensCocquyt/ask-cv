@@ -48,6 +48,14 @@ describe('postChat', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
+  it('does not ask again after a slow failure', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(45_000);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 504 }));
+    expect((await postChat({ message: 'Q?' })).tag).toBe('no_answer');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    now.mockRestore();
+  });
+
   it('does not ask again when the chat is switched off or the answer broke off', async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
     await postChat({ message: 'Q?' });

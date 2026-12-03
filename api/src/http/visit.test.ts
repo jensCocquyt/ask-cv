@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { HttpRequest, InvocationContext } from '@azure/functions';
 import { readVisit } from '../chat/visit';
 import { visit } from './visit';
 
-const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as InvocationContext;
-function req(body: unknown): HttpRequest {
-  return { body: new Blob([JSON.stringify(body)]).stream(), headers: new Headers({ 'x-forwarded-for': '203.0.113.7:5000' }) } as unknown as HttpRequest;
+const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+function req(body: unknown): Request {
+  return new Request('http://localhost/api/visit', { method: 'POST', body: JSON.stringify(body), headers: { 'x-forwarded-for': '203.0.113.7:5000' } });
 }
 
 describe('POST /api/visit', () => {
@@ -29,7 +28,7 @@ describe('POST /api/visit', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ success: true })));
     const res = await visit(req({ turnstile: 't' }), context);
     expect(res.status).toBe(200);
-    const body = res.jsonBody as { visit: string; questions: number };
+    const body = (await res.json()) as { visit: string; questions: number };
     expect(body.questions).toBe(30);
     expect(readVisit(body.visit, 's3cret', 12)).not.toBeNull();
   });

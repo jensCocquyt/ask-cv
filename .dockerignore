@@ -1,0 +1,9 @@
+# Only what api/Dockerfile copies.
+*
+!api/package.json
+!api/package-lock.json
+!api/tsconfig.json
+!api/scripts
+!api/src
+!docs/content.json
+api/src/**/*.test.ts

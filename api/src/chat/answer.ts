@@ -3,6 +3,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
+import { foundryToken } from './identity';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
 import type { ChatReply, Question } from './types';
 
@@ -37,10 +38,12 @@ export type AnswerModel = (question: Question, onText?: (text: string) => void, 
 /** Claude Haiku in Microsoft Foundry. */
 export function foundryAnswerModel(config: ChatConfig['answer'], content: CompiledContent, fetchFn?: typeof fetch): AnswerModel {
   const { apiKey, resource, baseURL } = config;
-  if (!apiKey || !(resource || baseURL)) {
-    throw new Error('The answer model is not configured: set ANTHROPIC_FOUNDRY_API_KEY and ANTHROPIC_FOUNDRY_RESOURCE (or _BASE_URL).');
+  if (!(resource || baseURL)) {
+    throw new Error('The answer model is not configured: set ANTHROPIC_FOUNDRY_RESOURCE (or _BASE_URL).');
   }
-  const client = new AnthropicFoundry({ apiKey, resource, baseURL, timeout: 30_000, maxRetries: 1, fetch: fetchFn });
+  // Without a key: the managed identity, which needs the "Azure AI User" role on the Foundry resource.
+  const auth = apiKey ? { apiKey } : { azureADTokenProvider: foundryToken() };
+  const client = new AnthropicFoundry({ ...auth, resource, baseURL, timeout: 30_000, maxRetries: 1, fetch: fetchFn });
   const system = buildSystemPrompt(content);
 
   return async ({ message, history }, onText, signal) => {

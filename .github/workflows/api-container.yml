@@ -1,0 +1,78 @@
+name: API container
+
+# Builds the API image on every pull request. On main it pushes to GitHub's registry and, once the
+# Container App exists (repo variable CONTAINER_APP_NAME), rolls it out there.
+
+on:
+  push:
+    branches: [main]
+    paths: [api/**, docs/content.json, .dockerignore, .github/workflows/api-container.yml]
+  pull_request:
+    branches: [main]
+    paths: [api/**, docs/content.json, .dockerignore, .github/workflows/api-container.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write # push to ghcr.io
+  id-token: write # OIDC login to Azure
+
+concurrency:
+  group: api-container-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: name
+        # Registry names must be lowercase.
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ask-cv-api" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: api/Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ${{ steps.name.outputs.image }}:${{ github.sha }}
+            ${{ steps.name.outputs.image }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CONTAINER_APP_NAME != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Roll out the new image
+        env:
+          APP: ${{ vars.CONTAINER_APP_NAME }}
+          GROUP: ${{ vars.CONTAINER_APP_RESOURCE_GROUP }}
+          IMAGE: ${{ needs.image.outputs.image }}:${{ github.sha }}
+        run: |
+          fqdn=$(az containerapp update --name "$APP" --resource-group "$GROUP" --image "$IMAGE" \
+            --query properties.configuration.ingress.fqdn --output tsv)
+          echo "API_URL=https://$fqdn" >> "$GITHUB_ENV"
+      - name: Check that the API answers
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS "$API_URL/api/health" | grep -q '"ok"'; then echo "API is up at $API_URL/api/health"; exit 0; fi
+            sleep 10
+          done
+          echo "No answer from $API_URL/api/health" >&2
+          exit 1

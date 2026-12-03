@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 // Turns docs/content.json into the passages the assistant may cite.
-// Called once per cold start by build() in functions/chat.ts.
+// Called once per cold start by build() in http/chat.ts.
 
 export type PassageKind = 'cv' | 'personal' | 'opinion';
 

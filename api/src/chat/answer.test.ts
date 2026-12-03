@@ -22,19 +22,16 @@ const reply = (over: Partial<ModelReply>): ModelReply => ({
 });
 
 describe('groundReply', () => {
-  it('turns valid passage ids into numbered citations', () => {
+  it('gives the reply for the panel and keeps the passages apart', () => {
     expect(groundReply(reply({}), content)).toEqual({
-      tag: 'from_cv',
-      answer: 'Jens built real-time monitoring platforms.',
-      citations: [{ n: 1, passageId: 'experience.orise.what-you-built', location: 'Experience · Orise', text: 'Real-time monitoring.' }],
-      requirements: [],
-      suggestions: [],
+      reply: { tag: 'from_cv', answer: 'Jens built real-time monitoring platforms.', requirements: [], suggestions: [] },
+      passages: ['experience.orise.what-you-built'],
     });
   });
 
   it('drops unknown ids and keeps the valid ones', () => {
     const out = groundReply(reply({ passage_ids: ['made.up', 'experience.orise.what-you-built'] }), content);
-    expect(out?.citations.map((c) => c.passageId)).toEqual(['experience.orise.what-you-built']);
+    expect(out?.passages).toEqual(['experience.orise.what-you-built']);
   });
 
   it('gives no answer for "From the CV" without a valid passage', () => {
@@ -44,20 +41,20 @@ describe('groundReply', () => {
   });
 
   it('needs a personal passage for a personal answer', () => {
-    expect(groundReply(reply({ tag: 'personal', passage_ids: ['personal.music'] }), content)?.tag).toBe('personal');
+    expect(groundReply(reply({ tag: 'personal', passage_ids: ['personal.music'] }), content)?.reply.tag).toBe('personal');
     expect(groundReply(reply({ tag: 'personal', passage_ids: ['experience.orise.what-you-built'] }), content)).toBeNull();
   });
 
-  it('keeps "Not in the CV" without citations', () => {
+  it('keeps "Not in the CV" without passages', () => {
     const out = groundReply(reply({ tag: 'not_in_cv', answer: "The CV doesn't say.", passage_ids: ['experience.orise.what-you-built'] }), content);
-    expect(out).toMatchObject({ tag: 'not_in_cv', citations: [] });
+    expect(out).toMatchObject({ reply: { tag: 'not_in_cv' }, passages: [] });
   });
 
   it('gives no answer for a job-match verdict without requirements', () => {
     expect(groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: [] }), content)).toBeNull();
   });
 
-  it('numbers job-match requirements and drops evidence without a passage', () => {
+  it('drops job-match evidence without a passage', () => {
     const out = groundReply(
       reply({
         tag: 'checked_against_cv',
@@ -70,12 +67,12 @@ describe('groundReply', () => {
       }),
       content,
     );
-    expect(out?.requirements).toEqual([
-      { ref: 'R1', text: 'Real-time systems', evidence: 'backed', passageIds: ['experience.orise.what-you-built'] },
-      { ref: 'R2', text: 'Kubernetes', evidence: 'none', passageIds: [] },
-      { ref: 'R3', text: 'Go', evidence: 'none', passageIds: [] },
+    expect(out?.reply.requirements).toEqual([
+      { text: 'Real-time systems', evidence: 'backed' },
+      { text: 'Kubernetes', evidence: 'none' },
+      { text: 'Go', evidence: 'none' },
     ]);
-    expect(out?.citations).toHaveLength(1);
+    expect(out?.passages).toEqual(['experience.orise.what-you-built']);
   });
 });
 
@@ -93,6 +90,23 @@ describe('answerFeed', () => {
     expect(fed(JSON.stringify(reply({ passage_ids: ['personal.music'] })))).toBe('');
     expect(fed(JSON.stringify(reply({ tag: 'personal', passage_ids: [] })))).toBe('');
     expect(fed(JSON.stringify(reply({ tag: 'personal', passage_ids: ['personal.music'] })))).toBe(reply({}).answer);
+  });
+
+  it('shows the whole answer however the model output is cut into pieces', () => {
+    // Quotes, a line break, an escaped backslash, an accent and an emoji: every escape the JSON can hold.
+    const answer = 'He said "yes".\nPath C:\\dev, caf\u00e9 \u{1F600} done';
+    const compact = JSON.stringify(reply({ answer }));
+    const escaped = compact.replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+    for (const json of [compact, JSON.stringify(reply({ answer }), null, 2), escaped]) {
+      for (let size = 1; size <= json.length; size++) {
+        const pieces: string[] = [];
+        const feed = answerFeed(content, (text) => pieces.push(text));
+        for (let end = size; end < json.length + size; end += size) feed(json.slice(0, end));
+        expect(pieces.join(''), `pieces of ${size}`).toBe(answer);
+        // Never half an emoji on screen.
+        expect(pieces.some((piece) => /[\uD800-\uDBFF]$/.test(piece))).toBe(false);
+      }
+    }
   });
 
   it('shows "Not in the CV" and job-match answers as they come', () => {

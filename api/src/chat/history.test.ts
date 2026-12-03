@@ -20,7 +20,7 @@ function fakeTable() {
   };
 }
 
-const reply = (tag: ChatReply['tag'], answer: string): ChatReply => ({ tag, answer, citations: [], requirements: [], suggestions: [] });
+const reply = (tag: ChatReply['tag'], answer: string): ChatReply => ({ tag, answer, requirements: [], suggestions: [] });
 const limits = readConfig({}).limits;
 
 function history(table = fakeTable(), l = limits) {

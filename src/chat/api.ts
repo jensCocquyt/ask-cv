@@ -1,25 +1,48 @@
 import type { ChatReply, ChatRequest } from '@api/chat/types';
-import { NO_ANSWER } from './copy';
-import { visitToken } from './visit';
+import { BOT_CHECK_FAILED, NO_ANSWER } from './copy';
+import { BOT_CHECK, visitToken } from './visit';
 
 export type Question = Omit<ChatRequest, 'visit'>;
 
 const mock = import.meta.env.MODE === 'mock';
 
-export const noAnswer: ChatReply = { tag: 'no_answer', answer: NO_ANSWER, citations: [], requirements: [], suggestions: [] };
+export const noAnswer: ChatReply = { tag: 'no_answer', answer: NO_ANSWER, requirements: [], suggestions: [] };
+const botCheckFailed: ChatReply = { ...noAnswer, answer: BOT_CHECK_FAILED };
 
 /** Starts the bot check and wakes the API while the visitor is still typing, so the first answer doesn't wait for both. */
 export function warmUp() {
-  if (!mock) visitToken().catch(() => {});
+  if (mock) return;
+  // A stored visit skips /api/visit, so this is what wakes an API that went idle.
+  fetch('/api/health').catch(() => {});
+  visitToken().catch(() => {});
 }
+
+// What Static Web Apps returns when the function host didn't come up (a cold start). 503 is the chat switched off.
+const NOT_STARTED = new Set([500, 502, 504]);
+const RETRY_MS = 1000;
+// A slower failure has used up the visitor's patience: no second wait on top.
+const RETRY_WITHIN_MS = 15_000;
 
 /** POST /api/chat. onText gets the answer piece by piece while it is written. Never throws: any failure is "No answer". */
 export async function postChat(question: Question, onText: (text: string) => void = () => {}): Promise<ChatReply> {
   // `npm run dev:mock` answers from canned replies, so the panel works without Foundry keys.
   if (mock) return (await import('./mock')).mockChat(question, onText);
   try {
-    const res = await post('/api/chat', question);
-    return res.ok && res.body ? await readReply(res.body, onText) : noAnswer;
+    await visitToken();
+  } catch (err) {
+    console.warn('The visit could not start:', err);
+    // A refused or failed /api/visit is not something a content blocker explains.
+    return err instanceof Error && err.message === BOT_CHECK ? botCheckFailed : noAnswer;
+  }
+  try {
+    const started = Date.now();
+    let res = await post('/api/chat', question).catch(() => null);
+    // No response yet means no stream: the function counts and answers only inside the stream, so asking again is safe.
+    if ((!res || NOT_STARTED.has(res.status)) && Date.now() - started < RETRY_WITHIN_MS) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+      res = await post('/api/chat', question);
+    }
+    return res?.ok && res.body ? await readReply(res.body, onText) : noAnswer;
   } catch {
     return noAnswer;
   }
@@ -56,7 +79,6 @@ export function isReply(x: unknown): x is ChatReply {
   return (
     typeof r?.answer === 'string' &&
     TAGS.has(r.tag) &&
-    Array.isArray(r.citations) &&
     Array.isArray(r.requirements) &&
     Array.isArray(r.suggestions)
   );

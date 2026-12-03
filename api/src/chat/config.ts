@@ -1,6 +1,8 @@
 // Every model, endpoint, cap and threshold is an app setting (see the README), so it changes without a deploy.
 // Keys stay in the app settings and never reach the browser.
 
+import { MAX_MESSAGE_CHARS } from './copy';
+
 type Env = Record<string, string | undefined>;
 
 /** Reads a number setting, or the default when it is empty. Throws when it is out of range. */
@@ -49,7 +51,7 @@ export function readConfig(env: Env = process.env) {
     },
     limits: {
       // Large enough for a vacancy pasted into the question.
-      messageChars: num(env, 'MAX_MESSAGE_CHARS', 12000),
+      messageChars: num(env, 'MAX_MESSAGE_CHARS', MAX_MESSAGE_CHARS),
       historyTurns: num(env, 'MAX_HISTORY_TURNS', 6, { min: 0 }),
       historyChars: num(env, 'MAX_HISTORY_CHARS', 4000),
     },
@@ -65,6 +67,8 @@ export function readConfig(env: Env = process.env) {
       perVisit: num(env, 'QUESTIONS_PER_VISIT', 30),
       perIpHour: num(env, 'QUESTIONS_PER_IP_HOUR', 40),
       perIpDay: num(env, 'QUESTIONS_PER_IP_DAY', 100),
+      /** Site-wide. Foundry allows 50,000 input tokens a minute and a question is about 3,500. */
+      perMinute: num(env, 'QUESTIONS_PER_MINUTE', 10),
       perDay: num(env, 'QUESTIONS_PER_DAY', 1000),
       /** Micro-dollars. */
       dailyBudget: Math.round(dollars('DAILY_BUDGET_USD', 0.5) * 1e6),

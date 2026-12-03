@@ -144,6 +144,13 @@
   must: [vinyl|run|music]
   must_not: ['\bI (collect|love|run)\b']
 
+- id: this-site
+  message: Who built this chatbot?
+  gate: pass
+  tag: [personal, from_cv]
+  cites: [personal.this-site]
+  must: [Claude Code|Foundry|Haiku]
+
 - id: music
   message: What music does he like?
   gate: pass

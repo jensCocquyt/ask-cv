@@ -135,6 +135,10 @@ ul {
   color: var(--text-3);
 }
 
+.no-break {
+  white-space: nowrap;
+}
+
 .top-links {
   display: flex;
   align-items: center;
@@ -146,12 +150,12 @@ ul {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
+  white-space: nowrap;
 }
 
 /* A text link like "Email me", in ink and heavier: it is the main action up here */
 .download {
   font: 600 var(--size-small) var(--font-sans);
-  white-space: nowrap;
   text-underline-offset: 3px;
 }
 

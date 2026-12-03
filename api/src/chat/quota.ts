@@ -2,10 +2,10 @@ import type { Usage } from './answer';
 import type { ChatConfig } from './config';
 import type { Counters } from './store';
 
-// The free checks that need counters: questions per visit, per IP (hour and day), per day site-wide,
+// The free checks that need counters: questions per visit, per IP (hour and day), site-wide per minute and per day,
 // and the daily budget. Money is counted in micro-dollars.
 
-export type Admission = 'ok' | 'visit' | 'ip' | 'site' | 'budget';
+export type Admission = 'ok' | 'visit' | 'ip' | 'busy' | 'site' | 'budget';
 
 export interface Quota {
   /** Counts one question and reserves its worst-case cost. Nothing is counted when a check fails. */
@@ -35,6 +35,7 @@ async function admitAll(counters: Counters, steps: Step[]): Promise<Admission> {
 export function quota(counters: Counters, config: ChatConfig['quota'], visitor: { visit: string; ipHash?: string }, now = new Date()): Quota {
   const day = now.toISOString().slice(0, 10);
   const hour = now.toISOString().slice(0, 13);
+  const minute = now.toISOString().slice(0, 16);
   return {
     async admit(reserve) {
       const ip = visitor.ipHash;
@@ -42,6 +43,8 @@ export function quota(counters: Counters, config: ChatConfig['quota'], visitor: 
       const steps: Step[] = [
         ['visit', 'visit', visitor.visit, 1, config.perVisit],
         ...(ip ? ([['ip', `ip-${hour}`, ip, 1, config.perIpHour], ['ip', `ip-${day}`, ip, 1, config.perIpDay]] as Step[]) : []),
+        // Foundry caps input tokens per minute, so a burst is turned away here rather than failing there.
+        ['busy', `site-${minute}`, 'questions', 1, config.perMinute],
         ['site', `site-${day}`, 'questions', 1, config.perDay],
         ['budget', `site-${day}`, 'spend', reserve, config.dailyBudget],
       ];

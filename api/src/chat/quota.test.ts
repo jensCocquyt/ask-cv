@@ -18,6 +18,16 @@ describe('quota', () => {
     expect(await quota(counters, config.quota, { visit: 'v3', ipHash: 'ip' }, now).admit(1)).toBe('ip');
   });
 
+  it('turns a burst away as "busy", and lets questions in again the next minute', async () => {
+    const counters = memoryCounters();
+    const perMinute = readConfig({ QUESTIONS_PER_MINUTE: '2' }).quota;
+    for (const visit of ['a', 'b']) expect(await quota(counters, perMinute, { visit }, now).admit(1)).toBe('ok');
+    expect(await quota(counters, perMinute, { visit: 'c' }, now).admit(1)).toBe('busy');
+    // Nothing was counted for the visit that was turned away.
+    expect(counters.values.get('visit/c')).toBe(0);
+    expect(await quota(counters, perMinute, { visit: 'c' }, new Date('2026-11-23T19:01:00Z')).admit(1)).toBe('ok');
+  });
+
   it('skips the IP limits without a client IP', async () => {
     const counters = memoryCounters();
     for (const visit of ['a', 'b', 'c', 'd']) expect(await quota(counters, config.quota, { visit }, now).admit(1)).toBe('ok');

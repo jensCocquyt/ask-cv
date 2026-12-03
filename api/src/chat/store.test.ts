@@ -1,6 +1,22 @@
-import type { TableClient } from '@azure/data-tables';
-import { describe, expect, it } from 'vitest';
-import { tableCounters } from './store';
+import { TableClient } from '@azure/data-tables';
+import { describe, expect, it, vi } from 'vitest';
+import { openTable, tableCounters } from './store';
+
+const credential = { getToken: vi.fn() };
+vi.mock('./identity', () => ({ azureCredential: () => credential }));
+
+describe('openTable', () => {
+  it('uses the managed identity for an account URL, and the connection string otherwise', async () => {
+    vi.spyOn(TableClient.prototype, 'createTable').mockResolvedValue(undefined);
+    const byUrl = await openTable('https://acct.table.core.windows.net/', 'turns');
+    expect(byUrl.url).toBe('https://acct.table.core.windows.net/');
+    expect(byUrl.tableName).toBe('turns');
+    expect((byUrl as unknown as { credential: unknown }).credential).toBe(credential);
+    const byKey = await openTable('DefaultEndpointsProtocol=https;AccountName=acct;AccountKey=a2V5;EndpointSuffix=core.windows.net', 'turns');
+    expect(byKey.url).toBe('https://acct.table.core.windows.net');
+    expect((byKey as unknown as { credential: unknown }).credential).not.toBe(credential);
+  });
+});
 
 /** Just enough of TableClient: entities with ETags, 404 on a miss, 409/412 on a lost race. */
 function fakeTable() {

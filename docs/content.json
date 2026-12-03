@@ -272,6 +272,11 @@
       "text": "They all have their place. Angular is opinionated and works well in enterprise environments. React is ideal for setting something up quickly."
     },
     {
+      "id": "backend-dotnet-node",
+      "topic": ".NET or Node for the backend",
+      "text": "Both. I have no strong preference between them."
+    },
+    {
       "id": "ai-agents",
       "topic": "AI coding agents",
       "draft": true,

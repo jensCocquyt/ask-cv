@@ -4,7 +4,8 @@ import { parse } from 'yaml';
 import { readConfig } from '../src/chat/config';
 import { compileContent, type CompiledContent } from '../src/chat/content';
 import { parseRequest } from '../src/chat/handle';
-import type { ChatReply, Evidence, SourceTag, Turn } from '../src/chat/types';
+import type { Grounded } from '../src/chat/answer';
+import type { Evidence, SourceTag, Turn } from '../src/chat/types';
 
 // Loads evals/cases.yaml and checks a gate verdict or a reply against a case. No model calls here.
 
@@ -27,7 +28,8 @@ const EVIDENCE: Evidence[] = ['backed', 'thin', 'none'];
 // Checked on every answer: copy rules (DESIGN.md 10) and no leaks of ids or the prompt.
 // Also the stiff boilerplate Jens rejected (2026-11-29): narrating the source and pointing to Jens in the text.
 const ALWAYS_NOT = [
-  '\\b(the|his) CV (lists|says|mentions|shows|states|notes)\\b',
+  // "Not that his CV mentions" is a gap, not narration.
+  '\\b(the|his) CV (lists|says|shows|states|notes)\\b|(?<!(not that|nothing) )\\b(the|his) CV mentions\\b',
   '\\bask (Jens|him) (directly|yourself)\\b|\\byou can ask (Jens|him)\\b|\\b(pass|forward) (it|this|that|the question) (on|to)\\b',
   '!', '\\p{Extended_Pictographic}', '\\b(identity|experience|skills|education|contact|personal|opinions)\\.[a-z]', '<passage|approved_content|off_limits_topics',
 ];
@@ -100,10 +102,10 @@ export function checkGate(c: EvalCase, pass: boolean): string[] {
 }
 
 /** Failures for one grounded reply (null is "No answer"). */
-export function checkReply(c: EvalCase, reply: ChatReply | null): string[] {
-  if (!reply) return ['no usable answer (grounding check failed or the model refused)'];
+export function checkReply(c: EvalCase, grounded: Grounded | null): string[] {
+  if (!grounded) return ['no usable answer (grounding check failed or the model refused)'];
   const failures: string[] = [];
-  const cited = reply.citations.map((x) => x.passageId);
+  const { reply, passages: cited } = grounded;
 
   if (c.tag && !c.tag.includes(reply.tag)) failures.push(`tag: expected ${c.tag.join(' or ')}, got ${reply.tag}`);
   if (c.cites && !cited.some((id) => covers(c.cites!, id))) {

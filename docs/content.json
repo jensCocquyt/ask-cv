@@ -187,6 +187,16 @@
       "text": "AI is what excites me most, both what you can build with it and how it changes the way we build software. I use Claude Code with spec-driven workflows every day and experiment with building RAG apps and chatbots in my own time."
     },
     {
+      "id": "this-site",
+      "topic": "The assistant on this site",
+      "text": "I built this site and its AI assistant with Claude Code. The assistant runs Claude Haiku in Microsoft Foundry, with a separate gate model that checks each question first, and it answers only from my CV content. A set of about 40 test questions checks its answers when I change it."
+    },
+    {
+      "id": "coaching",
+      "topic": "Sharing knowledge",
+      "text": "At Codacious I coached other developers, gave Angular training sessions and gave internal tech talks on React, GraphQL, OAuth2 and NgRx."
+    },
+    {
       "id": "hobbies",
       "topic": "Hobbies",
       "text": "I collect vinyl, I love music, and I run."
@@ -207,9 +217,9 @@
       "text": "I mostly listen to electronic music and hip-hop. Some artists I like are Rosalía, Fred again.., Fontaines D.C. and James Blake."
     },
     {
-      "id": "concert-rosalia",
-      "topic": "A concert worth mentioning",
-      "text": "I saw Rosalía at the AFAS Dome in 2026."
+      "id": "concerts",
+      "topic": "Concerts",
+      "text": "I love going to concerts."
     },
     {
       "id": "concert-fred-again",
@@ -221,6 +231,24 @@
       "id": "teamwork",
       "topic": "How I like to work with a team",
       "text": "I like working closely with other developers and with colleagues in other roles."
+    },
+    {
+      "id": "team-role",
+      "topic": "My role in a team",
+      "draft": true,
+      "text": "In a team I often end up setting up the architecture and the shared foundations others build on, like the Nx workspace at Attentia and the base application at Orise."
+    },
+    {
+      "id": "proudest",
+      "topic": "Work I'm proud of",
+      "draft": true,
+      "text": "I'm proud of the base application I set up at Orise. Other teams now use it as their standard."
+    },
+    {
+      "id": "design-background",
+      "topic": "Design background",
+      "draft": true,
+      "text": "I studied graphical and digital media before informatics, so I care about how an interface looks as well as how it works."
     }
   ],
   "opinions": [
@@ -228,6 +256,12 @@
       "id": "ai-in-development",
       "topic": "AI in development",
       "text": "For me it's an accelerator. It lets me experiment and learn in a very hands-on way."
+    },
+    {
+      "id": "ai-agents",
+      "topic": "AI coding agents",
+      "draft": true,
+      "text": "Coding agents like Claude Code speed things up most when the spec is clear. I still review every change myself before it goes in."
     }
   ],
   "off_limits": ["anything about money (rates, salary, prices)", "anything about family"],

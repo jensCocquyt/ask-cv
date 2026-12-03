@@ -10,7 +10,8 @@ export default defineConfig({
   resolve: { alias: { '@api': fileURLToPath(new URL('./api/src', import.meta.url)) } },
   server: {
     // `npm run dev` alone has no API. Run the Functions host on 7071 (see README) to use /api.
-    proxy: { '/api': 'http://localhost:7071' },
+    // Not /api/src: that is this repository's api folder, which the site imports shared code from.
+    proxy: { '^/api/(?!src/)': 'http://localhost:7071' },
   },
   test: {
     environment: 'jsdom',

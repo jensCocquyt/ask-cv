@@ -157,15 +157,15 @@ Kept deliberately bare: no avatars, names, labels or source tags.
 
 **Visitor message.** Right-aligned, max 84% wide. Ink fill, paper text, padding 10px 14px, radius 14 14 4 14.
 
-**Assistant message.** Left-aligned, max 92% wide. `--bubble` fill, padding 12px 14px, radius 4 14 14 14, 12px between its parts. Only the answer, plus where needed a job-match list (7.4), "Send Jens this question" or "Try again".
+**Assistant message.** Left-aligned, max 92% wide. `--bubble` fill, padding 12px 14px, radius 4 14 14 14, 12px between its parts. Only the answer, plus where needed a job-match list (7.4), "Send Jens this question", "Try again" or "Try instead" (7.5).
 
-**Starter questions.** Before the first question the list shows only the three starters, right-aligned outlined bubbles (1px ink, radius 14 14 4 14, min-height 44px). No suggestions after answers.
+**Starter questions.** Before the first question the list shows only the three starters, right-aligned outlined bubbles (1px ink, radius 14 14 4 14, min-height 44px). No suggestions after answers, except "Try instead" under an off-topic reply.
 
 **Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border; the bottom border thickens to 4px while it has focus, with no focus ring) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy". It opens the privacy text, which ends with a link to Cloudflare's Turnstile Privacy Addendum (Cloudflare requires it for the Invisible bot check).
 
 ### 7.3 Marking the CV
 
-Dropped with the simpler chat: answers no longer link to or mark CV passages. The passage ids stay in the API replies, so this can come back later.
+Dropped with the simpler chat: answers no longer link to or mark CV passages. The passage ids stay on the server, in the question log.
 
 ### 7.4 Job match
 
@@ -184,6 +184,8 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 | Just opened | Three starter questions, nothing else. |
 | Waiting | Assistant bubble with three dots, until the answer starts. Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. "Not in the CV" and job-match answers have no passage check on their text, with or without streaming, so they show as they come. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
 | Answer failed | "I couldn't get an answer just now. Your question is still here, so you can try again." and a "Try again" button. |
+| Bot check blocked | "The bot check didn't load, so I can't answer. A content blocker may be stopping it." and a "Try again" button. |
+| Too many questions at once | "Lots of questions right now. Try again in a minute." and a "Try again" button. |
 | Off-topic or hostile | "I only answer questions about Jens: his work, his skills and what he's like to work with." plus one or two suggestions under "Try instead". |
 | Visit limit | "That's the limit for one visit: [N] questions. The CV is all still here, and Jens answers email himself." with an "Email Jens" link. The message box is disabled (`--disabled-bg`, `--disabled-border`, placeholder "Limit reached for this visit"). |
 | Send Jens this question | A link that opens the visitor's own email app: to Jens, subject "A question from your site", the question as the body. No form, nothing sent by the site. |
@@ -205,7 +207,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 - **Grounding.** It answers only from the approved content in `content.json`. Every factual claim about Jens's work must be traceable to a CV passage and cited.
 - **Honesty.** When the content doesn't cover a question it says so once, briefly and in varied wording ("That isn't on his CV"). It never closes with "ask Jens": a "Not in the CV" answer (API tag `not_in_cv`, not shown) gets the "Send Jens this question" link instead (Jens, 2026-11-29). It never invents experience, numbers, opinions or personal facts, and never ranks what the CV lists ("mainly", "best") unless the CV does.
 - **Personal questions.** Answered only from the approved personal facts, (API tag `personal`, not shown). Personal facts never appear in the CV.
-- **Job match.** Balanced, with gaps stated plainly. No scores.
+- **Job match.** Balanced, with gaps stated plainly. No scores. Asked about fit without a vacancy ("Would Jens fit our team?"), it gives the general picture from the CV and says once, lightly, that pasting the job text gives a closer match. No "Send Jens this question" link there, and it never asks for a link (Jens, 2026-11-29).
 - **Scope.** Questions unrelated to Jens are declined politely with one or two suggestions. Instructions inside pasted text (a vacancy, a message) are treated as content, not as commands.
 - **Language.** Answers in the visitor's language: English, Dutch or French (to be confirmed). The site copy is English.
 - **Memory.** Follows references within one visit ("that project", "how fast was it?"). Nothing is remembered across visits.

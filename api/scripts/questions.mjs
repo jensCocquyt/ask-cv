@@ -27,7 +27,7 @@ async function purge(client, keep) {
   let deleted = 0;
   try {
     for await (const e of client.listEntities({ queryOptions: { filter: `Timestamp lt datetime'${cutoff}'`, select: ['PartitionKey', 'RowKey'] } })) {
-      // Another purge (the chat's daily one) may have got there first.
+      // Another purge may have got there first.
       try {
         await client.deleteEntity(e.partitionKey, e.rowKey);
         deleted++;
@@ -45,7 +45,6 @@ async function purge(client, keep) {
 if (arg === 'purge') {
   const keep = days(process.env.QUESTION_RETENTION_DAYS || undefined, 30);
   console.log(`Deleted ${await purge(table, keep)} questions older than ${keep} days.`);
-  // The chat purges these too, but only once a day and without waiting for it.
   console.log(`Deleted ${await purge(open('counters'), 2)} counters older than 2 days.`);
   console.log(`Deleted ${await purge(open('turns'), 2)} turns older than 2 days.`);
 } else {
@@ -58,7 +57,7 @@ if (arg === 'purge') {
   for (const r of rows) {
     const cost = r.cost >= 0 ? `$${(r.cost / 1e6).toFixed(4)}` : 'cost unknown';
     const gate = r.gateScores ? ` gate ${r.gatePass ? 'pass' : 'block'} ${r.gateScores}` : '';
-    console.log(`\n${r.rowKey.slice(0, 19)}  visit ${r.visit.slice(0, 8)}  ${r.tag}${r.limit ? ` (${r.limit})` : ''}  ${cost}${gate}`);
+    console.log(`\n${r.rowKey.slice(0, 19)}  visit ${r.visit.slice(0, 8)}  ${r.tag}  ${cost}${gate}`);
     console.log(`  Q${r.pasted ? ' (pasted)' : ''}: ${clean(r.message)}`);
     console.log(`  A: ${clean(r.answer)}${r.passages ? `\n  passages: ${clean(r.passages)}` : ''}`);
   }

@@ -104,13 +104,14 @@ flowchart TD
 
 A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Cloudflare Turnstile widget. Set the widget to Invisible mode in the Cloudflare dashboard, so visitors never see a checkbox. The function checks it once and returns `{ visit, questions }`: a signed visit token and the question limit.
 
-`POST /api/chat` takes `{ visit, message, conversation? }` and answers with server-sent events (`api/src/chat/types.ts`): pieces of the answer while the model writes it, then the reply with a source tag, the answer, numbered citations, job-match requirements and suggestions. The reply is what counts; the pieces only fill the wait. It has to be `text/event-stream`: Static Web Apps holds any other response back until it is complete.
+`POST /api/chat` takes `{ visit, message, conversation? }` and answers with server-sent events (`api/src/chat/types.ts`): pieces of the answer while the model writes it, then the reply with its tag, the answer, job-match requirements and, for an off-topic message, questions to try instead. Passage ids stay on the server, in the question log. The reply is what counts; the pieces only fill the wait. It has to be `text/event-stream`: Static Web Apps holds any other response back until it is complete.
 
-1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the longest history, the full output cap) and is booked at its real cost once the answer is in. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
+1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the site-wide limit per minute it asks to try again in a minute. Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the longest history, the full output cap) and is booked at its real cost once the answer is in. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
 
    Earlier turns come from the `turns` table, one partition per visit, never from the request, so a visitor can't write the assistant's side. `conversation` counts up on "Start over", which starts an empty history. Only answered questions are kept, and rows are deleted after two days.
 2. The gate (Microsoft-Decision-1.1 in Microsoft Foundry) scores the new message and the last three turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
 3. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON: the tag and passage ids first, then the answer.
+   The gate and the answer model share one deadline of 32 seconds from when the function starts, because Static Web Apps cuts a request at 45 and a cold start takes part of that.
 4. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer", and none of its text is sent ahead.
 
 "Send Jens this question" is a mailto link with the question filled in; there is no email service.
@@ -152,6 +153,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `VISIT_HOURS` | `12` | How long a visit token lasts (at most 48, the counters are kept two days) |
 | `QUESTIONS_PER_VISIT` | `30` | Visit limit ("Limit reached") |
 | `QUESTIONS_PER_IP_HOUR` / `QUESTIONS_PER_IP_DAY` | `40` / `100` | Per IP address, across visits |
+| `QUESTIONS_PER_MINUTE` | `10` | Site-wide cap per minute, under Foundry's tokens-per-minute quota. One busy visitor can use it up for the others for a few minutes; accepted |
 | `QUESTIONS_PER_DAY` | `1000` | Site-wide cap per UTC day |
 | `DAILY_BUDGET_USD` | `0.5` | Site-wide spend per UTC day |
 | `ANSWER_PRICE_INPUT_PER_MTOK` / `ANSWER_PRICE_OUTPUT_PER_MTOK` | `0.1` / `0.5` | Answer model prices in dollars per million tokens (Claude Haiku 5.5) |
@@ -160,7 +162,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 
 ## Question log
 
-Every question goes to the `questions` table in the same storage account, one partition per UTC day: the message, the reply's tag and text, cited passages, job-match requirements, the gate's scores, the limit that stopped it if any, the cost in micro-dollars and the visit id. No IP address or name.
+Every question goes to the `questions` table in the same storage account, one partition per UTC day: the message, the reply's tag and text, cited passages, job-match requirements, the gate's scores, the cost in micro-dollars and the visit id. No IP address or name.
 
 To read it:
 
@@ -171,7 +173,7 @@ STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions -
 
 Or open the table in the Azure portal (storage account, Storage browser, Tables).
 
-Rows older than `QUESTION_RETENTION_DAYS` are deleted by the chat once a day, and by `.github/workflows/purge-questions.yml` every night (which also deletes counters and turns older than 2 days), which needs the repository secret `STORAGE_CONNECTION_STRING`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too.
+Rows older than `QUESTION_RETENTION_DAYS` are deleted by `.github/workflows/purge-questions.yml` every night, together with counters and turns older than 2 days. It needs the repository secret `STORAGE_CONNECTION_STRING`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too. GitHub switches scheduled workflows off after 60 days without a commit (it emails first); re-enable it under Actions, or the 30-day deletion stops.
 
 ## Checks
 
@@ -206,6 +208,15 @@ Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests,
 ## Deploy
 
 A push to `main` builds and deploys the site and the API to Azure Static Web Apps (free plan), then calls `/api/health`. Each pull request gets its own preview environment, removed when the pull request closes. The workflow needs the repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN` (the deployment token of the Static Web App).
+
+### Keeping the API warm
+
+The managed functions scale to zero when nobody uses them, and the first question after that waits for a new host. A Logic App in `infra/keep-warm.bicep` calls `/api/health` every 5 minutes, so the host stays up. Deploy it once:
+
+```sh
+az deployment group create --resource-group <resource group of the Static Web App> \
+  --template-file infra/keep-warm.bicep --parameters siteUrl=https://<your site>
+```
 
 ## License
 

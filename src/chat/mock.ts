@@ -1,43 +1,34 @@
 // Canned replies for `npm run dev:mock`. Quotes come from docs/content.json; never part of the production build.
 // Trigger words: "real-time", "outside"/"hobbies", "fit"/"vacancy", "fail", "weather", "limit". Anything else is "Not in the CV".
 import content from '../../docs/content.json';
-import type { ChatReply, Citation } from '@api/chat/types';
+import type { ChatReply } from '@api/chat/types';
 import { noAnswer, type Question } from './api';
+import { OUTSIDE, TRY_INSTEAD } from '@api/chat/copy';
 import { QUESTIONS_PER_VISIT, limitText } from './copy';
 
-const orise = content.experience.find((e) => e.id === 'orise')!;
 const hobbies = content.personal.find((p) => p.id === 'hobbies')!;
 
-const cite = (n: number, passageId: string, location: string, text: string): Citation => ({ n, passageId, location, text });
-
 function reply(tag: ChatReply['tag'], answer: string, extra: Partial<ChatReply> = {}): ChatReply {
-  return { tag, answer, citations: [], requirements: [], suggestions: [], ...extra };
+  return { tag, answer, requirements: [], suggestions: [], ...extra };
 }
 
 function answerFor({ message }: Question): ChatReply {
   if (/\bfit|vacancy/i.test(message)) {
     return reply('checked_against_cv', 'A good part of this vacancy is backed by the CV. One requirement has nothing behind it.', {
       requirements: [
-        { ref: 'R1', text: 'Angular and TypeScript', evidence: 'backed', passageIds: ['experience.orise.stack'] },
-        { ref: 'R2', text: 'Azure', evidence: 'backed', passageIds: ['skills.cloud-azure'] },
-        { ref: 'R3', text: 'React', evidence: 'thin', passageIds: ['skills.frontend-react'] },
-        { ref: 'R4', text: 'Kubernetes', evidence: 'none', passageIds: [] },
+        { text: 'Angular and TypeScript', evidence: 'backed' },
+        { text: 'Azure', evidence: 'backed' },
+        { text: 'React', evidence: 'thin' },
+        { text: 'Kubernetes', evidence: 'none' },
       ],
-      suggestions: ['What did he build at Orise?'],
     });
   }
   if (/real-?time/i.test(message)) {
-    return reply('from_cv', 'Yes. At Orise he built a **real-time monitoring platform** for industrial machines:\n- telemetry ingestion in .NET, stored in ADX\n- live data flows on SignalR and Event Hub', {
-      citations: [
-        cite(1, 'experience.orise.built', 'Experience · Orise', orise.built!),
-        cite(2, 'experience.orise.responsibilities', 'Experience · Orise', orise.responsibilities![3]),
-      ],
-      suggestions: ['Which stack did he use there?', 'Did he set up the architecture?'],
-    });
+    return reply('from_cv', 'Yes. At Orise he built a **real-time monitoring platform** for industrial machines:\n- telemetry ingestion in .NET, stored in ADX\n- live data flows on SignalR and Event Hub');
   }
-  if (/outside|hobb/i.test(message)) return reply('personal', `In his words: "${hobbies.text}"`, { suggestions: ['What music does he like?'] });
+  if (/outside|hobb/i.test(message)) return reply('personal', `In his words: "${hobbies.text}"`);
   if (/fail/i.test(message)) return noAnswer;
-  if (/weather/i.test(message)) return reply('outside', "I only answer questions about Jens: his work, his skills and what he's like to work with.", { suggestions: ['Has he built anything real-time?', 'Who is he outside work?'] });
+  if (/weather/i.test(message)) return reply('outside', OUTSIDE, { suggestions: TRY_INSTEAD });
   if (/limit/i.test(message)) return reply('limit', limitText(QUESTIONS_PER_VISIT));
   return reply('not_in_cv', "That isn't on his CV.");
 }

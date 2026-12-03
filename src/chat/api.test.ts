@@ -11,7 +11,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
 });
 
-const reply = { tag: 'not_in_cv', answer: "The CV doesn't say.", citations: [], requirements: [], suggestions: [] };
+const reply = { tag: 'not_in_cv', answer: "The CV doesn't say.", requirements: [], suggestions: [] };
 
 /** A response that arrives in these chunks. */
 function streamed(chunks: string[]) {
@@ -40,8 +40,34 @@ describe('postChat', () => {
     expect((await postChat({ message: 'Q?' })).tag).toBe('no_answer');
   });
 
+  it('asks once more when the API fails before it answers', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('network')).mockResolvedValueOnce(streamed([`data: ${JSON.stringify({ reply })}\n\n`]));
+    expect(await postChat({ message: 'Q?' })).toEqual(reply);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 502 })).mockResolvedValueOnce(new Response(null, { status: 502 }));
+    expect((await postChat({ message: 'Q?' })).tag).toBe('no_answer');
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 })).mockResolvedValueOnce(streamed([`data: ${JSON.stringify({ reply })}\n\n`]));
+    expect(await postChat({ message: 'Q?' })).toEqual(reply);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+  });
+
+  it('does not ask again after a slow failure', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(45_000);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 504 }));
+    expect((await postChat({ message: 'Q?' })).tag).toBe('no_answer');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    now.mockRestore();
+  });
+
+  it('does not ask again when the chat is switched off or the answer broke off', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    await postChat({ message: 'Q?' });
+    fetchMock.mockResolvedValueOnce(streamed(['data: {"text":"The CV "}\n\n']));
+    await postChat({ message: 'Q?' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('renews the visit once on 401 and asks again', async () => {
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 })).mockResolvedValueOnce(new Response(null, { status: 500 }));
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 })).mockResolvedValueOnce(new Response(null, { status: 400 }));
     await postChat({ message: 'Q?' });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect([visitOf(0), visitOf(1)]).toEqual(['old', 'new']);

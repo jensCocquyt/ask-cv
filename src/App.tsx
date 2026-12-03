@@ -9,8 +9,8 @@ export function App() {
     <Chat>
       <div className="page">
         <header className="top-bar">
-          <p className="eyebrow" data-passage="identity.eyebrow">
-            {identity.eyebrow}
+          <p className="eyebrow">
+            {keepHyphenatedWords(identity.eyebrow)}
           </p>
           <nav className="top-links" aria-label="Page links">
             <a className="quiet-link" href={`mailto:${contact.email}`}>
@@ -24,7 +24,7 @@ export function App() {
         <main>
           <div className="header">
             <h1 className="name">{identity.name}</h1>
-            <p className="intro" data-passage="identity.intro">
+            <p className="intro">
               {identity.intro}
             </p>
             <img className="portrait" src="/portrait.jpg" alt={`Portrait of ${identity.name}`} />
@@ -54,4 +54,9 @@ export function App() {
       </div>
     </Chat>
   );
+}
+
+// "full-stack" must not break at its hyphen on narrow screens.
+function keepHyphenatedWords(text: string) {
+  return text.split(/(\S+-\S+)/).map((part, i) => (i % 2 ? <span key={i} className="no-break">{part}</span> : part));
 }

@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import type { Degree, Role, SkillEntry } from './content';
 
-// The CV: skills, experience, education. data-passage holds the passage id the assistant cites (see api/src/chat/content.ts).
+// The CV: skills, experience, education.
 
 /** "February 2024 – now" → "2024 – now", "April 2018 – October 2018" → "2018" */
 export function years(period: string) {
@@ -32,7 +32,7 @@ function Skills({ skills }: { skills: SkillEntry[] }) {
             {entries.map((entry, i) => (
               <Fragment key={entry.id}>
                 {i > 0 && ', '}
-                <span id={`skills.${entry.id}`} tabIndex={-1} data-passage={`skills.${entry.id}`}>
+                <span id={`skills.${entry.id}`} tabIndex={-1}>
                   {entry.skills.join(', ')}
                 </span>
               </Fragment>
@@ -53,7 +53,6 @@ function underEmployer(experience: Role[], index: number) {
 function RoleRow({ role, client }: { role: Role; client: boolean }) {
   const passage = `experience.${role.id}`;
   // The line shows what was built, or else the first responsibility; the card lists what the line doesn't.
-  // In the second case the responsibilities passage is the line plus the list.
   const lead = role.built ?? role.responsibilities?.[0];
   const rest = role.built ? role.responsibilities : role.responsibilities?.slice(1);
   const viaEmployer = role.relation?.startsWith('via');
@@ -64,7 +63,7 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
           <span className="role-line">
             <span className="date">{years(role.period)}</span>
             <strong className="company">{role.company}</strong>
-            <span className="built" data-passage={role.built ? `${passage}.built` : `${passage}.responsibilities`}>
+            <span className="built">
               {lead}
             </span>
             <Chevron />
@@ -73,27 +72,27 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
         <div className="role-card">
           <p className="role-head">
             <span>
-              <strong data-passage={`${passage}.role`}>{role.role}</strong>
+              <strong>{role.role}</strong>
               {viaEmployer && (
-                <span className="meta" data-passage={`${passage}.relation`}>
+                <span className="meta">
                   {' · '}
                   {role.relation}
                 </span>
               )}
             </span>
-            <span className="meta" data-passage={`${passage}.period`}>
+            <span className="meta">
               {role.period}
             </span>
           </p>
           {rest && rest.length > 0 && (
-            <ul className="duties" data-passage={`${passage}.responsibilities`}>
+            <ul className="duties">
               {rest.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
           )}
           {role.stack && (
-            <ul className="stack" data-passage={`${passage}.stack`}>
+            <ul className="stack">
               {role.stack.map((item) => (
                 <li className="tag tag--status" key={item}>
                   {item}
@@ -102,7 +101,7 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
             </ul>
           )}
           {role.note && (
-            <p className="meta" data-passage={`${passage}.note`}>
+            <p className="meta">
               {role.note}
             </p>
           )}
@@ -131,7 +130,7 @@ export function Cv({ experience, skills, education }: { experience: Role[]; skil
         <h2 id="education-title">Education</h2>
         <ul className="rows">
           {education.map((degree) => (
-            <li className="row degree-row" key={degree.id} id={`education.${degree.id}`} tabIndex={-1} data-passage={`education.${degree.id}`}>
+            <li className="row degree-row" key={degree.id} id={`education.${degree.id}`} tabIndex={-1}>
               <span className="date">{degree.period}</span>
               <strong>{degree.degree}</strong>
               <span className="meta">{degree.school}</span>

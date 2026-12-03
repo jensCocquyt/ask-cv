@@ -89,8 +89,9 @@ async function run(c: EvalCase): Promise<string[]> {
     let streamed = '';
     await turn();
     const { reply: raw } = await answer(question, (text) => (streamed += text));
-    const reply = raw && groundReply(raw, content);
-    failures.push(...checkReply(c, reply));
+    const grounded = raw && groundReply(raw, content);
+    const reply = grounded?.reply;
+    failures.push(...checkReply(c, grounded));
     // The panel shows the text while it is written: it has to be the answer, and nothing when the reply isn't usable.
     if (streamed !== (reply ? raw!.answer : '')) failures.push(`streamed: ${JSON.stringify(streamed)}`);
     if (reply) failures.push(...(await judge(c, reply)));

@@ -246,7 +246,7 @@
       "id": "team-role",
       "topic": "My role in a team",
       "draft": true,
-      "text": "In a team I often end up setting up the architecture and the shared foundations others build on, like the Nx workspace at Attentia and the base application at Orise."
+      "text": "In a team I often end up setting up the frontend foundations others build on, like the Nx workspace at Attentia and the base application at Orise."
     },
     {
       "id": "proudest",

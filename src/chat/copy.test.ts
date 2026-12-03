@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import content from '../../docs/content.json';
-import { EMAIL, PRIVACY, QUESTIONS_PER_VISIT, RETENTION_DAYS, mailto } from './copy';
+import { EMAIL, LINKS, PRIVACY, QUESTIONS_PER_VISIT, RETENTION_DAYS, mailto } from './copy';
 
 describe('chat copy', () => {
   it('matches docs/content.json', () => {
@@ -10,6 +10,12 @@ describe('chat copy', () => {
     expect(RETENTION_DAYS).toBe(settings.question_retention_days);
     expect(PRIVACY).toBe(settings.privacy);
     expect(PRIVACY).toMatch(/[^.]contact me\.$/); // ChatPanel swaps this ending for the email link
+  });
+
+  it('links exactly the URLs in the published passages', () => {
+    const texts = [...content.personal, ...content.opinions].filter((p) => !('draft' in p && p.draft)).map((p) => p.text);
+    const urls = texts.flatMap((t) => t.match(/https:\/\/\S+[\w/]/g) ?? []);
+    expect([...LINKS].sort()).toEqual([...new Set(urls)].sort());
   });
 });
 

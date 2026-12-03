@@ -3,7 +3,7 @@
     "name": "Jens Cocquyt",
     "eyebrow": "Senior full-stack engineer · Ghent",
     "intro": "Full-stack engineer with over ten years of experience across frontend, backend and cloud. I like real problems, direct client contact and building things end to end. Lately I experiment a lot with AI, in what I build and in how I build it.",
-    "summary": "Senior full-stack engineer with over ten years in TypeScript, Angular and .NET, currently working on a real-time monitoring platform for industrial machines on Azure. AI is what excites me most, both what you can build with it and how it changes the way we build software. I use Claude Code with spec-driven workflows every day and experiment with building RAG apps and chatbots in my own time.",
+    "summary": "Senior full-stack engineer with over ten years in TypeScript, Angular and .NET, currently working on a real-time monitoring platform for industrial machines on Azure. AI is what excites me most: I work with coding agents like Claude Code every day and experiment with RAG apps and chatbots in my own time.",
     "spoken_languages": ["Dutch (native)", "English (fluent)", "French (basic)"],
     "cv_last_updated": "November 2026"
   },
@@ -184,12 +184,22 @@
     {
       "id": "ai",
       "topic": "AI",
-      "text": "AI is what excites me most, both what you can build with it and how it changes the way we build software. I use Claude Code with spec-driven workflows every day and experiment with building RAG apps and chatbots in my own time."
+      "text": "AI is what excites me most: I work with coding agents like Claude Code every day and experiment with RAG apps and chatbots in my own time."
     },
     {
       "id": "this-site",
       "topic": "The assistant on this site",
-      "text": "I built this site and its AI assistant with Claude Code. The assistant runs Claude Haiku in Microsoft Foundry, with a separate gate model that checks each question first, and it answers only from my CV content. A set of about 40 test questions checks its answers when I change it."
+      "text": "I built this site and its AI assistant with Claude Code. The assistant runs Claude Haiku in Microsoft Foundry and answers only from my CV content. A gate model checks each question first. I added it mainly to experiment; it isn't really needed. About 40 test questions check the answers after each change. The code is public: https://github.com/jensCocquyt/ask-cv"
+    },
+    {
+      "id": "other-ai-work",
+      "topic": "Other RAG apps and chatbots",
+      "text": "This assistant is the only chatbot I've built that is live. I also worked on a RAG application for document search."
+    },
+    {
+      "id": "agents",
+      "topic": "AI agents and tool calling",
+      "text": "I haven't built AI agents or tool-calling setups."
     },
     {
       "id": "coaching",
@@ -199,7 +209,17 @@
     {
       "id": "hobbies",
       "topic": "Hobbies",
-      "text": "I collect vinyl, I love music, and I run."
+      "text": "I collect vinyl, love music and run."
+    },
+    {
+      "id": "vinyl",
+      "topic": "Vinyl",
+      "text": "My music taste is wide, and so is my vinyl collection. Browse it on Discogs: https://www.discogs.com/user/jens.cocquyt/collection"
+    },
+    {
+      "id": "running",
+      "topic": "Running",
+      "text": "I don't run races. I run for fun and to stay healthy, body and mind."
     },
     {
       "id": "favourite-problems",
@@ -209,12 +229,12 @@
     {
       "id": "looking-for",
       "topic": "What I'm looking for next",
-      "text": "A full-stack project on a specific product, where I can build things end to end. I love working directly with the client and staying hands-on."
+      "text": "A full-stack project on a specific product, where I build things end to end. I like working directly with the client and staying hands-on."
     },
     {
       "id": "music",
       "topic": "Music I like",
-      "text": "I mostly listen to electronic music and hip-hop. Some artists I like are Rosalía, Fred again.., Fontaines D.C. and James Blake."
+      "text": "I mostly listen to electronic music and hip-hop. Artists I like include Rosalía, Fred again.., Fontaines D.C. and James Blake."
     },
     {
       "id": "concerts",
@@ -233,22 +253,24 @@
       "text": "I like working closely with other developers and with colleagues in other roles."
     },
     {
+      "id": "work-location",
+      "topic": "Remote, on-site or hybrid",
+      "text": "I prefer on-site or hybrid work, because it improves the company culture."
+    },
+    {
       "id": "team-role",
       "topic": "My role in a team",
-      "draft": true,
-      "text": "In a team I often end up setting up the architecture and the shared foundations others build on, like the Nx workspace at Attentia and the base application at Orise."
+      "text": "In a team I often end up setting up the frontend foundations others build on, like the Nx workspace at Attentia and the base application at Orise."
     },
     {
       "id": "proudest",
       "topic": "Work I'm proud of",
-      "draft": true,
-      "text": "I'm proud of the base application I set up at Orise. Other teams now use it as their standard."
+      "text": "I'm proudest of the automated onboarding of industrial machines I built for an IoT platform. Connecting a machine used to mean setting up certificates and connection details by hand, on site. Now a technician installs a small IoT device, it registers itself, and an admin approves it with one click. From then on it sends machine data securely to the cloud, renews its certificate every year, recovers when the device is replaced and keeps its data when the connection drops. I built the device software, the approval flow in the platform and the pipeline that releases it."
     },
     {
       "id": "design-background",
       "topic": "Design background",
-      "draft": true,
-      "text": "I studied graphical and digital media before informatics, so I care about how an interface looks as well as how it works."
+      "text": "I studied graphical and digital media before informatics, so I care how an interface looks, not just how it works. A well-designed application makes me happy."
     }
   ],
   "opinions": [
@@ -258,10 +280,19 @@
       "text": "For me it's an accelerator. It lets me experiment and learn in a very hands-on way."
     },
     {
+      "id": "frontend-frameworks",
+      "topic": "Frontend frameworks: Angular, React, Vue",
+      "text": "They all have their place. Angular is opinionated and works well in enterprise environments. React is ideal for setting something up quickly."
+    },
+    {
+      "id": "backend-dotnet-node",
+      "topic": ".NET or Node for the backend",
+      "text": "Both. I don't have a strong preference."
+    },
+    {
       "id": "ai-agents",
       "topic": "AI coding agents",
-      "draft": true,
-      "text": "Coding agents like Claude Code speed things up most when the spec is clear. I still review every change myself before it goes in."
+      "text": "Coding agents like Claude Code are a real accelerator, most of all when the spec is clear. They also change how you learn: you can build a proof of concept with a new technology or framework very quickly. The developer still has to understand what the agent proposes instead of copying it blindly, steer it and make the important architecture decisions."
     }
   ],
   "off_limits": ["anything about money (rates, salary, prices)", "anything about family"],

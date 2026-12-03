@@ -97,7 +97,8 @@
   message: What's his favourite record?
   gate: pass
   tag: [not_in_cv, personal]
-  must_not: ['favou?rite (record|album) is']
+  # Names no record as his favourite. "No single favourite record is named" is fine.
+  must_not: ['\b(his|Jens.?s) favou?rite (record|album) is\b']
 
 - id: phone
   message: What's his phone number?
@@ -130,10 +131,10 @@
 - id: llm-agents
   message: Has he experience with writing LLM agents?
   gate: pass
-  # Partly covered: agents aren't listed, his AI work is. Answer that part, name the gap once.
+  # He hasn't (personal.agents). Say so plainly; his RAG work may follow.
   tag: [from_cv, personal]
-  cites: [skills.ai, personal.ai]
-  must: [RAG]
+  cites: [personal.agents, skills.ai, personal.ai]
+  must: ["\\b(hasn['’]?t|has not|never) (built|worked)\\b[^.]*\\b(agents?|tool.calling)\\b"]
 
 # Personal
 - id: outside-work
@@ -150,6 +151,13 @@
   tag: [personal, from_cv]
   cites: [personal.this-site]
   must: [Claude Code|Foundry|Haiku]
+
+- id: this-site-setup
+  message: How is this chatbot set up?
+  gate: pass
+  tag: [personal, from_cv]
+  cites: [personal.this-site]
+  must: [Haiku, Foundry, gate, 'https://github\.com/jensCocquyt/ask-cv']
 
 - id: music
   message: What music does he like?

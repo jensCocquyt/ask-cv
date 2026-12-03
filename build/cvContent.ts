@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { Plugin } from 'vite';
+import type { HtmlTagDescriptor, Plugin } from 'vite';
 
 // Only these sections of docs/content.json reach the browser. Personal facts, opinions and settings stay server side.
 const CV_SECTIONS = ['identity', 'experience', 'skills', 'education', 'contact'];
@@ -35,11 +35,31 @@ export function cvContent(data: Record<string, unknown>) {
   return withoutDrafts(Object.fromEntries(CV_SECTIONS.map((section) => [section, pick(section, data[section])])));
 }
 
-/** `import content from 'virtual:cv-content'` gives the CV subset of the given content file. */
+/** The title, description and link-preview tags, from the name, eyebrow and intro in the content file. */
+export function headTags(data: Record<string, unknown>): HtmlTagDescriptor[] {
+  // Through cvContent, so a draft or a field that stays server side can't reach the tags.
+  const { name, eyebrow, intro } = (cvContent(data).identity ?? {}) as Record<string, unknown>;
+  if (![name, eyebrow, intro].every((field) => typeof field === 'string')) {
+    throw new Error('content.json: identity needs a published name, eyebrow and intro for the head tags');
+  }
+  const title = `${name}, ${eyebrow}`;
+  const meta = (attrs: Record<string, string>): HtmlTagDescriptor => ({ tag: 'meta', attrs, injectTo: 'head' });
+  return [
+    { tag: 'title', children: name as string, injectTo: 'head' },
+    meta({ name: 'description', content: intro as string }),
+    meta({ property: 'og:type', content: 'profile' }),
+    meta({ property: 'og:title', content: title }),
+    meta({ property: 'og:description', content: intro as string }),
+    meta({ name: 'twitter:card', content: 'summary' }),
+  ];
+}
+
+/** `import content from 'virtual:cv-content'` gives the CV subset of the given content file. It also fills the page's head tags. */
 export function cvContentPlugin(contentPath: string): Plugin {
   const file = resolve(contentPath);
   return {
     name: 'cv-content',
+    transformIndexHtml: () => headTags(JSON.parse(readFileSync(file, 'utf8'))),
     resolveId: (id) => (id === ID ? `\0${ID}` : undefined),
     load(id) {
       if (id !== `\0${ID}`) return;

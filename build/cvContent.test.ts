@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cvContent } from './cvContent';
+import { cvContent, headTags } from './cvContent';
 
 const content = JSON.parse(readFileSync('docs/content.json', 'utf8'));
 
@@ -24,5 +24,21 @@ describe('cvContent', () => {
   it('exposes no contact field beyond email, LinkedIn and GitHub', () => {
     const { contact } = cvContent(content) as { contact: object };
     expect(Object.keys(contact).sort()).toEqual(['call_to_action', 'email', 'github', 'linkedin']);
+  });
+});
+
+describe('headTags', () => {
+  it('fills the description and link preview from the content file, never from text of its own', () => {
+    const all = headTags(content);
+    expect(all.find((tag) => tag.tag === 'title')?.children).toBe(content.identity.name);
+    const tags = all.map((tag) => (tag.attrs ?? {}) as Record<string, string>);
+    expect(tags.find((a) => a.name === 'description')?.content).toBe(content.identity.intro);
+    expect(tags.find((a) => a.property === 'og:title')?.content).toContain(content.identity.name);
+    expect(tags.find((a) => a.property === 'og:description')?.content).toBe(content.identity.intro);
+  });
+
+  it('refuses to build tags from a draft intro', () => {
+    const identity = { ...content.identity, intro: { draft: true, text: 'x' } };
+    expect(() => headTags({ ...content, identity })).toThrow(/identity needs/);
   });
 });

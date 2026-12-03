@@ -86,6 +86,33 @@
   --skill-stack-pad: 10px;
   --target: 44px;              /* minimum touch target */
 
+  /* Spacing: gaps, padding and margins that have no name of their own. The number is the size in px. */
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-56: 56px;
+
+  /* Small parts */
+  --hairline: 1px;             /* quiet rules and borders */
+  --focus-offset: 2px;         /* between a control and its focus ring */
+  --underline-offset: 3px;
+  --radius-pill: 999px;
+  --count-size: 22px;          /* the answer count on the Ask button */
+  --count-line: 20px;
+  --count-pad: 7px;
+  --dot: 8px;                  /* the three waiting dots */
+  --dot-gap: 5px;
+  --turnstile-bottom: 96px;    /* a Turnstile challenge, above the message box */
+
   /* Elevation */
   --shadow-ask: 0 6px 18px rgba(22, 24, 27, 0.16);
 

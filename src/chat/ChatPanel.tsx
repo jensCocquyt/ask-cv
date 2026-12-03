@@ -19,6 +19,8 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   const log = useRef<HTMLDivElement>(null);
   const limited = visit.limited;
   const last = visit.messages.at(-1);
+  const waiting = visit.pending && !visit.writing;
+  const slow = useSlowWait(waiting);
 
   useEffect(warmUp, []);
 
@@ -67,7 +69,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
           ),
         )}
 
-        {visit.pending && !visit.writing && <Waiting />}
+        {waiting && <Waiting slow={slow} />}
         {/* Hidden from screen readers while it grows: the status below says it is being written, then they hear the finished answer once. */}
         {visit.pending && visit.writing && (
           <div className="bubble bubble--ai bubble--writing" aria-hidden="true">
@@ -83,7 +85,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
       </div>
       {/* Always mounted: a live region is only announced reliably when its text changes. */}
       <p className="visually-hidden" role="status">
-        {waitingText(visit.pending, visit.writing)}
+        {waitingText(visit.pending, visit.writing, slow)}
       </p>
 
       <Composer limited={limited} busy={visit.pending} followUp={visit.messages.length > 0} onSend={send} />
@@ -91,16 +93,25 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   );
 }
 
-/** After this long without a word, the dots say what is going on. Most answers start within 3 s (measured 2026-12-03). */
+/** After this long without a word, the dots say what is going on. Most answers start within 3 s. */
 const SLOW_WAIT_MS = 4000;
 
-/** The dots while the answer is on its way. Mounted per question, so the timer starts over each time. */
-function Waiting() {
+/** True once the visitor has waited SLOW_WAIT_MS for the first word of this answer. */
+function useSlowWait(waiting: boolean) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
+    if (!waiting) return;
     const timer = setTimeout(() => setSlow(true), SLOW_WAIT_MS);
-    return () => clearTimeout(timer);
-  }, []);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [waiting]);
+  return slow;
+}
+
+/** The dots while the answer is on its way. */
+function Waiting({ slow }: { slow: boolean }) {
   return (
     <div className="bubble bubble--ai waiting" aria-hidden="true">
       <span className="dots">
@@ -111,9 +122,10 @@ function Waiting() {
   );
 }
 
-function waitingText(pending: boolean, writing: string) {
+function waitingText(pending: boolean, writing: string, slow: boolean) {
   if (!pending) return '';
-  return writing ? 'Writing the answer' : 'Waiting for the answer';
+  if (writing) return 'Writing the answer';
+  return slow ? SLOW_WAIT : 'Waiting for the answer';
 }
 
 function questionBefore(messages: Message[], index: number) {

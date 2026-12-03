@@ -183,20 +183,25 @@
 
 /* With reduced motion the words stay muted and the dots stay as above: dark to light. */
 @media (prefers-reduced-motion: no-preference) {
-  .waiting__text {
-    background: linear-gradient(90deg, var(--dot-3) 35%, var(--ink) 50%, var(--dot-3) 65%);
-    background-size: 250% 100%;
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    animation: shimmer var(--shimmer) linear infinite;
-  }
   .dots i {
     background: var(--muted);
     animation: dot-pulse var(--dot-pulse) ease-in-out infinite;
   }
   .dots i:nth-child(2) { background: var(--muted); animation-delay: calc(var(--dot-pulse) / 6); }
   .dots i:nth-child(3) { background: var(--muted); animation-delay: calc(var(--dot-pulse) / 3); }
+}
+/* The sweep needs text clipping; without it, or in forced colours, the word stays plain muted text. */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .waiting__text {
+      background: linear-gradient(90deg, var(--muted) 35%, var(--ink) 50%, var(--muted) 65%);
+      background-size: 250% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmer var(--shimmer) linear infinite;
+    }
+  }
 }
 @keyframes shimmer {
   from { background-position: 100% 0; }

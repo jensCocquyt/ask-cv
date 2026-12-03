@@ -13,6 +13,7 @@ const fromCv: ChatReply = {
 const notInCv: ChatReply = { tag: 'not_in_cv', answer: "The CV doesn't say.", requirements: [], suggestions: [] };
 
 let fetchMock: ReturnType<typeof vi.fn>;
+let pings = 0;
 
 function respond(status: number, body?: unknown) {
   fetchMock.mockResolvedValueOnce(new Response(body === undefined ? null : JSON.stringify(body), { status }));
@@ -34,7 +35,9 @@ beforeEach(() => {
   sessionStorage.clear();
   sessionStorage.setItem('ask-jens.token', 'v1');
   fetchMock = vi.fn();
-  vi.stubGlobal('fetch', fetchMock);
+  pings = 0;
+  // The wake-up ping is counted apart, so it doesn't take the responses queued for the chat.
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === '/api/health' ? Promise.resolve(new Response(String(++pings))) : (fetchMock as unknown as typeof fetch)(url, init)));
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   Element.prototype.scrollTo = () => {};
 });
@@ -54,6 +57,12 @@ describe('Chat', () => {
     open();
     await vi.waitFor(() => expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/visit']));
     delete window.turnstile;
+  });
+
+  it('wakes the API when the chat opens, also with a visit already stored', () => {
+    open();
+    expect(pings).toBe(1);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('opens with starter questions and focuses the message box', () => {

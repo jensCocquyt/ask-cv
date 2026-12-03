@@ -11,8 +11,15 @@ const botCheckFailed: ChatReply = { ...noAnswer, answer: BOT_CHECK_FAILED };
 
 /** Starts the bot check and wakes the API while the visitor is still typing, so the first answer doesn't wait for both. */
 export function warmUp() {
-  if (!mock) visitToken().catch(() => {});
+  if (mock) return;
+  // A stored visit skips /api/visit, so this is what wakes an API that went idle.
+  fetch('/api/health').catch(() => {});
+  visitToken().catch(() => {});
 }
+
+// What Static Web Apps returns when the function host didn't come up (a cold start). 503 is the chat switched off.
+const NOT_STARTED = new Set([500, 502, 504]);
+const RETRY_MS = 1000;
 
 /** POST /api/chat. onText gets the answer piece by piece while it is written. Never throws: any failure is "No answer". */
 export async function postChat(question: Question, onText: (text: string) => void = () => {}): Promise<ChatReply> {
@@ -25,7 +32,12 @@ export async function postChat(question: Question, onText: (text: string) => voi
     return botCheckFailed;
   }
   try {
-    const res = await post('/api/chat', question);
+    let res = await post('/api/chat', question).catch(() => null);
+    // Nothing was answered or booked yet, so asking once more is safe.
+    if (!res || NOT_STARTED.has(res.status)) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+      res = await post('/api/chat', question);
+    }
     return res.ok && res.body ? await readReply(res.body, onText) : noAnswer;
   } catch {
     return noAnswer;

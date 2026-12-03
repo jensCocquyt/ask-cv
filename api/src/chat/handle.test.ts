@@ -4,7 +4,7 @@ import { readConfig } from './config';
 import type { CompiledContent } from './content';
 import type { Gate } from './gate';
 import { BUSY, NO_ANSWER, OUTSIDE } from './copy';
-import { BadRequest, answerQuestion, parseRequest, type ChatDeps, type OnText } from './handle';
+import { BadRequest, answerQuestion, parseRequest, questionDeadline, type ChatDeps, type OnText } from './handle';
 import type { History } from './history';
 import { quota } from './quota';
 import { memoryCounters } from './store';
@@ -116,6 +116,18 @@ describe('handleChat', () => {
     const deadline = vi.mocked(d.gate!).mock.calls[0][1];
     expect(deadline).toBeInstanceOf(AbortSignal);
     expect(vi.mocked(d.answer).mock.calls[0][2]).toBe(deadline);
+  });
+
+  it('counts the deadline from when the function started, and skips the models once it has passed', async () => {
+    expect(questionDeadline(Date.now() - 31_000).aborted).toBe(false);
+    const gate = vi.fn<Gate>(async (_q, signal) => {
+      signal?.throwIfAborted();
+      return { pass: true, scores };
+    });
+    const d = deps({ gate });
+    const out = await answerQuestion({ message: 'Name?', conversation: 0 }, d, undefined, questionDeadline(Date.now() - 40_000));
+    expect(out.reply.tag).toBe('no_answer');
+    expect(d.answer).not.toHaveBeenCalled();
   });
 
   it('skips the gate when it is switched off', async () => {

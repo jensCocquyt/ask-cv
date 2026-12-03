@@ -68,8 +68,15 @@ export interface Answered {
   saved: Promise<unknown>;
 }
 
-// Static Web Apps cuts a request at 45 seconds. The gate and the answer model share this much of it.
-const QUESTION_MS = 35_000;
+// Static Web Apps cuts a request at 45 seconds, counted from before the function host is up.
+// Counted from when the function starts, the question gets this much; a cold host boot takes the rest.
+const QUESTION_MS = 32_000;
+
+/** The deadline for a question that reached the function at `startedAt` (ms). */
+export function questionDeadline(startedAt = Date.now()): AbortSignal {
+  const left = startedAt + QUESTION_MS - Date.now();
+  return left > 0 ? AbortSignal.timeout(left) : AbortSignal.abort(new DOMException('The question ran out of time.', 'TimeoutError'));
+}
 
 /** For .catch(): logs why a step failed and carries on without it. */
 function failed(log: ChatDeps['log'], what: string) {
@@ -86,7 +93,12 @@ function stoppedReply(admitted: Admission | void, config: ChatConfig): ChatReply
  * Free checks first, then the gate, the answer model and the grounding check. Every failure becomes "No answer".
  * The reply comes back as soon as it is known. The bookkeeping goes on in `saved`.
  */
-export async function answerQuestion({ message, conversation }: Asked, deps: ChatDeps, onText?: OnText): Promise<Answered> {
+export async function answerQuestion(
+  { message, conversation }: Asked,
+  deps: ChatDeps,
+  onText?: OnText,
+  deadline = questionDeadline(),
+): Promise<Answered> {
   const { config, content, quota, history, log } = deps;
   const reserved = worstCase(message, buildSystemPrompt(content).length, config);
   // Storage trouble fails closed, but as "No answer" rather than a 500.
@@ -100,7 +112,7 @@ export async function answerQuestion({ message, conversation }: Asked, deps: Cha
   // The earlier turns are read only once the limits let the question through. Without them it is answered without context.
   const turns = await history.read(conversation).catch(failed(log, 'reading the turns failed'));
   const question = { message, history: turns ?? [] };
-  const outcome = await ask(question, deps, onText);
+  const outcome = await ask(question, deps, deadline, onText);
   const saved = Promise.all([
     // An unknown cost keeps the full reservation, which already over-counts.
     quota.spend((outcome.cost ?? reserved) - reserved).catch(failed(log, 'booking the cost failed')),
@@ -110,8 +122,7 @@ export async function answerQuestion({ message, conversation }: Asked, deps: Cha
   return { reply: outcome.reply, saved };
 }
 
-async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps, onText?: OnText): Promise<Outcome> {
-  const deadline = AbortSignal.timeout(QUESTION_MS);
+async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps, deadline: AbortSignal, onText?: OnText): Promise<Outcome> {
   const gateCost = gate ? config.prices.gateCall : 0;
   let verdict: Outcome['gate'];
   if (gate) {

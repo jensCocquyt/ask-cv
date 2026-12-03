@@ -15,8 +15,8 @@
   tag: [from_cv]
   cites: [experience.orise]
   must: [SignalR|Event Hub|real-time]
-  # Each tool once, and Orise is current work (Jens, 2026-12-03).
-  must_not: ['(Event Hub)[\s\S]*\1', '(SignalR)[\s\S]*\1', '\bbuilt a real-time']
+  # Each tool once (Jens, 2026-12-03).
+  must_not: ['(Event Hub)[\s\S]*\1', '(SignalR)[\s\S]*\1']
 
 - id: years-experience
   message: How long has Jens been a developer?

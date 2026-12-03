@@ -14,6 +14,9 @@ export const TURNSTILE_PRIVACY = {
   after: ').',
 };
 
+/** Next to the dots when the answer takes longer than usual. */
+export const SLOW_WAIT = "Reading Jens's CV…";
+
 export const STARTERS = ['Has he built anything real-time?', 'Would Jens fit our team?', 'Who is he outside work?'];
 // One copy of the texts the API sends too.
 export { MAX_MESSAGE_CHARS, NO_ANSWER, limitText } from '@api/chat/copy';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '@api/chat/types';
-import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, STARTERS, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
+import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY, SLOW_WAIT, STARTERS, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
 import { warmUp } from './api';
 import { Markdown } from './Markdown';
 import { questionsPerVisit } from './visit';
@@ -67,13 +67,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
           ),
         )}
 
-        {visit.pending && !visit.writing && (
-          <div className="bubble bubble--ai" aria-hidden="true">
-            <span className="dots">
-              <i /> <i /> <i />
-            </span>
-          </div>
-        )}
+        {visit.pending && !visit.writing && <Waiting />}
         {/* Hidden from screen readers while it grows: the status below says it is being written, then they hear the finished answer once. */}
         {visit.pending && visit.writing && (
           <div className="bubble bubble--ai bubble--writing" aria-hidden="true">
@@ -94,6 +88,26 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
 
       <Composer limited={limited} busy={visit.pending} followUp={visit.messages.length > 0} onSend={send} />
     </aside>
+  );
+}
+
+/** After this long without a word, the dots say what is going on. Most answers start within 3 s (measured 2026-12-03). */
+const SLOW_WAIT_MS = 4000;
+
+/** The dots while the answer is on its way. Mounted per question, so the timer starts over each time. */
+function Waiting() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div className="bubble bubble--ai waiting" aria-hidden="true">
+      <span className="dots">
+        <i /> <i /> <i />
+      </span>
+      {slow && <span className="waiting__text">{SLOW_WAIT}</span>}
+    </div>
   );
 }
 

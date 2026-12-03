@@ -132,6 +132,20 @@ describe('Chat', () => {
     expect(screen.queryByText('Yes. At Orise')).toBeNull();
   });
 
+  it('says it is reading the CV when the first word takes more than 4 s', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      open();
+      fetchMock.mockResolvedValueOnce(new Response(new ReadableStream()));
+      await ask('Has he built anything real-time?');
+      expect(screen.queryByText("Reading Jens's CV…")).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(4000));
+      expect(screen.getByText("Reading Jens's CV…")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('labels the closed button "Back to the conversation" once there is an answer', async () => {
     open();
     answerWith(fromCv);

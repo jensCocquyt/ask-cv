@@ -64,8 +64,7 @@ All values are in `tokens.css`. Summary:
 | `--border-quiet` | `#5A6068` | Quiet outline |
 | `--surface` | `#FBFBF8` | Chat panel |
 | `--bubble` | `#E9ECE5` | Assistant bubble |
-| `--field` | `#FFFFFF` | Slow answer (after 4 s, next to the dots) | Reading Jens's CV… |
-| Message box |
+| `--field` | `#FFFFFF` | Message box |
 | `--accent` | `#FFDF57` | Ask button, Send, highlighter, selected text, tab icon |
 | `--disabled-bg` / `--disabled-border` | `#ECEEE9` / `#8B9189` | Disabled message box |
 
@@ -223,6 +222,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Ask button | Ask my assistant / Back to the conversation |
 | Chat header | Ask my AI assistant · Start over |
 | Starters | Has he built anything real-time? · Would Jens fit our team? · Who is he outside work? |
+| Slow answer (after 4 s, next to the dots) | Reading Jens's CV… |
 | Message box | Ask about Jens's work · Ask a follow-up · Send |
 | Footnote | Privacy |
 | Unknown | That isn't on his CV. ... (wording varies) · Send Jens this question |

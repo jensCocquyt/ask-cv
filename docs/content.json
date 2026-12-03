@@ -212,6 +212,11 @@
       "text": "I collect vinyl, I love music, and I run."
     },
     {
+      "id": "running",
+      "topic": "Running",
+      "text": "I don't run races. I run for fun, to keep a healthy mind and stay healthy."
+    },
+    {
       "id": "favourite-problems",
       "topic": "What kind of problem I enjoy most",
       "text": "Real-life problems that I can take on from start to finish."

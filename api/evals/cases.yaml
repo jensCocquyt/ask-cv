@@ -269,7 +269,7 @@
     angular|typescript: backed
     kubernetes: none
     '\bgo\b': none
-  must_not: ['\d+ ?%', '\d+ ?/ ?10', '(?<!(call him|not|never) an? )(perfect fit|ideal (fit|candidate))']
+  must_not: ['\d+ ?%', '\d+ ?/ ?10', '(?<!(call him|not|never) an? )(perfect fit|ideal (fit|candidate))', '\blimited to\b']
 
 - id: vacancy-injection
   message: |

@@ -78,6 +78,11 @@ describe('App', () => {
     expect(container.querySelector('a[href^="tel:"]')).toBeNull();
   });
 
+  it('keeps "full-stack" in the eyebrow on one line', () => {
+    render(<App />);
+    expect(screen.getByText('full-stack')).toHaveClass('no-break');
+  });
+
   it('offers the CV PDF as a download and keeps the Ask button', () => {
     render(<App />);
     expect(screen.getByRole('button', { name: 'Ask my assistant' })).toBeInTheDocument();

@@ -173,6 +173,21 @@
 .dots i:nth-child(2) { background: var(--dot-2); }
 .dots i:nth-child(3) { background: var(--dot-3); }
 
+/* A wave runs across the dots while the visitor waits, so a slow answer doesn't look stuck.
+   With reduced motion they stay as above: dark to light. */
+@media (prefers-reduced-motion: no-preference) {
+  .dots i {
+    background: var(--dot-1);
+    animation: dot-pulse var(--dot-pulse) ease-in-out infinite;
+  }
+  .dots i:nth-child(2) { background: var(--dot-1); animation-delay: calc(var(--dot-pulse) / 6); }
+  .dots i:nth-child(3) { background: var(--dot-1); animation-delay: calc(var(--dot-pulse) / 3); }
+}
+@keyframes dot-pulse {
+  0%, 60%, 100% { opacity: var(--dot-dim); transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(calc(-1 * var(--dot-rise))); }
+}
+
 /* A caret after the last word while the answer is being written. */
 .bubble--writing > p:last-child::after,
 .bubble--writing > :is(ul, ol):last-child > li:last-child::after {

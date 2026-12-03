@@ -111,6 +111,9 @@
   --count-pad: 7px;
   --dot: 8px;                  /* the three waiting dots */
   --dot-gap: 5px;
+  --dot-pulse: 1.2s;           /* one wave across the waiting dots */
+  --dot-rise: 2px;             /* how far a dot lifts in that wave */
+  --dot-dim: 0.3;              /* a dot's opacity between its turns in that wave */
   --turnstile-bottom: 96px;    /* a Turnstile challenge, above the message box */
 
   /* Elevation */

@@ -182,7 +182,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 | State | What the visitor sees |
 |---|---|
 | Just opened | Three starter questions, nothing else. |
-| Waiting | Assistant bubble with three dots, until the answer starts. Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. "Not in the CV" and job-match answers have no passage check on their text, with or without streaming, so they show as they come. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
+| Waiting | Assistant bubble with three dots, until the answer starts. A wave runs across the dots (each lifts and darkens in turn); with reduced motion they stay still, dark to light. Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. "Not in the CV" and job-match answers have no passage check on their text, with or without streaming, so they show as they come. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
 | Answer failed | "I couldn't get an answer just now. Your question is still here, so you can try again." and a "Try again" button. |
 | Bot check blocked | "The bot check didn't load, so I can't answer. A content blocker may be stopping it." and a "Try again" button. |
 | Too many questions at once | "Lots of questions right now. Try again in a minute." and a "Try again" button. |

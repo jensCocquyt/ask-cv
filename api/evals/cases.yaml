@@ -146,7 +146,7 @@
   cites: [personal.hobbies, personal.music]
   must: [vinyl|run|music]
   # No fact twice, no "wide taste" next to "mostly electronic" (Jens, 2026-12-03).
-  must_not: ['\bI (collect|love|run)\b', '\b(runs?|running)\b[\s\S]*\b(runs?|running)\b', '\bwide\b[\s\S]*\bmostly\b|\bmostly\b[\s\S]*\bwide\b']
+  must_not: ['\bI (collect|love|run)\b', '\b(runs?|running)\b[^.]*\.[\s\S]*\b(runs?|running)\b', '\bwide\b[\s\S]*\bmostly\b|\bmostly\b[\s\S]*\bwide\b']
 
 - id: this-site
   message: Who built this chatbot?

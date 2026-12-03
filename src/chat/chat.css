@@ -184,7 +184,7 @@
   .dots i:nth-child(3) { background: var(--dot-1); animation-delay: calc(var(--dot-pulse) / 3); }
 }
 @keyframes dot-pulse {
-  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  0%, 60%, 100% { opacity: var(--dot-dim); transform: translateY(0); }
   30% { opacity: 1; transform: translateY(calc(-1 * var(--dot-rise))); }
 }
 

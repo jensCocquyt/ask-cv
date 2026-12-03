@@ -309,8 +309,9 @@
   .ask-dock {
     right: var(--ask-offset-phone);
     bottom: var(--ask-offset-phone);
-    padding: 0 16px;
+    padding: 0 var(--ask-pad-icon-only);
   }
+  /* Same as .visually-hidden, but only on phone */
   .ask-dock__label {
     position: absolute;
     width: 1px;

@@ -91,6 +91,7 @@
   --ask-height: 52px;
   --ask-offset: 24px;
   --ask-offset-phone: 16px;
+  --ask-pad-icon-only: 16px;  /* phone: 18px icon + 2 × this + 2px border = --ask-height, so the button is square */
   --ask-clearance: calc(var(--ask-height) + 2 * var(--ask-offset));
   --ask-clearance-phone: calc(var(--ask-height) + 2 * var(--ask-offset-phone));
 

@@ -91,8 +91,10 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'CHAT_SECRET', secretRef: 'chat-secret' }
             { name: 'TURNSTILE_SECRET_KEY', secretRef: 'turnstile-secret-key' }
           ]
+          // /api/health checks the process only, on purpose: a Foundry or storage outage shouldn't restart replicas.
           probes: [
             { type: 'Readiness', httpGet: { path: '/api/health', port: 8080 }, periodSeconds: 10 }
+            { type: 'Liveness', httpGet: { path: '/api/health', port: 8080 }, periodSeconds: 30, failureThreshold: 3 }
           ]
         }
       ]

@@ -14,16 +14,18 @@ on:
 
 permissions:
   contents: read
-  packages: write # push to ghcr.io
-  id-token: write # OIDC login to Azure
 
 concurrency:
   group: api-container-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a rollout on main halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   image:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
     outputs:
       image: ${{ steps.name.outputs.image }}
     steps:
@@ -53,6 +55,8 @@ jobs:
     needs: image
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CONTAINER_APP_NAME != ''
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDC login to Azure
     steps:
       - uses: azure/login@v2
         with:

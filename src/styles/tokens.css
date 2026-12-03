@@ -40,6 +40,8 @@
   --size-body: 16px;
   --size-chat: 15.5px;
   --size-small: 14.5px;        /* quiet links, chips */
+  --caret-width: 0.12em;       /* typing caret while an answer streams */
+  --caret-gap: 0.15em;
   --size-meta: 14px;           /* dates, right-hand meta */
   --size-footnote: 12.5px;
   --size-label: 12.5px;        /* mono, uppercase */

@@ -20,7 +20,7 @@ export function readConfig(env: Env = process.env) {
   const probability = (key: string, fallback = 0.5) => num(env, key, fallback, { min: 0, max: 1, whole: false });
   const dollars = (key: string, fallback: number) => num(env, key, fallback, { min: 0, whole: false });
 
-  const effort = env.ANSWER_EFFORT || 'low';
+  const effort = env.ANSWER_EFFORT || 'medium';
   if (effort !== 'low' && effort !== 'medium' && effort !== 'high') {
     throw new Error(`App setting ANSWER_EFFORT must be low, medium or high, got "${effort}"`);
   }
@@ -52,7 +52,7 @@ export function readConfig(env: Env = process.env) {
     limits: {
       // Large enough for a vacancy pasted into the question.
       messageChars: num(env, 'MAX_MESSAGE_CHARS', MAX_MESSAGE_CHARS),
-      historyTurns: num(env, 'MAX_HISTORY_TURNS', 3, { min: 0 }),
+      historyTurns: num(env, 'MAX_HISTORY_TURNS', 6, { min: 0 }),
       historyChars: num(env, 'MAX_HISTORY_CHARS', 4000),
     },
     // Free checks. Required once the chat is on; checked when the function starts.

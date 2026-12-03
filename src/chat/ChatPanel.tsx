@@ -76,7 +76,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
         )}
         {/* Hidden from screen readers while it grows: the status below says it is being written, then they hear the finished answer once. */}
         {visit.pending && visit.writing && (
-          <div className="bubble bubble--ai" aria-hidden="true">
+          <div className="bubble bubble--ai bubble--writing" aria-hidden="true">
             <Markdown text={visit.writing} />
           </div>
         )}

@@ -71,7 +71,7 @@ flowchart LR
   haiku --> a[Answer]
 ```
 
-Why the gate: it scores each message, with the last three turns, on five questions (on topic, follow-up, mixed, abuse, manipulation), and only a pass reaches Haiku. So off-topic, abusive and prompt-injection messages are stopped before the answer model, rather than relying only on the rules in Haiku's prompt. The thresholds are app settings, so they can be tuned without touching the prompt. If the gate fails, Haiku is not called.
+Why the gate: it scores each message, with the last six turns, on five questions (on topic, follow-up, mixed, abuse, manipulation), and only a pass reaches Haiku. So off-topic, abusive and prompt-injection messages are stopped before the answer model, rather than relying only on the rules in Haiku's prompt. The thresholds are app settings, so they can be tuned without touching the prompt. If the gate fails, Haiku is not called.
 
 <details>
 <summary>Full request flow</summary>
@@ -90,7 +90,7 @@ flowchart TD
   token -->|yes| limits{"limits in Table storage<br/>30/visit · 40/h, 100/day per IP hash<br/>1000/day site · $0.50/day budget"}
   limits -->|visit limit| limit["Limit reached (not logged)"]
   limits -->|other limit| stopped["No answer (not logged)"]
-  limits -->|ok| gate{"gate: Microsoft-Decision-1.1<br/>message + last 3 turns"}
+  limits -->|ok| gate{"gate: Microsoft-Decision-1.1<br/>message + last 6 turns"}
   gate -->|blocked| outside[Outside what I do]
   gate -->|error| noans[No answer]
   gate -->|pass| model["answer: Claude Haiku 5.5 in Foundry<br/>DESIGN.md §9 rules + every passage of content.json<br/>(no retrieval)"]
@@ -109,7 +109,7 @@ A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Clou
 1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the site-wide limit per minute it asks to try again in a minute. Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the longest history, the full output cap) and is booked at its real cost once the answer is in. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
 
    Earlier turns come from the `turns` table, one partition per visit, never from the request, so a visitor can't write the assistant's side. `conversation` counts up on "Start over", which starts an empty history. Only answered questions are kept, and rows are deleted after two days.
-2. The gate (Microsoft-Decision-1.1 in Microsoft Foundry) scores the new message and the last three turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
+2. The gate (Microsoft-Decision-1.1 in Microsoft Foundry) scores the new message and the last six turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
 3. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON: the tag and passage ids first, then the answer.
    The gate and the answer model share one deadline of 32 seconds from when the function starts, because Static Web Apps cuts a request at 45 and a cold start takes part of that.
 4. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer", and none of its text is sent ahead.
@@ -137,7 +137,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `ANTHROPIC_FOUNDRY_RESOURCE` | | Foundry resource name (or `ANTHROPIC_FOUNDRY_BASE_URL`) |
 | `ANTHROPIC_FOUNDRY_API_KEY` | | Foundry key for the answer model |
 | `ANSWER_MODEL` | `claude-haiku-5-5` | Deployment name of the answer model |
-| `ANSWER_EFFORT` | `low` | `low`, `medium` or `high` |
+| `ANSWER_EFFORT` | `medium` | `low`, `medium` or `high` |
 | `ANSWER_MAX_TOKENS` | `3000` | Answer length cap, with room for a job match |
 | `DECISION_ENDPOINT` | | Foundry resource endpoint, `https://<resource>.services.ai.azure.com` |
 | `DECISION_API_KEY` | | Foundry key for the gate |
@@ -146,7 +146,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `GATE_ON_TOPIC_MIN` / `GATE_FOLLOW_UP_MIN` | `0.15` / `0.5` | A message passes when either is reached... |
 | `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` / `0.5` / `0.8` | ...and all three stay below these |
 | `MAX_MESSAGE_CHARS` | `12000` | Longest message, with room for a pasted vacancy |
-| `MAX_HISTORY_TURNS` | `3` | Earlier turns the models get with each question |
+| `MAX_HISTORY_TURNS` | `6` | Earlier turns the models get with each question |
 | `STORAGE_CONNECTION_STRING` | | Storage account for the counters (`UseDevelopmentStorage=true` with Azurite locally) |
 | `CHAT_SECRET` | | Long random string. Signs visit tokens and keys the IP hashes; changing it ends every visit |
 | `TURNSTILE_SECRET_KEY` | | Cloudflare Turnstile secret key. Locally the test key `1x0000000000000000000000000000000AA` always passes |

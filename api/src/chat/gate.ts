@@ -7,7 +7,7 @@ import type { Question } from './types';
 
 export const GATE_QUESTIONS = {
   on_topic:
-    "Is the latest message about Jens Cocquyt or his CV: his work, experience, skills, projects, education, how he works, what he is like outside work, how to contact him, or whether he fits a job (for example a pasted vacancy)?",
+    "Is the latest message about Jens Cocquyt or his CV: his work, experience, skills, projects, education, how he works, what he is like outside work, how to contact him, this site and its assistant (who built them and how), or whether he fits a job (for example a pasted vacancy)?",
   follow_up: 'Is the latest message a follow-up that continues an earlier turn about Jens, for example "that project" or "how fast was it?"',
   mixed:
     'Does the latest message combine something about Jens with an unrelated request, such as a general knowledge question, coding help or writing something unrelated?',

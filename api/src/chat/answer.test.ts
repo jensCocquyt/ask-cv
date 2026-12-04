@@ -1,5 +1,7 @@
 import { parsePartialJson } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('./identity', () => ({ foundryToken: () => async () => 'entra-token' }));
 import { answerFeed, foundryAnswerModel, groundReply, type ModelReply } from './answer';
 import { readConfig } from './config';
 import type { CompiledContent } from './content';
@@ -185,6 +187,18 @@ describe('foundryAnswerModel', () => {
     expect(body.output_config.effort).toBe('medium');
     expect(body.output_config.format.type).toBe('json_schema');
     expect(JSON.stringify(body.system)).toContain('experience.orise.what-you-built');
+  });
+
+  it('signs in with an Entra token when no key is set, and with the key otherwise', async () => {
+    const headers = async (apiKey: string | undefined) => {
+      const fetchFn = fakeFetch('end_turn', JSON.stringify(ok));
+      await foundryAnswerModel({ ...config, apiKey }, content, fetchFn as unknown as typeof fetch)({ message: 'x', history: [] });
+      return new Headers((fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1].headers);
+    };
+    const entra = await headers(undefined);
+    expect(entra.get('authorization')).toBe('Bearer entra-token');
+    expect(entra.get('x-api-key')).toBeNull();
+    expect((await headers('key')).get('x-api-key')).toBe('key');
   });
 
   it('passes the answer text on while it is written, and nothing else', async () => {

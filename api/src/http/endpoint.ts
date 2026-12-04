@@ -1,14 +1,21 @@
-import type { HttpRequest, HttpResponseInit, InvocationContext } from '@azure/functions';
+import { Readable } from 'node:stream';
 import { readConfig } from '../chat/config';
 import { clientIp, readVisit } from '../chat/visit';
 import { readBody } from './body';
-import { Readable } from 'node:stream';
 
 // The checks every chat endpoint runs before its own work, in order: kill switch (CHAT_ENABLED),
 // body size, JSON, visit token, setup. A broken setup fails loudly with a 500.
+// Plain Request in, Response out, so the same handlers run in the Hono server and in Azure Functions.
 
 /** A status and a JSON body, or a stream of server-sent events (always a 200). */
 export type Reply = [status: number, body: unknown] | Readable;
+
+/** console fits, and so does the Functions InvocationContext. */
+export interface Log {
+  log(message: string, ...data: unknown[]): void;
+  warn(message: string, ...data: unknown[]): void;
+  error(message: string, ...data: unknown[]): void;
+}
 
 export interface Call<T> {
   body: unknown;
@@ -16,8 +23,8 @@ export interface Call<T> {
   visit: string;
   ip: string | undefined;
   ready: T;
-  context: InvocationContext;
-  /** When the function started on this request (ms), before setup. */
+  log: Log;
+  /** When the request arrived (ms), before setup. */
   startedAt: number;
 }
 
@@ -33,13 +40,17 @@ export interface Endpoint<T> {
   handle: (call: Call<T>) => Promise<Reply>;
 }
 
-export function json(status: number, jsonBody: unknown): HttpResponseInit {
-  return { status, jsonBody, headers: { 'Cache-Control': 'no-store' } };
+export type Handler = (request: Request, log: Log) => Promise<Response>;
+
+export function json(status: number, body: unknown): Response {
+  return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-/** Static Web Apps passes text/event-stream through as it is written. Any other type is held back until the end. */
-function eventStream(body: Readable): HttpResponseInit {
-  return { status: 200, body, headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform' } };
+/** Proxies pass text/event-stream through as it is written. Any other type may be held back until the end. */
+function eventStream(body: Readable): Response {
+  return new Response(Readable.toWeb(body) as unknown as ReadableStream, {
+    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform' },
+  });
 }
 
 /** Builds once and keeps the result. A failed build is retried on the next call. */
@@ -54,10 +65,18 @@ export function once<T>(build: () => Promise<T>): () => Promise<T> {
   };
 }
 
-export function endpoint<T>(spec: Endpoint<T>) {
-  return async function (request: HttpRequest, context: InvocationContext): Promise<HttpResponseInit> {
+/** Where the client sits in X-Forwarded-For, counted from the end: 2 on Static Web Apps (default), 1 behind Container Apps. */
+function ipHop(): number {
+  return Number(process.env.CLIENT_IP_HOP) || 2;
+}
+
+export function endpoint<T>(spec: Endpoint<T>): Handler {
+  return async function (request, log) {
     const startedAt = Date.now();
-    // Read on every call, so flipping the app setting needs no deploy.
+    const forwardedFor = request.headers.get('x-forwarded-for');
+    // LOG_FORWARDED_FOR=true logs the raw header, to check CLIENT_IP_HOP on a new host (works with the chat off). It holds IP addresses, so it stays off otherwise.
+    if (process.env.LOG_FORWARDED_FOR === 'true') log.log('x-forwarded-for', forwardedFor);
+    // Read on every call, so flipping the setting needs no deploy.
     if (process.env.CHAT_ENABLED !== 'true') return json(503, { error: 'The chat is switched off.' });
 
     const text = await readBody(request, spec.maxBytes);
@@ -73,7 +92,7 @@ export function endpoint<T>(spec: Endpoint<T>) {
     let visit = '';
     try {
       if (spec.needsVisit) {
-        // The visit is checked before anything touches storage, a model or the mailer.
+        // The visit is checked before anything touches storage or a model.
         const { secret, visitHours } = readConfig();
         if (!secret) throw new Error('Set CHAT_SECRET.');
         const id = readVisit((body as { visit?: unknown } | null)?.visit, secret, visitHours);
@@ -82,16 +101,16 @@ export function endpoint<T>(spec: Endpoint<T>) {
       }
       ready = await spec.ready();
     } catch (err) {
-      context.error(`${spec.name} is not configured`, (err as Error).message);
+      log.error(`${spec.name} is not configured`, (err as Error).message);
       return json(500, spec.unavailable);
     }
 
-    const ip = clientIp(request.headers.get('x-forwarded-for'));
+    const ip = clientIp(forwardedFor, ipHop());
     try {
-      const reply = await spec.handle({ body, visit, ip, ready, context, startedAt });
+      const reply = await spec.handle({ body, visit, ip, ready, log, startedAt });
       return reply instanceof Readable ? eventStream(reply) : json(...reply);
     } catch (err) {
-      context.error(`${spec.name} failed`, err);
+      log.error(`${spec.name} failed`, err);
       return json(500, spec.unavailable);
     }
   };

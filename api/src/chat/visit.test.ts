@@ -31,6 +31,8 @@ describe('client IP', () => {
     // One hop only, as with the Functions host run locally.
     expect(clientIp('203.0.113.7:51234')).toBe('203.0.113.7');
     expect(clientIp(null)).toBeUndefined();
+    // Container Apps: the client is the last entry, anything before it is forged.
+    expect(clientIp('6.6.6.6, 203.0.113.9', 1)).toBe('203.0.113.9');
   });
 
   it('is stored as a keyed hash', () => {

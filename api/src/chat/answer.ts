@@ -3,6 +3,7 @@ import { Output, streamText } from 'ai';
 import { z } from 'zod';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
+import { foundryToken } from './identity';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
 import type { ChatReply, Question } from './types';
 
@@ -40,11 +41,13 @@ export type AnswerModel = (question: Question, onText?: (text: string) => void, 
 /** Claude in Microsoft Foundry, through its Anthropic endpoint. */
 export function foundryModel(config: ChatConfig['answer'], fetchFn?: typeof fetch) {
   const { apiKey, resource, baseURL } = config;
-  if (!apiKey || !(resource || baseURL)) {
-    throw new Error('The answer model is not configured: set ANTHROPIC_FOUNDRY_API_KEY and ANTHROPIC_FOUNDRY_RESOURCE (or _BASE_URL).');
+  if (!(resource || baseURL)) {
+    throw new Error('The answer model is not configured: set ANTHROPIC_FOUNDRY_RESOURCE (or _BASE_URL).');
   }
   const url = (baseURL ?? `https://${resource}.services.ai.azure.com/anthropic/`).replace(/\/?$/, '/v1');
-  return createAnthropic({ apiKey, baseURL: url, fetch: fetchFn });
+  // Without a key: the managed identity, which needs the "Azure AI User" role on the Foundry resource.
+  const auth = apiKey ? { apiKey } : { authToken: foundryToken() };
+  return createAnthropic({ ...auth, baseURL: url, fetch: fetchFn });
 }
 
 /** Claude Haiku in Microsoft Foundry. */

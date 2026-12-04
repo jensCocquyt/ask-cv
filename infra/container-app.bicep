@@ -21,7 +21,7 @@ param turnstileSecretKey string
 param chatEnabled bool = false
 @description('1 keeps one replica warm (about $4 a month at the idle rate); 0 scales to zero, and a cold start then takes about 50 s.')
 @minValue(0)
-param minReplicas int = 1
+param minReplicas int = 0
 
 var name = 'ask-cv-api'
 

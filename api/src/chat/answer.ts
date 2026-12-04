@@ -1,5 +1,5 @@
-import AnthropicFoundry from '@anthropic-ai/foundry-sdk';
-import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { createAnthropic } from '@ai-sdk/anthropic';
+import { Output, streamText } from 'ai';
 import { z } from 'zod';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
@@ -22,6 +22,9 @@ export const ModelReply = z.object({
 });
 export type ModelReply = z.infer<typeof ModelReply>;
 
+/** The reply while the model writes it, as the AI SDK reads it from the unfinished JSON. */
+export type PartialReply = { tag?: unknown; passage_ids?: unknown; answer?: unknown };
+
 export interface Usage {
   input_tokens: number;
   output_tokens: number;
@@ -34,33 +37,46 @@ export interface Usage {
  */
 export type AnswerModel = (question: Question, onText?: (text: string) => void, signal?: AbortSignal) => Promise<{ reply: ModelReply | null; usage: Usage }>;
 
-/** Claude Haiku in Microsoft Foundry. */
-export function foundryAnswerModel(config: ChatConfig['answer'], content: CompiledContent, fetchFn?: typeof fetch): AnswerModel {
+/** Claude in Microsoft Foundry, through its Anthropic endpoint. */
+export function foundryModel(config: ChatConfig['answer'], fetchFn?: typeof fetch) {
   const { apiKey, resource, baseURL } = config;
   if (!apiKey || !(resource || baseURL)) {
     throw new Error('The answer model is not configured: set ANTHROPIC_FOUNDRY_API_KEY and ANTHROPIC_FOUNDRY_RESOURCE (or _BASE_URL).');
   }
-  const client = new AnthropicFoundry({ apiKey, resource, baseURL, timeout: 30_000, maxRetries: 1, fetch: fetchFn });
+  const url = (baseURL ?? `https://${resource}.services.ai.azure.com/anthropic/`).replace(/\/?$/, '/v1');
+  return createAnthropic({ apiKey, baseURL: url, fetch: fetchFn });
+}
+
+/** Claude Haiku in Microsoft Foundry. */
+export function foundryAnswerModel(config: ChatConfig['answer'], content: CompiledContent, fetchFn?: typeof fetch): AnswerModel {
+  const model = foundryModel(config, fetchFn)(config.model);
   const system = buildSystemPrompt(content);
 
   return async ({ message, history }, onText, signal) => {
-    const stream = client.messages.stream(
-      {
-        model: config.model,
-        max_tokens: config.maxTokens,
-        system,
-        messages: [{ role: 'user', content: buildUserMessage(message, history) }],
-        output_config: { effort: config.effort, format: zodOutputFormat(ModelReply) },
-      },
-      { signal },
-    );
-    if (onText) {
-      const feed = answerFeed(content, onText);
-      stream.on('text', (_delta, json) => feed(json));
-    }
-    const response = await stream.finalMessage();
-    return { reply: response.stop_reason === 'end_turn' ? response.parsed_output : null, usage: response.usage };
+    // streamText keeps API errors in the stream: kept here and thrown, so a failed call isn't a quiet "No output".
+    let failure: unknown;
+    const result = streamText({
+      model,
+      system,
+      messages: [{ role: 'user', content: buildUserMessage(message, history) }],
+      maxOutputTokens: config.maxTokens,
+      output: Output.object({ schema: ModelReply }),
+      providerOptions: { anthropic: { effort: config.effort, structuredOutputMode: 'outputFormat' } },
+      maxRetries: 1,
+      abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
+      onError: ({ error }) => void (failure = error),
+    });
+    const feed = onText && answerFeed(content, onText);
+    for await (const partial of result.partialOutputStream) feed?.(partial);
+    if (failure) throw failure;
+    const [finish, usage] = await Promise.all([result.finishReason, result.usage]);
+    if (finish === 'content-filter') return { reply: null, usage: tokens(usage) };
+    return { reply: await result.output, usage: tokens(usage) };
   };
+}
+
+function tokens(usage: { inputTokens?: number; outputTokens?: number }): Usage {
+  return { input_tokens: usage.inputTokens ?? 0, output_tokens: usage.outputTokens ?? 0 };
 }
 
 /**
@@ -68,31 +84,6 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
  * "Not in the CV" and job-match text streams as written (Jens's decision, 2026-11-29; DESIGN.md 7.5).
  */
 const KINDS: Record<ModelReply['tag'], string[] | null> = { from_cv: ['cv', 'opinion'], personal: ['personal'], checked_against_cv: null, not_in_cv: null };
-
-// One piece of a JSON string: plain text, a \uXXXX escape, or a short escape.
-const PIECE = /[^"\\]+|\\u[0-9a-fA-F]{4}|\\[^u]/y;
-
-/** The text of a JSON string that may still be open. An escape that isn't complete yet is left out. */
-function openString(raw: string): string {
-  let end = 0;
-  PIECE.lastIndex = 0;
-  while (PIECE.test(raw)) end = PIECE.lastIndex;
-  const text: string = JSON.parse(`"${raw.slice(0, end)}"`);
-  // Half an emoji: wait for the other half.
-  return /[\uD800-\uDBFF]$/.test(text) ? text.slice(0, -1) : text;
-}
-
-/** What the reply holds so far, once the model has started on the answer. Null before that, or when it can't be read. */
-export function partialReply(json: string): { tag: string; passageIds: unknown; answer: string } | null {
-  const start = /"answer"\s*:\s*"/.exec(json);
-  if (!start) return null;
-  try {
-    const head = JSON.parse(json.slice(0, start.index).replace(/,\s*$/, '') + '}');
-    return { tag: head.tag, passageIds: head.passage_ids, answer: openString(json.slice(start.index + start[0].length)) };
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Passes the answer text on while the model writes it. Nothing is passed on for a "From the CV" or
@@ -102,17 +93,18 @@ export function partialReply(json: string): { tag: string; passageIds: unknown; 
 export function answerFeed(content: CompiledContent, onText: (text: string) => void) {
   let sent = 0;
   let usable: boolean | undefined;
-  return function (json: string) {
-    if (usable === false) return;
-    const part = partialReply(json);
-    if (!part) return;
-    const kinds = Object.hasOwn(KINDS, part.tag) ? KINDS[part.tag as ModelReply['tag']] : [];
-    const ids = Array.isArray(part.passageIds) ? part.passageIds : [];
+  return function (part: PartialReply) {
+    if (usable === false || typeof part.answer !== 'string') return;
+    const tag = String(part.tag);
+    const kinds = Object.hasOwn(KINDS, tag) ? KINDS[tag as ModelReply['tag']] : [];
+    const ids = Array.isArray(part.passage_ids) ? part.passage_ids : [];
     // A tag we don't know has no kinds that fit, so it shows nothing.
     usable ??= !kinds || content.passages.some((p) => ids.includes(p.id) && kinds.includes(p.kind));
-    if (!usable || part.answer.length <= sent) return;
-    onText(part.answer.slice(sent));
-    sent = part.answer.length;
+    // Half an emoji: wait for the other half.
+    const answer = part.answer.replace(/[\uD800-\uDBFF]$/, '');
+    if (!usable || answer.length <= sent) return;
+    onText(answer.slice(sent));
+    sent = answer.length;
   };
 }
 

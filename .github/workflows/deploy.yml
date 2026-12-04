@@ -11,7 +11,6 @@ on:
 permissions:
   contents: read
   pull-requests: write # the deploy action comments the preview URL on the PR
-  id-token: write # OIDC login to Azure
 
 concurrency:
   group: deploy-${{ github.event.pull_request.number || github.ref }}
@@ -27,57 +26,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build and deploy (site from /, function from /api)
-        id: deploy
+      # Without it the chat would call /api on this site, where nothing answers any more.
+      - name: Check the API address
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: if [ -z "$API_URL" ]; then echo "::error::Set the repository variable API_URL (the Container App's URL)."; exit 1; fi
+      # The site only. The API is the Container App (api-container.yml); previews call the production API.
+      - name: Build and deploy the site
         uses: Azure/static-web-apps-deploy@v1
         env:
           VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          VITE_API_URL: ${{ vars.API_URL }}
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           action: upload
           app_location: /
-          api_location: api
+          api_location: ''
           output_location: dist
-      - uses: azure/login@v2
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      # The functions read app settings at runtime, so copy the GitHub secrets there. Unset ones are left alone.
-      - name: Copy secrets to the app settings
-        env:
-          SWA_NAME: ${{ vars.AZURE_STATIC_WEB_APP_NAME }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          CHAT_ENABLED: ${{ vars.CHAT_ENABLED }}
-          DECISION_DEPLOYMENT: ${{ vars.DECISION_DEPLOYMENT }}
-          ANSWER_MODEL: ${{ vars.ANSWER_MODEL }}
-          ANTHROPIC_FOUNDRY_RESOURCE: ${{ secrets.ANTHROPIC_FOUNDRY_RESOURCE }}
-          ANTHROPIC_FOUNDRY_API_KEY: ${{ secrets.ANTHROPIC_FOUNDRY_API_KEY }}
-          DECISION_ENDPOINT: ${{ secrets.DECISION_ENDPOINT }}
-          DECISION_API_KEY: ${{ secrets.DECISION_API_KEY }}
-          STORAGE_CONNECTION_STRING: ${{ secrets.STORAGE_CONNECTION_STRING }}
-          CHAT_SECRET: ${{ secrets.CHAT_SECRET }}
-          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
-        run: |
-          settings=()
-          for name in CHAT_ENABLED DECISION_DEPLOYMENT ANSWER_MODEL ANTHROPIC_FOUNDRY_RESOURCE ANTHROPIC_FOUNDRY_API_KEY DECISION_ENDPOINT DECISION_API_KEY \
-            STORAGE_CONNECTION_STRING CHAT_SECRET TURNSTILE_SECRET_KEY; do
-            if [ -n "${!name}" ]; then settings+=("$name=${!name}"); fi
-          done
-          if [ ${#settings[@]} -eq 0 ]; then echo "No settings to copy."; exit 0; fi
-          az staticwebapp appsettings set --name "$SWA_NAME" --environment-name "${PR_NUMBER:-default}" \
-            --setting-names "${settings[@]}" --output none
-      - name: Check that the function answers
-        env:
-          SITE_URL: ${{ steps.deploy.outputs.static_web_app_url }}
-        run: |
-          for i in 1 2 3 4 5 6; do
-            if curl -fsS "$SITE_URL/api/health" | grep -q '"ok"'; then echo "API is up at $SITE_URL/api/health"; exit 0; fi
-            sleep 10
-          done
-          echo "No answer from $SITE_URL/api/health" >&2
-          exit 1
 
   close_preview:
     if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository

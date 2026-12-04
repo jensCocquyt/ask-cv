@@ -1,5 +1,6 @@
 import type { ChatReply, ChatRequest } from '@api/chat/types';
 import { BOT_CHECK_FAILED, NO_ANSWER } from './copy';
+import { apiUrl } from './apiUrl';
 import { BOT_CHECK, visitToken } from './visit';
 
 export type Question = Omit<ChatRequest, 'visit'>;
@@ -13,7 +14,7 @@ const botCheckFailed: ChatReply = { ...noAnswer, answer: BOT_CHECK_FAILED };
 export function warmUp() {
   if (mock) return;
   // A stored visit skips /api/visit, so this is what wakes an API that went idle.
-  fetch('/api/health').catch(() => {});
+  fetch(apiUrl('/api/health')).catch(() => {});
   visitToken().catch(() => {});
 }
 
@@ -100,7 +101,7 @@ async function post(path: string, body: object) {
 }
 
 function postWith(path: string, body: object, visit: string) {
-  return fetch(path, {
+  return fetch(apiUrl(path), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ visit, ...body }),

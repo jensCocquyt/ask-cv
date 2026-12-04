@@ -42,6 +42,15 @@ async function turn() {
   } while (Date.now() < pausedUntil);
 }
 
+/**
+ * A 429, directly or after the AI SDK's own retry. A timeout counts too: the AI SDK waits out a 429's
+ * retry-after inside the call, so a long one ends the call as a timeout instead.
+ */
+function rateLimited(err: unknown): boolean {
+  const e = err as { statusCode?: number; lastError?: { statusCode?: number }; name?: string };
+  return e.statusCode === 429 || e.lastError?.statusCode === 429 || e.name === 'TimeoutError';
+}
+
 /** Runs a model call in its turn. A 429 means the minute's tokens are spent: wait a minute and try again, twice at most. */
 async function call<T>(fn: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
@@ -49,7 +58,7 @@ async function call<T>(fn: () => Promise<T>): Promise<T> {
     try {
       return await fn();
     } catch (err) {
-      if ((err as { statusCode?: number }).statusCode !== 429 || attempt === 2) throw err;
+      if (!rateLimited(err) || attempt === 2) throw err;
       pausedUntil = Date.now() + 60_000;
       nextCall = Math.max(nextCall, pausedUntil);
     }

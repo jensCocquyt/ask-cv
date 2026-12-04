@@ -234,6 +234,22 @@ The API runs as a container (`api/Dockerfile`), in Sweden Central next to Foundr
 
 Ingress cuts a request at 240 seconds, not 45. `minReplicas` defaults to 1: one replica stays warm, billed at the idle rate (about $4 a month). With `minReplicas=0` the app scales to zero, and the first request after idle waited 53 seconds when measured (2026-12-04), almost all of it Azure starting and routing to the container; the warm-up ping on page load can't cover that.
 
+### Running the API on Functions (Flex Consumption)
+
+The same API also runs as an Azure Function on the Flex Consumption plan (`api/src/functions/index.ts` hands every `/api` route to the Hono app in `api/src/server.ts`). It scales to zero and is billed only while a request runs, which the monthly free grant covers for this site, while a container cold-starts in about 50 seconds unless a replica is kept warm. `.github/workflows/api-functions.yml` builds the package on every pull request and deploys it from `main` once the repository variable `FUNCTION_APP_NAME` is set. One-time setup, in the same resource group as the container:
+
+1. Check that Flex Consumption runs in Sweden Central: `az functionapp list-flexconsumption-locations --query "[?name=='swedencentral']"`.
+2. Deploy the app with the chat off and the header logging on:
+   ```sh
+   az deployment group create --resource-group ask-cv-api --template-file infra/function-app.bicep \
+     --parameters allowedOrigins='https://<your site>,https://<site name>-*.<region>.azurestaticapps.net' \
+       decisionEndpoint=https://ask-cv-resource.services.ai.azure.com decisionApiKey=<key> chatSecret=<CHAT_SECRET> turnstileSecretKey=<key> \
+       logForwardedFor=true
+   ```
+3. Upload the code once: in `api`, run `npm ci && npm run build && npm prune --omit=dev`, zip `host.json`, `package.json`, `dist`, `content` and `node_modules`, then `az functionapp deployment source config-zip --resource-group ask-cv-api --name ask-cv-api --src api.zip`.
+4. Check `<apiUrl>/api/health`, and where the client sits in `X-Forwarded-For` (as for the container: send a forged header and read the logged one). Redeploy step 2 with the right `clientIpHop`, `logForwardedFor=false` and `chatEnabled=true`.
+5. Set the repository variables `FUNCTION_APP_NAME=ask-cv-api`, `FUNCTION_APP_RESOURCE_GROUP=ask-cv-api` and `API_URL=<apiUrl>`.
+
 ## License
 
 The code is MIT licensed (`LICENSE`). The content about me (`docs/content.json`, the CV PDF and images) is not.

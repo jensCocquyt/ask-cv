@@ -242,7 +242,7 @@ The same API also runs as an Azure Function on the Flex Consumption plan (`api/s
 2. Deploy the app with the chat off and the header logging on:
    ```sh
    az deployment group create --resource-group ask-cv-api --template-file infra/function-app.bicep \
-     --parameters allowedOrigins='https://<your site>,https://<site name>-*.<region>.azurestaticapps.net' \
+     --parameters allowedOrigins='https://<your site>,https://<site name>-*.<region>.<n>.azurestaticapps.net' \
        decisionEndpoint=https://ask-cv-resource.services.ai.azure.com decisionApiKey=<key> chatSecret=<CHAT_SECRET> turnstileSecretKey=<key> \
        logForwardedFor=true
    ```

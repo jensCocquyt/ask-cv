@@ -24,8 +24,11 @@ export const jsonLog: Log = {
  */
 export function originAllowed(origin: string, allowed: string[]): boolean {
   return allowed.some((entry) => {
-    if (!entry.includes('*')) return entry === origin;
-    const [before, after] = entry.split('*');
+    const parts = entry.split('*');
+    if (parts.length === 1) return entry === origin;
+    // More than one * isn't supported, so such an entry matches nothing.
+    if (parts.length > 2) return false;
+    const [before, after] = parts;
     return origin.startsWith(before) && origin.endsWith(after) && /^[a-z0-9-]+$/i.test(origin.slice(before.length, origin.length - after.length));
   });
 }

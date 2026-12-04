@@ -1,7 +1,9 @@
 import { parsePartialJson } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('./identity', () => ({ foundryToken: () => async () => 'entra-token' }));
+// A new token on every call, as the managed identity hands out once the last one expires.
+let tokens = 0;
+vi.mock('./identity', () => ({ foundryToken: () => async () => `entra-token-${++tokens}` }));
 import { answerFeed, foundryAnswerModel, groundReply, type ModelReply } from './answer';
 import { readConfig } from './config';
 import type { CompiledContent } from './content';
@@ -189,16 +191,20 @@ describe('foundryAnswerModel', () => {
     expect(JSON.stringify(body.system)).toContain('experience.orise.what-you-built');
   });
 
-  it('signs in with an Entra token when no key is set, and with the key otherwise', async () => {
-    const headers = async (apiKey: string | undefined) => {
-      const fetchFn = fakeFetch('end_turn', JSON.stringify(ok));
-      await foundryAnswerModel({ ...config, apiKey }, content, fetchFn as unknown as typeof fetch)({ message: 'x', history: [] });
-      return new Headers((fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1].headers);
-    };
-    const entra = await headers(undefined);
-    expect(entra.get('authorization')).toBe('Bearer entra-token');
-    expect(entra.get('x-api-key')).toBeNull();
-    expect((await headers('key')).get('x-api-key')).toBe('key');
+  it('signs in with a fresh Entra token on every call when no key is set, and with the key otherwise', async () => {
+    const fetchFn = fakeFetch('end_turn', JSON.stringify(ok));
+    const model = foundryAnswerModel({ ...config, apiKey: undefined }, content, fetchFn as unknown as typeof fetch);
+    await model({ message: 'x', history: [] });
+    await model({ message: 'y', history: [] });
+    const sent = fetchFn.mock.calls.map((call) => new Headers((call as unknown as [string, RequestInit])[1].headers));
+    expect(sent.map((h) => h.get('authorization'))).toEqual(['Bearer entra-token-1', 'Bearer entra-token-2']);
+    expect(sent[0].get('x-api-key')).toBeNull();
+
+    const keyed = fakeFetch('end_turn', JSON.stringify(ok));
+    await foundryAnswerModel(config, content, keyed as unknown as typeof fetch)({ message: 'x', history: [] });
+    const headers = new Headers((keyed.mock.calls[0] as unknown as [string, RequestInit])[1].headers);
+    expect(headers.get('x-api-key')).toBe('key');
+    expect(headers.get('authorization')).toBeNull();
   });
 
   it('passes the answer text on while it is written, and nothing else', async () => {

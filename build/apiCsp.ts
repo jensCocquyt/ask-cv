@@ -3,10 +3,18 @@ import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
 /** Adds the API's origin to connect-src in the built staticwebapp.config.json, so the browser may call it. */
+// Throws rather than build a site whose chat calls the CSP would block.
 export function withApiOrigin(config: string, apiUrl: string | undefined): string {
   if (!apiUrl) return config;
-  const origin = new URL(apiUrl).origin;
-  return config.replace("connect-src 'self'", `connect-src 'self' ${origin}`);
+  let origin: string;
+  try {
+    origin = new URL(apiUrl).origin;
+  } catch {
+    throw new Error(`VITE_API_URL is not a URL: ${apiUrl}`);
+  }
+  const directive = "connect-src 'self'";
+  if (!config.includes(directive)) throw new Error(`staticwebapp.config.json has no "${directive}" to add the API origin to`);
+  return config.replace(directive, `${directive} ${origin}`);
 }
 
 /** Runs after the build, on the copy of public/staticwebapp.config.json in the output folder. */

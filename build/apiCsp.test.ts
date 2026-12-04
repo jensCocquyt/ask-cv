@@ -14,4 +14,12 @@ describe('withApiOrigin', () => {
     expect(withApiOrigin(config, undefined)).toBe(config);
     expect(withApiOrigin(config, '')).toBe(config);
   });
+
+  it('throws when the policy has no connect-src to extend', () => {
+    expect(() => withApiOrigin(`{"Content-Security-Policy": "default-src 'self'"}`, 'https://api.example.com')).toThrow(/connect-src/);
+  });
+
+  it('names VITE_API_URL when it is not a URL', () => {
+    expect(() => withApiOrigin(config, 'not a url')).toThrow(/VITE_API_URL/);
+  });
 });

@@ -1,7 +1,10 @@
+import { parsePartialJson } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('./identity', () => ({ foundryToken: () => async () => 'entra-token' }));
-import { answerFeed, foundryAnswerModel, groundReply, partialReply, type ModelReply } from './answer';
+// A new token on every call, as the managed identity hands out once the last one expires.
+let tokens = 0;
+vi.mock('./identity', () => ({ foundryToken: () => async () => `entra-token-${++tokens}` }));
+import { answerFeed, foundryAnswerModel, groundReply, type ModelReply } from './answer';
 import { readConfig } from './config';
 import type { CompiledContent } from './content';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
@@ -79,31 +82,33 @@ describe('groundReply', () => {
 });
 
 describe('answerFeed', () => {
-  /** Feeds the JSON a few characters at a time, as the model writes it. */
-  function fed(json: string) {
+  /** Feeds the JSON in pieces of this size, each read as the AI SDK reads the unfinished reply. */
+  async function fed(json: string, size = 3) {
     const pieces: string[] = [];
     const feed = answerFeed(content, (text) => pieces.push(text));
-    for (let end = 3; end < json.length + 3; end += 3) feed(json.slice(0, end));
-    return pieces.join('');
+    for (let end = size; end < json.length + size; end += size) {
+      const { value } = await parsePartialJson(json.slice(0, end));
+      if (value && typeof value === 'object') feed(value);
+    }
+    return pieces;
   }
+  const text = async (json: string) => (await fed(json)).join('');
 
-  it('shows nothing of a "From the CV" or "Personal" answer without a valid passage', () => {
-    expect(fed(JSON.stringify(reply({ passage_ids: ['made.up'] })))).toBe('');
-    expect(fed(JSON.stringify(reply({ passage_ids: ['personal.music'] })))).toBe('');
-    expect(fed(JSON.stringify(reply({ tag: 'personal', passage_ids: [] })))).toBe('');
-    expect(fed(JSON.stringify(reply({ tag: 'personal', passage_ids: ['personal.music'] })))).toBe(reply({}).answer);
+  it('shows nothing of a "From the CV" or "Personal" answer without a valid passage', async () => {
+    expect(await text(JSON.stringify(reply({ passage_ids: ['made.up'] })))).toBe('');
+    expect(await text(JSON.stringify(reply({ passage_ids: ['personal.music'] })))).toBe('');
+    expect(await text(JSON.stringify(reply({ tag: 'personal', passage_ids: [] })))).toBe('');
+    expect(await text(JSON.stringify(reply({ tag: 'personal', passage_ids: ['personal.music'] })))).toBe(reply({}).answer);
   });
 
-  it('shows the whole answer however the model output is cut into pieces', () => {
+  it('shows the whole answer however the model output is cut into pieces', async () => {
     // Quotes, a line break, an escaped backslash, an accent and an emoji: every escape the JSON can hold.
     const answer = 'He said "yes".\nPath C:\\dev, caf\u00e9 \u{1F600} done';
     const compact = JSON.stringify(reply({ answer }));
     const escaped = compact.replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
     for (const json of [compact, JSON.stringify(reply({ answer }), null, 2), escaped]) {
       for (let size = 1; size <= json.length; size++) {
-        const pieces: string[] = [];
-        const feed = answerFeed(content, (text) => pieces.push(text));
-        for (let end = size; end < json.length + size; end += size) feed(json.slice(0, end));
+        const pieces = await fed(json, size);
         expect(pieces.join(''), `pieces of ${size}`).toBe(answer);
         // Never half an emoji on screen.
         expect(pieces.some((piece) => /[\uD800-\uDBFF]$/.test(piece))).toBe(false);
@@ -111,22 +116,15 @@ describe('answerFeed', () => {
     }
   });
 
-  it('shows "Not in the CV" and job-match answers as they come', () => {
-    expect(fed(JSON.stringify(reply({ tag: 'not_in_cv', passage_ids: [], answer: "The CV doesn't say." })))).toBe("The CV doesn't say.");
-    expect(fed(JSON.stringify(reply({ tag: 'checked_against_cv', passage_ids: [] }), null, 2))).toBe(reply({}).answer);
+  it('shows "Not in the CV" and job-match answers as they come', async () => {
+    expect(await text(JSON.stringify(reply({ tag: 'not_in_cv', passage_ids: [], answer: "The CV doesn't say." })))).toBe("The CV doesn't say.");
+    expect(await text(JSON.stringify(reply({ tag: 'checked_against_cv', passage_ids: [] }), null, 2))).toBe(reply({}).answer);
   });
 
-  it('waits for an escape to be complete', () => {
-    expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"a\\')?.answer).toBe('a');
-    expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"a\\u00e')?.answer).toBe('a');
-    expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"a\\u00e9')?.answer).toBe('aé');
-    expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"a\\ud83d')?.answer).toBe('a');
-    expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"a\\\\u00e')?.answer).toBe('a\\u00e');
-    expect(partialReply('{"tag":"not_in_cv","passage_ids":[],"answer":"done","requirements":[')?.answer).toBe('done');
-    expect(partialReply('{"tag":"not_in_cv","passage_ids":[')).toBeNull();
-    expect(fed('{"tag":"made_up","passage_ids":["experience.orise.what-you-built"],"answer":"Unknown tag."}')).toBe('');
+  it('shows nothing for an unknown tag or passages written after the answer', async () => {
+    expect(await text('{"tag":"made_up","passage_ids":["experience.orise.what-you-built"],"answer":"Unknown tag."}')).toBe('');
     // Written in another order, the passages can't be checked first, so nothing is shown early.
-    expect(fed('{"tag":"from_cv","answer":"Early.","passage_ids":["experience.orise.what-you-built"]}')).toBe('');
+    expect(await text('{"tag":"from_cv","answer":"Early.","passage_ids":["experience.orise.what-you-built"]}')).toBe('');
   });
 });
 
@@ -190,19 +188,23 @@ describe('foundryAnswerModel', () => {
     expect(body.max_tokens).toBe(3000);
     expect(body.output_config.effort).toBe('medium');
     expect(body.output_config.format.type).toBe('json_schema');
-    expect(body.system).toContain('experience.orise.what-you-built');
+    expect(JSON.stringify(body.system)).toContain('experience.orise.what-you-built');
   });
 
-  it('signs in with an Entra token when no key is set, and with the key otherwise', async () => {
-    const headers = async (apiKey: string | undefined) => {
-      const fetchFn = fakeFetch('end_turn', JSON.stringify(ok));
-      await foundryAnswerModel({ ...config, apiKey }, content, fetchFn as unknown as typeof fetch)({ message: 'x', history: [] });
-      return new Headers((fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1].headers);
-    };
-    const entra = await headers(undefined);
-    expect(entra.get('authorization')).toBe('Bearer entra-token');
-    expect(entra.get('x-api-key')).toBeNull();
-    expect((await headers('key')).get('x-api-key')).toBe('key');
+  it('signs in with a fresh Entra token on every call when no key is set, and with the key otherwise', async () => {
+    const fetchFn = fakeFetch('end_turn', JSON.stringify(ok));
+    const model = foundryAnswerModel({ ...config, apiKey: undefined }, content, fetchFn as unknown as typeof fetch);
+    await model({ message: 'x', history: [] });
+    await model({ message: 'y', history: [] });
+    const sent = fetchFn.mock.calls.map((call) => new Headers((call as unknown as [string, RequestInit])[1].headers));
+    expect(sent.map((h) => h.get('authorization'))).toEqual(['Bearer entra-token-1', 'Bearer entra-token-2']);
+    expect(sent[0].get('x-api-key')).toBeNull();
+
+    const keyed = fakeFetch('end_turn', JSON.stringify(ok));
+    await foundryAnswerModel(config, content, keyed as unknown as typeof fetch)({ message: 'x', history: [] });
+    const headers = new Headers((keyed.mock.calls[0] as unknown as [string, RequestInit])[1].headers);
+    expect(headers.get('x-api-key')).toBe('key');
+    expect(headers.get('authorization')).toBeNull();
   });
 
   it('passes the answer text on while it is written, and nothing else', async () => {
@@ -215,10 +217,40 @@ describe('foundryAnswerModel', () => {
     expect(out.reply?.answer).toBe(answer);
   });
 
+  it('takes a base URL with or without /v1', async () => {
+    for (const baseURL of ['https://x.example/anthropic', 'https://x.example/anthropic/', 'https://x.example/anthropic/v1', 'https://x.example/anthropic/v1/']) {
+      const fetchFn = fakeFetch('end_turn', JSON.stringify(ok));
+      await foundryAnswerModel({ ...config, resource: undefined, baseURL }, content, fetchFn as unknown as typeof fetch)({ message: 'x', history: [] });
+      expect(String((fetchFn.mock.calls[0] as unknown as [string])[0]), baseURL).toBe('https://x.example/anthropic/v1/messages');
+    }
+  });
+
+  it('fails when the call is ended halfway, instead of answering nothing', async () => {
+    const controller = new AbortController();
+    const json = JSON.stringify(reply({ tag: 'not_in_cv', passage_ids: [] }));
+    // The reply's first half, then a stream that stays open until the call is ended.
+    const fetchFn = vi.fn(async (_url: string, init: RequestInit) => {
+      const start = await fakeFetch('end_turn', json.slice(0, 60))().then((r) => r.text());
+      const open = start.slice(0, start.indexOf('event: content_block_stop'));
+      const body = new ReadableStream({
+        start(c) {
+          c.enqueue(new TextEncoder().encode(open));
+          init.signal?.addEventListener('abort', () => c.error(init.signal!.reason));
+        },
+      });
+      return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+    });
+    const model = foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch);
+    const pieces: string[] = [];
+    const call = model({ message: 'x', history: [] }, (text) => pieces.push(text) && controller.abort(), controller.signal);
+    await expect(call).rejects.toThrow();
+    expect(pieces.length).toBeGreaterThan(0);
+  });
+
   it('passes API errors up instead of hiding them', async () => {
     const fetchFn = vi.fn(async () => new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'bad key' } }), { status: 401, headers: { 'content-type': 'application/json' } }));
     const model = foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch);
-    await expect(model({ message: 'x', history: [] })).rejects.toMatchObject({ status: 401 });
+    await expect(model({ message: 'x', history: [] })).rejects.toMatchObject({ statusCode: 401 });
   });
 
   it('returns nothing for a refusal, and fails on a cut-off reply', async () => {

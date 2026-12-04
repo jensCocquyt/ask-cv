@@ -1,0 +1,29 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createApp } from './server';
+
+const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+const app = createApp(log, ['https://jenscocquyt.dev']);
+
+describe('the Hono server', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('answers the health check', async () => {
+    const res = await app.request('/api/health');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: 'ok' });
+  });
+
+  it('lets only the listed sites call it from a browser', async () => {
+    const preflight = (origin: string) =>
+      app.request('/api/chat', { method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'POST' } });
+    expect((await preflight('https://jenscocquyt.dev')).headers.get('Access-Control-Allow-Origin')).toBe('https://jenscocquyt.dev');
+    expect((await preflight('https://evil.example')).headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+
+  it('routes the chat endpoints to their handlers', async () => {
+    vi.stubEnv('CHAT_ENABLED', '');
+    expect((await app.request('/api/chat', { method: 'POST', body: '{}' })).status).toBe(503);
+    expect((await app.request('/api/visit', { method: 'POST', body: '{}' })).status).toBe(503);
+    expect((await app.request('/api/chat')).status).toBe(404);
+  });
+});

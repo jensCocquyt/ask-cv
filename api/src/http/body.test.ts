@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { HttpRequest } from '@azure/functions';
 import { readBody } from './body';
 
 function req(chunks: string[], length?: number) {
@@ -11,7 +10,7 @@ function req(chunks: string[], length?: number) {
     },
   }, { highWaterMark: 0 });
   const headers = new Headers(length === undefined ? {} : { 'content-length': String(length) });
-  return { request: { body, headers } as unknown as HttpRequest, read: () => read };
+  return { request: { body, headers } as unknown as Request, read: () => read };
 }
 
 describe('readBody', () => {

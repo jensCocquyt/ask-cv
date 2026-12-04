@@ -40,7 +40,8 @@ Built with Claude Code as a pair programmer, so many commits are authored by Cla
 | Path | What |
 |---|---|
 | `src/` | React app (Vite, TypeScript) |
-| `api/` | Azure Functions (Node 22, TypeScript), deployed as the Static Web App's managed API under `/api` |
+| `api/` | The API (Node 22, TypeScript). `src/http/` has the handlers (plain `Request` in, `Response` out), `src/server.ts` serves them with Hono for Azure Container Apps, `src/functions/` registers them as the Static Web App's managed functions until the container takes over |
+| `infra/container-app.bicep` | The Container App, its environment, logs, table storage and role assignments |
 | `public/staticwebapp.config.json` | Routing and headers for Azure Static Web Apps |
 | `.github/workflows/deploy.yml` | Deploys `main` to production and each pull request to a preview environment |
 
@@ -58,6 +59,8 @@ For the API, install the Azure Functions Core Tools (v4), copy `api/local.settin
 ```sh
 npm --prefix api start      # functions on http://localhost:7071, proxied by Vite under /api
 ```
+
+Or run it as a plain Node server on port 8080 with `npm --prefix api run serve` (settings from the environment), or as the container: `docker build -f api/Dockerfile -t ask-cv-api .`, then `docker run -p 8080:8080 --env-file <settings> ask-cv-api`.
 
 ## Chat function
 
@@ -135,7 +138,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 |---|---|---|
 | `CHAT_ENABLED` | off | Kill switch. The chat answers only when this is `true`; otherwise `/api/chat` returns 503 and the CV keeps working |
 | `ANTHROPIC_FOUNDRY_RESOURCE` | | Foundry resource name (or `ANTHROPIC_FOUNDRY_BASE_URL`) |
-| `ANTHROPIC_FOUNDRY_API_KEY` | | Foundry key for the answer model |
+| `ANTHROPIC_FOUNDRY_API_KEY` | | Foundry key for the answer model. Without it the API signs in with its managed identity (or `az login` locally) |
 | `ANSWER_MODEL` | `claude-haiku-5-5` | Deployment name of the answer model |
 | `ANSWER_EFFORT` | `medium` | `low`, `medium` or `high` |
 | `ANSWER_MAX_TOKENS` | `3000` | Answer length cap, with room for a job match |
@@ -147,6 +150,7 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` / `0.5` / `0.8` | ...and all three stay below these |
 | `MAX_MESSAGE_CHARS` | `12000` | Longest message, with room for a pasted vacancy |
 | `MAX_HISTORY_TURNS` | `6` | Earlier turns the models get with each question |
+| `STORAGE_ACCOUNT_URL` | | Table endpoint, `https://<account>.table.core.windows.net`, reached with the managed identity. Wins over the connection string |
 | `STORAGE_CONNECTION_STRING` | | Storage account for the counters (`UseDevelopmentStorage=true` with Azurite locally) |
 | `CHAT_SECRET` | | Long random string. Signs visit tokens and keys the IP hashes; changing it ends every visit |
 | `TURNSTILE_SECRET_KEY` | | Cloudflare Turnstile secret key. Locally the test key `1x0000000000000000000000000000000AA` always passes |
@@ -159,6 +163,8 @@ App settings (in Azure, or `api/local.settings.json` locally):
 | `ANSWER_PRICE_INPUT_PER_MTOK` / `ANSWER_PRICE_OUTPUT_PER_MTOK` | `0.1` / `0.5` | Answer model prices in dollars per million tokens (Claude Haiku 5.5) |
 | `GATE_PRICE_PER_CALL_USD` | `0` | Gate price per call, counted toward the budget |
 | `QUESTION_RETENTION_DAYS` | `30` | How long the question log keeps a question |
+| `ALLOWED_ORIGINS` | | Container only: sites that may call the API from the browser, comma-separated |
+| `CLIENT_IP_HOP` | `2` | Where the client sits in `X-Forwarded-For`, from the end: 2 behind Static Web Apps, 1 behind Container Apps (set in the image) |
 
 ## Question log
 
@@ -208,6 +214,24 @@ Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests,
 ## Deploy
 
 A push to `main` builds and deploys the site and the API to Azure Static Web Apps (free plan), then calls `/api/health`. Each pull request gets its own preview environment, removed when the pull request closes. The workflow needs the repository secret `AZURE_STATIC_WEB_APPS_API_TOKEN` (the deployment token of the Static Web App).
+
+### Running the API in Container Apps
+
+The API also runs as a container (`api/Dockerfile`), in Sweden Central next to Foundry. `.github/workflows/api-container.yml` builds the image on every pull request, pushes it to `ghcr.io/jenscocquyt/ask-cv-api` from `main`, and rolls it out once the repository variable `CONTAINER_APP_NAME` is set. One-time setup:
+
+1. Create the resource group and deploy the app with the chat off:
+   ```sh
+   az group create --name ask-cv-api --location swedencentral
+   az deployment group create --resource-group ask-cv-api --template-file infra/container-app.bicep \
+     --parameters image=ghcr.io/jenscocquyt/ask-cv-api:latest allowedOrigins=https://<your site> \
+       decisionEndpoint=https://ask-cv-resource.services.ai.azure.com decisionApiKey=<key> chatSecret=<CHAT_SECRET> turnstileSecretKey=<key>
+   ```
+   The image must exist first (merge to `main` once) and be public: in the package settings on GitHub, set its visibility to Public. It holds no secrets.
+2. Give the GitHub OIDC app Contributor on the new resource group, and set the repository variables `CONTAINER_APP_NAME=ask-cv-api` and `CONTAINER_APP_RESOURCE_GROUP=ask-cv-api`.
+3. Check `<apiUrl>/api/health` (the deployment prints `apiUrl`).
+4. Check where the client sits in `X-Forwarded-For`: set `LOG_FORWARDED_FOR=true` on the app, send `curl -X POST <apiUrl>/api/visit -H 'X-Forwarded-For: 6.6.6.6' -d '{}'`, and find the logged header. Your own address must be the last entry (`CLIENT_IP_HOP=1`); if not, set `CLIENT_IP_HOP` to its position from the end. Remove the setting again, then redeploy with `chatEnabled=true`.
+
+Ingress cuts a request at 240 seconds, not 45. With `minReplicas=0` the app scales to zero and the first request pulls the image (a few seconds); `minReplicas=1` keeps one replica warm.
 
 ### Keeping the API warm
 

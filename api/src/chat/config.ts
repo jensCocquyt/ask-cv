@@ -56,7 +56,8 @@ export function readConfig(env: Env = process.env) {
       historyChars: num(env, 'MAX_HISTORY_CHARS', 4000),
     },
     // Free checks. Required once the chat is on; checked when the function starts.
-    storage: env.STORAGE_CONNECTION_STRING || undefined,
+    /** The table endpoint (https://<account>.table.core.windows.net, managed identity), or a connection string. */
+    storage: env.STORAGE_ACCOUNT_URL || env.STORAGE_CONNECTION_STRING || undefined,
     /** Signs visit tokens and keys the IP hashes. */
     secret: env.CHAT_SECRET || undefined,
     turnstileSecret: env.TURNSTILE_SECRET_KEY || undefined,

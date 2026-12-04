@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { HttpRequest, InvocationContext } from '@azure/functions';
 import { foundryAnswerModel } from '../chat/answer';
 import { readConfig } from '../chat/config';
 import { answerQuestion, type ChatDeps } from '../chat/handle';
@@ -9,11 +8,11 @@ import { issueVisit } from '../chat/visit';
 import type { ChatEvent, ChatReply } from '../chat/types';
 import { chat, answerStream } from './chat';
 
-const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as InvocationContext;
-function req(body: string): HttpRequest {
-  return { body: new Blob([body]).stream(), headers: new Headers() } as unknown as HttpRequest;
+const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+function req(body: string): Request {
+  return new Request('http://localhost/api/chat', { method: 'POST', body });
 }
-const request = req(JSON.stringify({ message: 'Hi', visit: issueVisit('s3cret') }));
+const request = () => req(JSON.stringify({ message: 'Hi', visit: issueVisit('s3cret') }));
 
 describe('answerStream', () => {
   const reply: ChatReply = { tag: 'not_in_cv', answer: "The CV doesn't say.", requirements: [], suggestions: [] };
@@ -108,9 +107,9 @@ describe('chat kill switch', () => {
 
   it('is off unless CHAT_ENABLED=true', async () => {
     vi.stubEnv('CHAT_ENABLED', '');
-    expect((await chat(request, context)).status).toBe(503);
+    expect((await chat(request(), context)).status).toBe(503);
     vi.stubEnv('CHAT_ENABLED', 'false');
-    expect((await chat(request, context)).status).toBe(503);
+    expect((await chat(request(), context)).status).toBe(503);
   });
 
   it('needs a valid visit token', async () => {
@@ -125,10 +124,10 @@ describe('chat kill switch', () => {
   it('fails loudly with a 500 when on but the models are not configured', async () => {
     vi.stubEnv('CHAT_ENABLED', 'true');
     vi.stubEnv('CHAT_SECRET', 's3cret');
-    vi.stubEnv('ANTHROPIC_FOUNDRY_API_KEY', '');
-    const res = await chat(request, context);
+    vi.stubEnv('ANTHROPIC_FOUNDRY_RESOURCE', '');
+    const res = await chat(request(), context);
     expect(res.status).toBe(500);
-    expect((res.jsonBody as { tag: string }).tag).toBe('no_answer');
+    expect(((await res.json()) as { tag: string }).tag).toBe('no_answer');
   });
 
   it('rejects oversized bodies with a 413', async () => {

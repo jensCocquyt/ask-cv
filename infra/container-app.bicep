@@ -19,9 +19,9 @@ param chatSecret string
 param turnstileSecretKey string
 @description('Off until the frontend points here.')
 param chatEnabled bool = false
-@description('1 keeps one replica warm (no cold start, costs a few euros a month); 0 scales to zero.')
+@description('1 keeps one replica warm (about $4 a month at the idle rate); 0 scales to zero, and a cold start then takes about 50 s.')
 @minValue(0)
-param minReplicas int = 0
+param minReplicas int = 1
 
 var name = 'ask-cv-api'
 

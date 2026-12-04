@@ -232,7 +232,7 @@ The API runs as a container (`api/Dockerfile`), in Sweden Central next to Foundr
 4. Check where the client sits in `X-Forwarded-For`: set `LOG_FORWARDED_FOR=true` on the app, send `curl -X POST <apiUrl>/api/visit -H 'X-Forwarded-For: 6.6.6.6' -d '{}'`, and find the logged header. Your own address must be the last entry (`CLIENT_IP_HOP=1`); if not, set `CLIENT_IP_HOP` to its position from the end. Remove the setting again, then redeploy with `chatEnabled=true`.
 5. Set the repository variable `API_URL` to `apiUrl`, and point the `STORAGE_CONNECTION_STRING` secret (used by the nightly purge) at the new storage account.
 
-Ingress cuts a request at 240 seconds, not 45. With `minReplicas=0` the app scales to zero and the first request pulls the image (a few seconds); `minReplicas=1` keeps one replica warm.
+Ingress cuts a request at 240 seconds, not 45. `minReplicas` defaults to 1: one replica stays warm, billed at the idle rate (about $4 a month). With `minReplicas=0` the app scales to zero, and the first request after idle waited 53 seconds when measured (2026-12-04), almost all of it Azure starting and routing to the container; the warm-up ping on page load can't cover that.
 
 ## License
 

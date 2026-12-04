@@ -13,12 +13,12 @@
     "questions": "node scripts/questions.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/foundry-sdk": "^1.1.1",
-    "@anthropic-ai/sdk": "^1.12.0",
+    "@ai-sdk/anthropic": "^4.0.114",
     "@azure/data-tables": "^13.3.2",
     "@azure/functions": "^4.17.0",
     "@azure/identity": "^4.14.1",
     "@hono/node-server": "^2.1.11",
+    "ai": "^7.1.0",
     "hono": "^4.13.23",
     "zod": "^4.6.7"
   },

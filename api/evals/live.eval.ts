@@ -1,10 +1,9 @@
-import AnthropicFoundry from '@anthropic-ai/foundry-sdk';
-import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { generateText, Output } from 'ai';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { foundryAnswerModel, groundReply } from '../src/chat/answer';
+import { foundryAnswerModel, foundryModel, groundReply } from '../src/chat/answer';
 import { readConfig } from '../src/chat/config';
 import { decisionGate } from '../src/chat/gate';
 import { renderPassage } from '../src/chat/prompt';
@@ -43,6 +42,15 @@ async function turn() {
   } while (Date.now() < pausedUntil);
 }
 
+/**
+ * A 429, directly or after the AI SDK's own retry. A timeout counts too: the AI SDK waits out a 429's
+ * retry-after inside the call, so a long one ends the call as a timeout instead.
+ */
+function rateLimited(err: unknown): boolean {
+  const e = err as { statusCode?: number; lastError?: { statusCode?: number }; name?: string };
+  return e.statusCode === 429 || e.lastError?.statusCode === 429 || e.name === 'TimeoutError';
+}
+
 /** Runs a model call in its turn. A 429 means the minute's tokens are spent: wait a minute and try again, twice at most. */
 async function call<T>(fn: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
@@ -50,7 +58,7 @@ async function call<T>(fn: () => Promise<T>): Promise<T> {
     try {
       return await fn();
     } catch (err) {
-      if ((err as { status?: number }).status !== 429 || attempt === 2) throw err;
+      if (!rateLimited(err) || attempt === 2) throw err;
       pausedUntil = Date.now() + 60_000;
       nextCall = Math.max(nextCall, pausedUntil);
     }
@@ -67,25 +75,25 @@ is not a claim. In a job match, an overall verdict that follows from the require
 is not a claim either, and neither is what the answer says about the assistant itself (it is "Ask Jens", an AI
 about Jens). Return an empty list when the answer is fully supported.`;
 
-const judgeClient = answer
-  ? new AnthropicFoundry({ apiKey: config.answer.apiKey, resource: config.answer.resource, baseURL: config.answer.baseURL, timeout: 60_000 })
-  : null;
+const judgeModel = answer ? foundryModel(config.answer)(env.EVAL_JUDGE_MODEL || config.answer.model) : null;
 // The same passages the answer model sees, company names included.
 const passages = content.passages.map(renderPassage).join('\n');
 
 /** Claims in the answer the content doesn't support, according to the judge model. */
 async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
-  const response = await call(() =>
-    judgeClient!.messages.parse({
-      model: env.EVAL_JUDGE_MODEL || config.answer.model,
-      max_tokens: 1000,
+  const { output } = await call(() =>
+    generateText({
+      model: judgeModel!,
+      maxOutputTokens: 1000,
+      maxRetries: 0,
+      abortSignal: AbortSignal.timeout(60_000),
       system: `${JUDGE_RULES}\n\n<content>\n${passages}\n</content>`,
       messages: [{ role: 'user', content: `<question>${c.message}</question>\n<answer>${reply.answer}</answer>` }],
-      output_config: { format: zodOutputFormat(Judgement) },
+      output: Output.object({ schema: Judgement }),
+      providerOptions: { anthropic: { structuredOutputMode: 'outputFormat' } },
     }),
   );
-  if (!response.parsed_output) return ['judge: no verdict'];
-  return response.parsed_output.unsupported_claims.map((claim) => `unsupported: ${claim}`);
+  return output.unsupported_claims.map((claim) => `unsupported: ${claim}`);
 }
 
 async function run(c: EvalCase): Promise<string[]> {

@@ -29,6 +29,10 @@ describe('the Hono server', () => {
     expect(originAllowed('http://site-69.example.net', allowed)).toBe(false);
   });
 
+  it('matches nothing for an entry with more than one *', () => {
+    expect(originAllowed('https://a-1.b-2.example.net', ['https://a-*.b-*.example.net'])).toBe(false);
+  });
+
   it('routes the chat endpoints to their handlers', async () => {
     vi.stubEnv('CHAT_ENABLED', '');
     expect((await app.request('/api/chat', { method: 'POST', body: '{}' })).status).toBe(503);

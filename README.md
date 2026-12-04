@@ -223,7 +223,7 @@ The API runs as a container (`api/Dockerfile`), in Sweden Central next to Foundr
    ```sh
    az group create --name ask-cv-api --location swedencentral
    az deployment group create --resource-group ask-cv-api --template-file infra/container-app.bicep \
-     --parameters image=ghcr.io/jenscocquyt/ask-cv-api:latest allowedOrigins='https://<your site>,https://<site name>-*.<region>.azurestaticapps.net' \
+     --parameters image=ghcr.io/jenscocquyt/ask-cv-api:latest allowedOrigins='https://<your site>,https://<site name>-*.<region>.<n>.azurestaticapps.net' \
        decisionEndpoint=https://ask-cv-resource.services.ai.azure.com decisionApiKey=<key> chatSecret=<CHAT_SECRET> turnstileSecretKey=<key>
    ```
    The image must exist first (merge to `main` once) and be public: in the package settings on GitHub, set its visibility to Public. It holds no secrets.

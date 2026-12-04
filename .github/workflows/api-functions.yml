@@ -71,7 +71,7 @@ jobs:
           APP: ${{ vars.FUNCTION_APP_NAME }}
           GROUP: ${{ vars.FUNCTION_APP_RESOURCE_GROUP }}
         run: |
-          API_URL="https://$(az functionapp show --name "$APP" --resource-group "$GROUP" --query defaultHostName --output tsv)"
+          API_URL="https://$(az functionapp show --name "$APP" --resource-group "$GROUP" --query properties.defaultHostName --output tsv)"
           for i in 1 2 3 4 5 6; do
             if curl -fsS "$API_URL/api/health" | grep -q '"ok"'; then echo "API is up at $API_URL/api/health"; exit 0; fi
             sleep 10

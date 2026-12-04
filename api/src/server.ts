@@ -29,7 +29,9 @@ export function originAllowed(origin: string, allowed: string[]): boolean {
     // More than one * isn't supported, so such an entry matches nothing.
     if (parts.length > 2) return false;
     const [before, after] = parts;
-    return origin.startsWith(before) && origin.endsWith(after) && /^[a-z0-9-]+$/i.test(origin.slice(before.length, origin.length - after.length));
+    // The length check keeps before and after from overlapping on a short origin.
+    if (origin.length <= before.length + after.length || !origin.startsWith(before) || !origin.endsWith(after)) return false;
+    return /^[a-z0-9-]+$/i.test(origin.slice(before.length, origin.length - after.length));
   });
 }
 

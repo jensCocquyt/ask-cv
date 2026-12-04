@@ -163,7 +163,7 @@ Settings (environment variables of the Container App, or `api/.env` locally):
 | `ANSWER_PRICE_INPUT_PER_MTOK` / `ANSWER_PRICE_OUTPUT_PER_MTOK` | `0.1` / `0.5` | Answer model prices in dollars per million tokens (Claude Haiku 5.5) |
 | `GATE_PRICE_PER_CALL_USD` | `0` | Gate price per call, counted toward the budget |
 | `QUESTION_RETENTION_DAYS` | `30` | How long the question log keeps a question |
-| `ALLOWED_ORIGINS` | | Sites that may call the API from the browser, comma-separated. One `*` matches a single host label, e.g. `https://lemon-bush-0577d5b0f-*.eastus2.3.azurestaticapps.net` for the previews |
+| `ALLOWED_ORIGINS` | | Sites that may call the API from the browser, comma-separated. One `*` matches a single host label, e.g. `https://lemon-bush-0577d5b0f-*.eastus2.3.azurestaticapps.net` for the previews. Every site that matches may use the production API, so this relies on previews being built only for pull requests from this repository |
 | `CLIENT_IP_HOP` | `2` | Where the client sits in `X-Forwarded-For`, from the end: 2 behind Static Web Apps, 1 behind Container Apps (set in the image) |
 
 ## Question log

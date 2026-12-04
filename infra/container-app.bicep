@@ -82,7 +82,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
           image: image
           resources: { cpu: json('0.25'), memory: '0.5Gi' }
           env: [
-            { name: 'CHAT_ENABLED', value: string(chatEnabled) }
+            { name: 'CHAT_ENABLED', value: chatEnabled ? 'true' : 'false' }
             { name: 'ALLOWED_ORIGINS', value: allowedOrigins }
             { name: 'STORAGE_ACCOUNT_URL', value: storage.properties.primaryEndpoints.table }
             { name: 'ANTHROPIC_FOUNDRY_RESOURCE', value: foundryName }

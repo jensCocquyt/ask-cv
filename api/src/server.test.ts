@@ -29,6 +29,10 @@ describe('the Hono server', () => {
     expect(originAllowed('http://site-69.example.net', allowed)).toBe(false);
   });
 
+  it('matches nothing when the origin is shorter than the text around the *', () => {
+    expect(originAllowed('https://ab.net', ['https://ab*b.net'])).toBe(false);
+  });
+
   it('matches nothing for an entry with more than one *', () => {
     expect(originAllowed('https://a-1.b-2.example.net', ['https://a-*.b-*.example.net'])).toBe(false);
   });

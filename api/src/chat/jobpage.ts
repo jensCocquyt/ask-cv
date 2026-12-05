@@ -17,7 +17,7 @@ export const MAX_JOB_TEXT = 12_000;
 /** Less than this is no job description: a loading screen, a cookie wall, an empty posting. */
 const MIN_JOB_TEXT = 200;
 
-/** Sites that refuse to serve a job page to a server: the visitor is asked to paste the text instead. */
+/** Sites that refuse to serve a job page to a server. The reply says so and asks for the main requirements. */
 const BLOCKED_SITES = [/(^|\.)linkedin\.com$/, /(^|\.)indeed\.[a-z.]+$/, /(^|\.)glassdoor\.[a-z.]+$/];
 
 const PRIVATE = new BlockList();

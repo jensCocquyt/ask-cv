@@ -23,6 +23,17 @@ export function recentTurns(turns: Turn[], limits: Limits): Turn[] {
   return turns.slice(-limits.historyTurns * 2).map((t) => ({ role: t.role, text: t.text.slice(0, limits.historyChars) }));
 }
 
+const EVIDENCE = { backed: 'in the CV', thin: 'some experience', none: 'not in the CV' };
+
+/**
+ * The answer as the visitor saw it: a job match with its requirements, so a follow-up can refer to them.
+ * A requirement comes from the vacancy, so it is kept short and on one line.
+ */
+function kept(reply: ChatReply): string {
+  const lines = reply.requirements.slice(0, 10).map((r) => `- ${r.text.replace(/\s+/g, ' ').slice(0, 200)}: ${EVIDENCE[r.evidence]}`);
+  return [reply.answer, ...lines].join('\n');
+}
+
 export function tableHistory(table: TableClient, visit: string, limits: Limits, now = () => new Date()): History {
   return {
     async read(conversation) {
@@ -44,7 +55,7 @@ export function tableHistory(table: TableClient, visit: string, limits: Limits, 
         // The suffix keeps two requests in the same millisecond from colliding.
         rowKey: `${conversation}-${now().toISOString()}-${randomBytes(3).toString('hex')}`,
         question: question.slice(0, limits.historyChars),
-        answer: reply.answer.slice(0, limits.historyChars),
+        answer: kept(reply).slice(0, limits.historyChars),
       });
     },
   };

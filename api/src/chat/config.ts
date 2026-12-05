@@ -53,7 +53,7 @@ export function readConfig(env: Env = process.env) {
       perVisit: num(env, 'QUESTIONS_PER_VISIT', 30),
       perIpHour: num(env, 'QUESTIONS_PER_IP_HOUR', 40),
       perIpDay: num(env, 'QUESTIONS_PER_IP_DAY', 100),
-      /** Site-wide. Foundry allows 50,000 input tokens a minute and a question is about 3,500. */
+      /** Site-wide. Foundry allows 50,000 uncached input tokens a minute. The system prompt is cached, so a question sends about 500 and a job match with a full vacancy up to 9,000. */
       perMinute: num(env, 'QUESTIONS_PER_MINUTE', 10),
       perDay: num(env, 'QUESTIONS_PER_DAY', 1000),
       /** Micro-dollars. */

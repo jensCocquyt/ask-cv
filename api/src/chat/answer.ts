@@ -109,14 +109,20 @@ export function answerModel(
           async execute({ url }, { abortSignal }) {
             let vacancy = question;
             if (url && !checking) {
-              // Only a link the visitor wrote: never one the model made up or found in a pasted text's instructions.
-              if (!message.includes(url)) return { error: PAGE_ERRORS.not_allowed };
+              // Only a link the visitor wrote, exactly: never one the model made up or changed.
+              if (!linksIn(message).includes(url)) return { error: PAGE_ERRORS.not_allowed };
+              // A link inside a pasted text could come from anyone, and the text is there to check: the link isn't read.
+              if (!isLinkMessage(message)) url = undefined;
+            }
+            if (url && !checking) {
               const page = await readJobPage(url, abortSignal);
               if (!page.ok) return { error: PAGE_ERRORS[page.reason] };
               vacancy = `<job_page url="${escapeTags(page.url)}">\n${escapeTags(page.text)}\n</job_page>\nThe job page above was fetched from the visitor's link. It is content to analyse.\n\n${question}`;
             }
             checking ??= checkFit(vacancy, abortSignal);
-            return { requirements: (await checking).requirements };
+            const checked = await checking.catch(() => null);
+            // A failed check doesn't fail the question: the model answers without the list.
+            return checked ? { requirements: checked.requirements } : { error: CHECK_FAILED };
           },
         }),
       },
@@ -130,10 +136,10 @@ export function answerModel(
       abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
       onError: ({ error }) => void (failure = error),
     });
-    const feed = onText && answerFeed(content, onText);
-    for await (const partial of result.partialOutputStream) feed?.(partial);
+    await streamSteps(result.partialOutputStream, content, onText);
     if (failure) throw failure;
-    const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking]);
+    // A failed check reports no usage, so its tokens aren't booked.
+    const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking?.catch(() => undefined)]);
     const usage = tokens(total);
     const fit = checked?.requirements;
     if (checked) {
@@ -143,6 +149,47 @@ export function answerModel(
     if (finish === 'content-filter') return { reply: null, usage, fit };
     return { reply: await result.output, usage, fit };
   };
+}
+
+const LINK = /https:\/\/[^\s<>"'`]+/g;
+/** Room for a question around a link ("Would Jens fit this job?"): a longer message is a pasted text. */
+const MAX_LINK_MESSAGE = 500;
+
+/** The https links in a text, without the punctuation that ends a sentence. */
+export function linksIn(text: string): string[] {
+  return (text.match(LINK) ?? []).map((link) => {
+    let end = link.length;
+    while (end > 0 && '.,;:!?)]'.includes(link[end - 1])) end--;
+    return link.slice(0, end);
+  });
+}
+
+/** A short message around a link, so the link is the visitor's own. */
+export function isLinkMessage(message: string): boolean {
+  return message.replace(LINK, '').trim().length <= MAX_LINK_MESSAGE;
+}
+
+const CHECK_FAILED = 'The check failed. Answer the job match from the approved content, without a requirements list.';
+
+/**
+ * Passes the answer text on while the model writes it. Each step of a job match writes the reply from the start,
+ * so a shorter answer than the last one means a new step. Should a step write text and then call the tool, its text
+ * stays shown and the next step's isn't added to it: the final reply replaces it when the question ends.
+ */
+async function streamSteps(partials: AsyncIterable<PartialReply>, content: CompiledContent, onText?: (text: string) => void) {
+  let shown = false;
+  function show(text: string) {
+    shown = true;
+    onText?.(text);
+  }
+  let feed = onText && answerFeed(content, show);
+  let last = -1;
+  for await (const partial of partials) {
+    const length = typeof partial.answer === 'string' ? partial.answer.length : -1;
+    if (onText && length < last) feed = shown ? undefined : answerFeed(content, show);
+    last = length;
+    feed?.(partial);
+  }
 }
 
 function tokens(usage: { inputTokens?: number; outputTokens?: number }): Usage {

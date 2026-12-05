@@ -106,6 +106,21 @@ describe('jobText', () => {
 
   it('caps the text', () => expect(jobText(`<main>${'word '.repeat(5000)}</main>`).length).toBe(12_000));
 
+  it('reads a hostile page in linear time', () => {
+    const size = 1_000_000;
+    for (const piece of ['<nav ', '<nav>', '<!--', '<', '<script', '<main>', '&aaaaaaa', '<li>']) {
+      const html = `<body>${piece.repeat(size / piece.length)}`;
+      const started = performance.now();
+      jobText(html);
+      expect(performance.now() - started, piece).toBeLessThan(1000);
+    }
+  });
+
+  it('keeps the text after an element that is never closed', () => {
+    expect(htmlToText('<p>One</p><form><p>Two</p>')).toBe('One\nTwo');
+    expect(htmlToText('<header>Menu</header><p>Text</p><nav>Jobs')).toBe('Text\nJobs');
+  });
+
   it('decodes entities', () => expect(htmlToText('R&amp;D &lt;3 caf&#233; &#x1F600;')).toBe('R&D <3 café 😀'));
 });
 

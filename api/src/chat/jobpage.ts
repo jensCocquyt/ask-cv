@@ -160,11 +160,28 @@ export function jobText(html: string): string {
   return text.length >= 200 ? text.slice(0, MAX_JOB_TEXT) : '';
 }
 
+// The parsing below runs on a page a visitor chose, so it only scans forward: no regular expression that can
+// backtrack over the page, which would let a crafted page hold the server for seconds.
+
+/** A case-insensitive search for a literal from a position on. */
+function find(html: string, literal: string, from: number): number {
+  const re = new RegExp(literal.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'), 'gi');
+  re.lastIndex = from;
+  return re.exec(html)?.index ?? -1;
+}
+
 function jobPosting(html: string): string | null {
-  for (const [, json] of html.matchAll(/<script[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)) {
+  for (let at = find(html, '<script', 0); at >= 0; ) {
+    const open = html.indexOf('>', at);
+    if (open < 0) break;
+    const close = find(html, '</script', open);
+    if (close < 0) break;
+    const attributes = html.slice(at, open);
+    at = find(html, '<script', close);
+    if (!/type=["']?application\/ld\+json/i.test(attributes)) continue;
     let data: unknown;
     try {
-      data = JSON.parse(json);
+      data = JSON.parse(html.slice(open + 1, close));
     } catch {
       continue;
     }
@@ -201,20 +218,58 @@ function findPosting(data: unknown, depth = 0): Posting | null {
 
 /** The <main> or <article> of a page when it has one, else its <body>. */
 function mainHtml(html: string): string {
-  return /<main\b[\s\S]*?<\/main>/i.exec(html)?.[0] ?? /<article\b[\s\S]*?<\/article>/i.exec(html)?.[0] ?? /<body\b[\s\S]*<\/body>/i.exec(html)?.[0] ?? html;
+  for (const name of ['main', 'article']) {
+    const start = html.search(new RegExp(`<${name}\\b`, 'i'));
+    const end = start < 0 ? -1 : find(html, `</${name}>`, start);
+    if (end >= 0) return html.slice(start, end);
+  }
+  const body = html.search(/<body\b/i);
+  return body < 0 ? html : html.slice(body);
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+/** Elements whose content is never text. */
+const SKIPPED = new Set(['script', 'style', 'noscript', 'svg', 'nav', 'header', 'footer', 'form', 'iframe', 'template']);
+/** Elements that end a line. */
+const BLOCKS = new Set(['p', 'div', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'section', 'ul', 'ol']);
 
 /** Plain text from HTML: no scripts, styles or navigation; block elements become line breaks. */
 export function htmlToText(html: string): string {
-  return html
-    .replace(/<(script|style|noscript|svg|nav|header|footer|form|iframe)\b[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr|\/section)\b[^>]*>/gi, '\n')
-    .replace(/<li\b[^>]*>/gi, '\n- ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code: string) => {
+  const out: string[] = [];
+  // Elements with no closing tag after some point: searching again would scan the rest of the page each time.
+  const unclosed = new Set<string>();
+  let i = 0;
+  while (i < html.length) {
+    const open = html.indexOf('<', i);
+    if (open < 0) {
+      out.push(html.slice(i));
+      break;
+    }
+    out.push(html.slice(i, open));
+    if (html.startsWith('<!--', open)) {
+      const end = html.indexOf('-->', open + 4);
+      if (end < 0) break;
+      i = end + 3;
+      continue;
+    }
+    const close = html.indexOf('>', open + 1);
+    if (close < 0) break;
+    i = close + 1;
+    const [, slash, tag = ''] = /^(\/?)([a-z][a-z0-9]*)/i.exec(html.slice(open + 1, Math.min(close, open + 16))) ?? [];
+    const name = tag.toLowerCase();
+    if (!slash && SKIPPED.has(name) && !unclosed.has(name)) {
+      const end = find(html, `</${name}`, i);
+      const after = end < 0 ? -1 : html.indexOf('>', end);
+      if (after < 0) unclosed.add(name);
+      else i = after + 1;
+      out.push(' ');
+      continue;
+    }
+    out.push(name === 'br' || (slash && BLOCKS.has(name)) ? '\n' : name === 'li' ? '\n- ' : ' ');
+  }
+  return out
+    .join('')
+    .replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{1,8});/gi, (whole, code: string) => {
       if (code[0] === '#') {
         const n = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : Number(code.slice(1));
         return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ' ';
@@ -222,7 +277,7 @@ export function htmlToText(html: string): string {
       return ENTITIES[code.toLowerCase()] ?? whole;
     })
     .replace(/[ \t\f\v\r]+/g, ' ')
-    .replace(/ *\n[ \n]*/g, '\n')
+    .replace(/ ?\n[ \n]*/g, '\n')
     .trim();
 }
 

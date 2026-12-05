@@ -57,6 +57,15 @@ describe('groundReply', () => {
     expect(out).toMatchObject({ reply: { tag: 'not_in_cv' }, passages: [] });
   });
 
+  it('keeps an answer about the assistant itself as written, without passages', () => {
+    const out = groundReply(reply({ tag: 'assistant', answer: 'Ik antwoord in het Nederlands, Engels of Frans.', passage_ids: [] }), content);
+    expect(out).toMatchObject({ reply: { tag: 'assistant', answer: 'Ik antwoord in het Nederlands, Engels of Frans.' }, passages: [] });
+  });
+
+  it('drops an answer about the assistant that cites passages', () => {
+    expect(groundReply(reply({ tag: 'assistant', answer: 'I built the Orise platform.', passage_ids: ['experience.orise'] }), content)).toBeNull();
+  });
+
   it('replaces an "outside" reply with the fixed copy and suggestions, whatever the model wrote', () => {
     const out = groundReply(reply({ tag: 'outside', answer: 'Paris.', passage_ids: ['experience.orise.what-you-built'] }), content);
     expect(out).toEqual({ reply: { tag: 'outside', answer: OUTSIDE, requirements: [], suggestions: TRY_INSTEAD }, passages: [] });
@@ -142,6 +151,11 @@ describe('answerFeed', () => {
     }
   });
 
+  it('shows an answer about the assistant only when it cites nothing', async () => {
+    expect(await text(JSON.stringify(reply({ tag: 'assistant', passage_ids: [], answer: 'No idea, honestly.' })))).toBe('No idea, honestly.');
+    expect(await text(JSON.stringify(reply({ tag: 'assistant', passage_ids: ['experience.orise'], answer: 'I built it.' })))).toBe('');
+  });
+
   it('shows "Not in the CV" and job-match answers as they come', async () => {
     expect(await text(JSON.stringify(reply({ tag: 'not_in_cv', passage_ids: [], answer: "The CV doesn't say." })))).toBe("The CV doesn't say.");
     expect(await text(JSON.stringify(reply({ tag: 'checked_against_cv', passage_ids: [] }), null, 2))).toBe(reply({}).answer);
@@ -163,7 +177,7 @@ describe('prompt', () => {
     const system = buildSystemPrompt(content);
     expect(system).toContain('third person');
     expect(system).toContain('up to four short sentences');
-    expect(system).toContain("isn't on his CV");
+    expect(system).toContain("the way a friend admits they don't know");
     expect(system).toContain('<passage id="experience.orise.what-you-built" kind="cv" location="Experience · Orise">');
     expect(system).toContain('<off_limits_topics>rates</off_limits_topics>');
   });

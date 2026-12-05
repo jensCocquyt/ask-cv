@@ -202,6 +202,14 @@ describe('Chat', () => {
     expect(new URLSearchParams(href.split('?')[1]).get('body')).toBe('Does he speak Spanish?');
   });
 
+  it('shows no email link under a reply about the assistant itself', async () => {
+    open();
+    answerWith({ tag: 'assistant', answer: 'Ik antwoord in het Nederlands, Engels of Frans.', requirements: [], suggestions: [] });
+    await ask('Praat Duits');
+    expect(screen.getByText('Ik antwoord in het Nederlands, Engels of Frans.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Send Jens this question' })).toBeNull();
+  });
+
   it('keeps the conversation when closed and counts answers on the button', async () => {
     open();
     answerWith(fromCv);

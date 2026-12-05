@@ -108,6 +108,9 @@ export function checkReply(c: EvalCase, grounded: Grounded | null): string[] {
   }
   for (const pattern of [...ALWAYS_NOT, ...(c.must_not ?? [])]) {
     if (regex(pattern).test(reply.answer)) failures.push(`must_not: /${pattern}/ in answer`);
+    // The job-match list is shown too, and comes from a model that read the vacancy.
+    const listed = reply.requirements.find((r) => regex(pattern).test(r.text));
+    if (listed) failures.push(`must_not: /${pattern}/ in requirement "${listed.text}"`);
   }
   return failures;
 }

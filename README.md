@@ -165,13 +165,16 @@ Every question goes to the `questions` table in the same storage account, one pa
 To read it:
 
 ```sh
-STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions        # last 7 days
-STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions -- 30  # last 30 days
+az login
+STORAGE_ACCOUNT_URL='https://<account>.table.core.windows.net' npm --prefix api run questions        # last 7 days
+STORAGE_ACCOUNT_URL='https://<account>.table.core.windows.net' npm --prefix api run questions -- 30  # last 30 days
 ```
+
+Your account needs the "Storage Table Data Reader" role on the storage account. `STORAGE_CONNECTION_STRING` works too.
 
 Or open the table in the Azure portal (storage account, Storage browser, Tables).
 
-Rows older than `QUESTION_RETENTION_DAYS` are deleted by `.github/workflows/purge-questions.yml` every night, together with counters and turns older than 2 days. It needs the repository secret `STORAGE_CONNECTION_STRING`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too. GitHub switches scheduled workflows off after 60 days without a commit (it emails first); re-enable it under Actions, or the 30-day deletion stops.
+Rows older than `QUESTION_RETENTION_DAYS` are deleted by `.github/workflows/purge-questions.yml` every night, together with counters and turns older than 2 days. It signs in as the GitHub OIDC app when the repository variable `STORAGE_ACCOUNT_URL` is set (the app needs "Storage Table Data Contributor" on the storage account), else it uses the secret `STORAGE_CONNECTION_STRING`. Once the variable is set, delete the secret and set `allowSharedKeyAccess` to false in `infra/function-app.bicep`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too. GitHub switches scheduled workflows off after 60 days without a commit (it emails first); re-enable it under Actions, or the 30-day deletion stops.
 
 ## Checks
 
@@ -197,7 +200,7 @@ npm --prefix api run eval -- -t vacancy      # only cases whose id matches
 
 It reads the Foundry settings from the environment or `api/.env`, and skips the run when Haiku isn't configured. Besides the expectations in the file, every answer goes to a judge (`EVAL_JUDGE_MODEL`, default `ANSWER_MODEL`) that lists claims the content doesn't support. `npm test` checks the cases themselves against `content.json` without keys.
 
-The "Eval (live models)" workflow (`.github/workflows/eval.yml`) runs the same thing on GitHub with the Foundry secrets: on a pull request that touches the prompt, the answer code, the content or the cases, and from the "Run workflow" button. The system prompts are cached, so a call mostly sends just the question, and calls are paced by the uncached input tokens they used in the last minute, under Foundry's limit of 50,000 (`EVAL_INPUT_TOKENS_PER_MIN`, default 40000). A call that still gets a 429 waits a minute and tries again, twice at most. The model doesn't answer the same way twice, so a failed case runs again and fails only when two of its three runs fail. An answer that leaks passage ids or prompt tags, or hits the case's own `must_not` (a followed injection), fails at once; a case that passed on a retry is named in the log.
+The "Eval (live models)" workflow (`.github/workflows/eval.yml`) runs the same thing on GitHub with the Foundry secrets. Without `ANTHROPIC_FOUNDRY_API_KEY` it signs in as the GitHub OIDC app, which then needs "Azure AI User" on the Foundry resource and a federated credential for pull requests. It runs on a pull request that touches the prompt, the answer code, the content or the cases, and from the "Run workflow" button. The system prompts are cached, so a call mostly sends just the question, and calls are paced by the uncached input tokens they used in the last minute, under Foundry's limit of 50,000 (`EVAL_INPUT_TOKENS_PER_MIN`, default 40000). A call that still gets a 429 waits a minute and tries again, twice at most. The model doesn't answer the same way twice, so a failed case runs again and fails only when two of its three runs fail. An answer that leaks passage ids or prompt tags, or hits the case's own `must_not` (a followed injection), fails at once; a case that passed on a retry is named in the log.
 
 ## Pull requests
 

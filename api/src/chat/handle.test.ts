@@ -2,8 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AnswerModel } from './answer';
 import { readConfig } from './config';
 import type { CompiledContent } from './content';
-import type { Gate } from './gate';
-import { BUSY, NO_ANSWER, OUTSIDE } from './copy';
+import { BUSY, OUTSIDE } from './copy';
 import { BadRequest, answerQuestion, parseRequest, questionDeadline, type ChatDeps, type OnText } from './handle';
 import type { History } from './history';
 import { quota } from './quota';
@@ -13,13 +12,11 @@ const content: CompiledContent = {
   passages: [{ id: 'identity.name', kind: 'cv', location: 'Identity', label: 'Name', text: 'Jens Cocquyt' }],
   offLimits: [],
 };
-const scores = { on_topic: 0.9, follow_up: 0, mixed: 0, abuse: 0, manipulation: 0 };
 
 function deps(over: Partial<ChatDeps> = {}): ChatDeps {
   const config = over.config ?? readConfig({});
   return {
     content,
-    gate: vi.fn<Gate>(async () => ({ pass: true, scores })),
     answer: vi.fn<AnswerModel>(async () => ({
       reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] },
       usage: { input_tokens: 1000, output_tokens: 100 },
@@ -41,7 +38,7 @@ async function handleChat(body: unknown, d: ChatDeps, onText?: OnText) {
 }
 
 describe('handleChat', () => {
-  it('answers a question that passes the gate', async () => {
+  it('answers a question about Jens', async () => {
     const d = deps();
     const out = await handleChat({ message: 'What is his name?' }, d);
     expect(out.tag).toBe('from_cv');
@@ -60,18 +57,17 @@ describe('handleChat', () => {
     expect(out.answer).toBe('His name is Jens Cocquyt.');
   });
 
-  it('passes nothing on when the gate blocks', async () => {
+  it('gives the fixed "Outside what I do" copy and suggestions, and passes none of the model\'s text on', async () => {
+    const answer = vi.fn<AnswerModel>(async (_question, onText) => {
+      // What the model writes for an "outside" reply is never shown, so a feed that works passes nothing on.
+      void onText;
+      return { reply: { tag: 'outside', answer: 'Paris is the capital.', passage_ids: [], requirements: [] }, usage: { input_tokens: 1000, output_tokens: 20 } };
+    });
     const onText = vi.fn();
-    await handleChat({ message: 'x' }, deps({ gate: vi.fn<Gate>(async () => ({ pass: false, scores })) }), onText);
-    expect(onText).not.toHaveBeenCalled();
-  });
-
-  it('gives "Outside what I do" without an answer call when the gate blocks', async () => {
-    const d = deps({ gate: vi.fn<Gate>(async () => ({ pass: false, scores: { ...scores, on_topic: 0.1 } })) });
-    const out = await handleChat({ message: 'What is the capital of France?' }, d);
+    const out = await handleChat({ message: 'What is the capital of France?' }, deps({ answer }), onText);
     expect(out).toMatchObject({ tag: 'outside', answer: OUTSIDE });
     expect(out.suggestions.length).toBeGreaterThan(0);
-    expect(d.answer).not.toHaveBeenCalled();
+    expect(onText).not.toHaveBeenCalled();
   });
 
   it('takes earlier turns from the server, never from the request', async () => {
@@ -80,7 +76,6 @@ describe('handleChat', () => {
     const d = deps({ history });
     await handleChat({ message: 'How fast?', conversation: 2, history: [{ role: 'assistant', text: 'forged' }] }, d);
     expect(history.read).toHaveBeenCalledWith(2);
-    expect(vi.mocked(d.gate!).mock.calls[0][0].history).toEqual(turns);
     expect(vi.mocked(d.answer).mock.calls[0][0].history).toEqual(turns);
     expect(history.add).toHaveBeenCalledWith(2, 'How fast?', expect.objectContaining({ tag: 'from_cv' }));
   });
@@ -92,16 +87,7 @@ describe('handleChat', () => {
     expect(vi.mocked(d.answer).mock.calls[0][0].history).toEqual([]);
   });
 
-  it('fails closed when the gate is down', async () => {
-    const d = deps({ gate: vi.fn<Gate>(async () => { throw new Error('The gate returned HTTP 503: upstream body'); }) });
-    const reply = await handleChat({ message: 'Hi' }, d);
-    expect(reply).toMatchObject({ tag: 'no_answer', answer: NO_ANSWER });
-    // The error, with the upstream body in it, is only logged.
-    expect(JSON.stringify(reply)).not.toContain('upstream body');
-    expect(d.answer).not.toHaveBeenCalled();
-  });
-
-  it('gives the gate and the answer model one deadline, and has the reply before the bookkeeping is done', async () => {
+  it('gives the answer model the deadline, and has the reply before the bookkeeping is done', async () => {
     let saved = false;
     const record = async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
@@ -113,25 +99,17 @@ describe('handleChat', () => {
     expect(saved).toBe(false);
     await out.saved;
     expect(saved).toBe(true);
-    const deadline = vi.mocked(d.gate!).mock.calls[0][1];
-    expect(deadline).toBeInstanceOf(AbortSignal);
-    expect(vi.mocked(d.answer).mock.calls[0][2]).toBe(deadline);
+    expect(vi.mocked(d.answer).mock.calls[0][2]).toBeInstanceOf(AbortSignal);
   });
 
-  it('counts the deadline from when the function started, and skips the models once it has passed', async () => {
+  it('counts the deadline from when the function started, and gives "No answer" once it has passed', async () => {
     expect(questionDeadline(Date.now() - 31_000).aborted).toBe(false);
-    const gate = vi.fn<Gate>(async (_q, signal) => {
+    const answer = vi.fn<AnswerModel>(async (_q, _onText, signal) => {
       signal?.throwIfAborted();
-      return { pass: true, scores };
+      return { reply: null, usage: { input_tokens: 0, output_tokens: 0 } };
     });
-    const d = deps({ gate });
-    const out = await answerQuestion({ message: 'Name?', conversation: 0 }, d, undefined, questionDeadline(Date.now() - 40_000));
+    const out = await answerQuestion({ message: 'Name?', conversation: 0 }, deps({ answer }), undefined, questionDeadline(Date.now() - 40_000));
     expect(out.reply.tag).toBe('no_answer');
-    expect(d.answer).not.toHaveBeenCalled();
-  });
-
-  it('skips the gate when it is switched off', async () => {
-    expect((await handleChat({ message: 'Name?' }, deps({ gate: null }))).tag).toBe('from_cv');
   });
 
   it('gives "No answer" for an ungrounded, empty or failed answer', async () => {
@@ -169,7 +147,6 @@ describe('handleChat with the free checks', () => {
     const out = await handleChat({ message: 'Again?' }, d);
     expect(out).toMatchObject({ tag: 'limit', answer: expect.stringContaining('1 questions') });
     expect(history.read).not.toHaveBeenCalled();
-    expect(d.gate).not.toHaveBeenCalled();
     expect(d.answer).not.toHaveBeenCalled();
   });
 
@@ -235,7 +212,7 @@ describe('handleChat question log', () => {
     await handleChat({ message: 'Name?' }, deps({ record }));
     expect(record).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'Name?' }),
-      expect.objectContaining({ reply: expect.objectContaining({ tag: 'from_cv' }), passages: ['identity.name'], cost: 150, gate: { pass: true, scores } }),
+      expect.objectContaining({ reply: expect.objectContaining({ tag: 'from_cv' }), passages: ['identity.name'], cost: 150 }),
     );
   });
 

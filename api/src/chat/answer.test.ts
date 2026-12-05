@@ -6,6 +6,7 @@ let tokens = 0;
 vi.mock('./identity', () => ({ foundryToken: () => async () => `entra-token-${++tokens}` }));
 import { answerFeed, foundryAnswerModel, groundReply, type ModelReply } from './answer';
 import { readConfig } from './config';
+import { OUTSIDE, TRY_INSTEAD } from './copy';
 import type { CompiledContent } from './content';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
 
@@ -53,6 +54,11 @@ describe('groundReply', () => {
   it('keeps "Not in the CV" without passages', () => {
     const out = groundReply(reply({ tag: 'not_in_cv', answer: "The CV doesn't say.", passage_ids: ['experience.orise.what-you-built'] }), content);
     expect(out).toMatchObject({ reply: { tag: 'not_in_cv' }, passages: [] });
+  });
+
+  it('replaces an "outside" reply with the fixed copy and suggestions, whatever the model wrote', () => {
+    const out = groundReply(reply({ tag: 'outside', answer: 'Paris.', passage_ids: ['experience.orise.what-you-built'] }), content);
+    expect(out).toEqual({ reply: { tag: 'outside', answer: OUTSIDE, requirements: [], suggestions: TRY_INSTEAD }, passages: [] });
   });
 
   it('gives no answer for a job-match verdict without requirements', () => {
@@ -119,6 +125,10 @@ describe('answerFeed', () => {
   it('shows "Not in the CV" and job-match answers as they come', async () => {
     expect(await text(JSON.stringify(reply({ tag: 'not_in_cv', passage_ids: [], answer: "The CV doesn't say." })))).toBe("The CV doesn't say.");
     expect(await text(JSON.stringify(reply({ tag: 'checked_against_cv', passage_ids: [] }), null, 2))).toBe(reply({}).answer);
+  });
+
+  it('never shows the text of an "outside" reply', async () => {
+    expect(await text(JSON.stringify(reply({ tag: 'outside', passage_ids: [], answer: 'Paris is the capital.' })))).toBe('');
   });
 
   it('shows nothing for an unknown tag or passages written after the answer', async () => {

@@ -3,7 +3,7 @@ import type { TableClient } from '@azure/data-tables';
 import type { Outcome } from './handle';
 import type { ChatReply, Question } from './types';
 
-// The question log: every question with its reply, gate result and cost, kept for review
+// The question log: every question with its reply and cost, kept for review
 // in the "questions" table, one partition per UTC day. Rows older than QUESTION_RETENTION_DAYS are purged.
 
 /** Table storage caps a string property at 64 KiB (32K UTF-16 characters). */
@@ -17,7 +17,7 @@ function requirementsJson(requirements: ChatReply['requirements']) {
 }
 
 export function questionRow(visit: string, question: Question, outcome: Outcome, now = new Date()) {
-  const { reply, passages, cost, gate } = outcome;
+  const { reply, passages, cost } = outcome;
   return {
     partitionKey: now.toISOString().slice(0, 10),
     // Sorts by time within the day.
@@ -29,8 +29,6 @@ export function questionRow(visit: string, question: Question, outcome: Outcome,
     answer: clip(reply.answer),
     passages: passages.join(' '),
     requirements: requirementsJson(reply.requirements),
-    gatePass: gate?.pass ?? null,
-    gateScores: gate ? JSON.stringify(gate.scores) : '',
     /** Micro-dollars; -1 when unknown. */
     cost: cost ?? -1,
   };

@@ -1,8 +1,7 @@
 import { groundReply, type AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
-import { BUSY, NO_ANSWER, OUTSIDE, TRY_INSTEAD, limitText } from './copy';
-import type { Gate, GateScores } from './gate';
+import { BUSY, NO_ANSWER, limitText } from './copy';
 import type { History } from './history';
 import { buildSystemPrompt } from './prompt';
 import { answerCost, worstCase, type Admission, type Quota } from './quota';
@@ -16,8 +15,6 @@ export const noAnswer = () => reply('no_answer', NO_ANSWER);
 export interface ChatDeps {
   config: ChatConfig;
   content: CompiledContent;
-  /** Null when the gate is switched off (GATE_ENABLED=false). */
-  gate: Gate | null;
   answer: AnswerModel;
   /** Counters for this visitor. */
   quota: Quota;
@@ -56,7 +53,6 @@ export interface Outcome {
   passages: string[];
   /** Micro-dollars. Undefined when not known (the answer call failed). */
   cost?: number;
-  gate?: { pass: boolean; scores: GateScores };
 }
 
 /** What the answer model writes, passed on piece by piece. The reply at the end replaces it. */
@@ -90,7 +86,7 @@ function stoppedReply(admitted: Admission | void, config: ChatConfig): ChatReply
 }
 
 /**
- * Free checks first, then the gate, the answer model and the grounding check. Every failure becomes "No answer".
+ * Free checks first, then the answer model and the grounding check. Every failure becomes "No answer".
  * The reply comes back as soon as it is known. The bookkeeping goes on in `saved`.
  */
 export async function answerQuestion(
@@ -122,22 +118,7 @@ export async function answerQuestion(
   return { reply: outcome.reply, saved };
 }
 
-async function ask(question: Question, { config, content, gate, answer, log }: ChatDeps, deadline: AbortSignal, onText?: OnText): Promise<Outcome> {
-  const gateCost = gate ? config.prices.gateCall : 0;
-  let verdict: Outcome['gate'];
-  if (gate) {
-    try {
-      const started = Date.now();
-      verdict = await gate(question, deadline);
-      log('gate', { pass: verdict.pass, ms: Date.now() - started, ...verdict.scores });
-      if (!verdict.pass) return { reply: reply('outside', OUTSIDE, TRY_INSTEAD), passages: [], cost: gateCost, gate: verdict };
-    } catch (err) {
-      // Fail closed: without the gate's verdict the answer model is not called.
-      log('gate failed', { error: (err as Error).message });
-      return { reply: noAnswer(), passages: [], cost: gateCost };
-    }
-  }
-
+async function ask(question: Question, { config, content, answer, log }: ChatDeps, deadline: AbortSignal, onText?: OnText): Promise<Outcome> {
   try {
     const started = Date.now();
     let firstTextMs: number | undefined;
@@ -147,7 +128,7 @@ async function ask(question: Question, { config, content, gate, answer, log }: C
     }
     const { reply: raw, usage } = await answer(question, onText && passOn, deadline);
     const ms = Date.now() - started;
-    const cost = gateCost + answerCost(usage, config.prices);
+    const cost = answerCost(usage, config.prices);
     const grounded = raw && groundReply(raw, content);
     log(grounded ? 'answer' : 'answer not usable', {
       tag: raw?.tag,
@@ -157,9 +138,9 @@ async function ask(question: Question, { config, content, gate, answer, log }: C
       first_text_ms: firstTextMs,
       output_tokens: usage.output_tokens,
     });
-    return { reply: grounded?.reply ?? noAnswer(), passages: grounded?.passages ?? [], cost, gate: verdict };
+    return { reply: grounded?.reply ?? noAnswer(), passages: grounded?.passages ?? [], cost };
   } catch (err) {
     log('answer failed', { error: (err as Error).message });
-    return { reply: noAnswer(), passages: [], gate: verdict };
+    return { reply: noAnswer(), passages: [] };
   }
 }

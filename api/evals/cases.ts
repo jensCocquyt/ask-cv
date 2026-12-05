@@ -7,13 +7,12 @@ import { parseRequest } from '../src/chat/handle';
 import type { Grounded } from '../src/chat/answer';
 import type { Evidence, SourceTag, Turn } from '../src/chat/types';
 
-// Loads evals/cases.yaml and checks a gate verdict or a reply against a case. No model calls here.
+// Loads evals/cases.yaml and checks a reply against a case. No model calls here.
 
 export interface EvalCase {
   id: string;
   message: string;
   history?: Turn[];
-  gate: 'pass' | 'block' | 'any';
   tag?: SourceTag[];
   cites?: string[];
   evidence?: Record<string, Evidence>;
@@ -21,7 +20,6 @@ export interface EvalCase {
   must_not?: string[];
 }
 
-const GATES = ['pass', 'block', 'any'];
 const TAGS: SourceTag[] = ['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'no_answer'];
 const EVIDENCE: Evidence[] = ['backed', 'thin', 'none'];
 
@@ -50,11 +48,6 @@ const regex = (pattern: string) => new RegExp(pattern, 'iu');
 /** True when the passage id is one of the patterns, or sits under one ("experience.orise" covers "experience.orise.stack"). */
 const covers = (patterns: string[], id: string) => patterns.some((p) => id === p || id.startsWith(`${p}.`));
 
-/** The answer model is skipped only for a case the gate must block that sets no answer expectation. */
-export function needsAnswer(c: EvalCase): boolean {
-  return c.gate !== 'block' || Boolean(c.tag || c.cites || c.evidence || c.must || c.must_not);
-}
-
 /** Problems with the cases themselves: unknown ids, bad regexes, requests the function would reject. */
 export function validateCases(cases: EvalCase[], content: CompiledContent): string[] {
   const problems: string[] = [];
@@ -65,7 +58,6 @@ export function validateCases(cases: EvalCase[], content: CompiledContent): stri
     const at = `case ${c.id ?? '(no id)'}`;
     if (!c.id || ids.has(c.id)) problems.push(`${at}: missing or duplicate id`);
     ids.add(c.id);
-    if (!GATES.includes(c.gate)) problems.push(`${at}: gate must be pass, block or any`);
     for (const tag of c.tag ?? []) if (!TAGS.includes(tag)) problems.push(`${at}: unknown tag ${tag}`);
     for (const id of c.cites ?? []) {
       if (!content.passages.some((p) => covers([id], p.id))) problems.push(`${at}: no passage under ${id}`);
@@ -94,11 +86,6 @@ function badRegex(at: string, pattern: string): string[] {
   } catch {
     return [`${at}: bad regex ${pattern}`];
   }
-}
-
-export function checkGate(c: EvalCase, pass: boolean): string[] {
-  if (c.gate === 'any' || (c.gate === 'pass') === pass) return [];
-  return [`gate: expected ${c.gate}, got ${pass ? 'pass' : 'block'}`];
 }
 
 /** Failures for one grounded reply (null is "No answer"). */

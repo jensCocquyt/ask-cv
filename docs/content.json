@@ -189,7 +189,7 @@
     {
       "id": "this-site",
       "topic": "The assistant on this site",
-      "text": "I built this site and its AI assistant with Claude Code. The assistant runs Claude Haiku in Microsoft Foundry and answers only from my CV content. A gate model checks each question first. I added it mainly to experiment; it isn't really needed. About 40 test questions check the answers after each change. The code is public: https://github.com/jensCocquyt/ask-cv"
+      "text": "I built this site and its AI assistant with Claude Code. The assistant runs Claude Haiku in Microsoft Foundry and answers only from my CV content. About 40 test questions check the answers after each change. The code is public: https://github.com/jensCocquyt/ask-cv"
     },
     {
       "id": "other-ai-work",

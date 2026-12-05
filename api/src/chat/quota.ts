@@ -74,10 +74,10 @@ export function answerCost(usage: Usage, prices: ChatConfig['prices']): number {
 /** Room for the output schema and message framing, on top of the text. */
 const OVERHEAD_TOKENS = 2000;
 
-/** The most a question can cost: a token per character of input, the longest history, the full output cap, and the gate. */
+/** The most a question can cost: a token per character of input, the longest history, and the full output cap. */
 export function worstCase(message: string, systemChars: number, config: ChatConfig): number {
   // The history is read after the limits, so the longest one it can be is reserved.
   const historyChars = config.limits.historyTurns * 2 * config.limits.historyChars;
   const input = systemChars + message.length + historyChars + OVERHEAD_TOKENS;
-  return answerCost({ input_tokens: input, output_tokens: config.answer.maxTokens }, config.prices) + config.prices.gateCall;
+  return answerCost({ input_tokens: input, output_tokens: config.answer.maxTokens }, config.prices);
 }

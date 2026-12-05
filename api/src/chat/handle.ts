@@ -65,6 +65,7 @@ export interface Answered {
 }
 
 // How long a visitor waits before "No answer". Room for a job link: the page (5 s), the fit check (12 s) and two model steps.
+// The browser calls the Function App directly, so no proxy cuts the request sooner.
 const QUESTION_MS = 45_000;
 
 /** The deadline for a question that reached the function at `startedAt` (ms). */

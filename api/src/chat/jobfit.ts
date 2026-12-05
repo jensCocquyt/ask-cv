@@ -30,22 +30,24 @@ const CHECK_TIMEOUT_MS = 12_000;
 export interface JobFitResult {
   /** Null when the check failed. */
   requirements: FitRequirement[] | null;
+  /** Why the check failed, for the log. */
+  error?: string;
   usage: { input_tokens: number; output_tokens: number };
 }
 
 /** Lists the requirements of the vacancy in this text (the visitor's message and earlier turns, already quoted). */
 export type JobFitCheck = (vacancy: string, signal?: AbortSignal) => Promise<JobFitResult>;
 
-export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], content: CompiledContent): JobFitCheck {
+export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], content: CompiledContent, timeoutMs = CHECK_TIMEOUT_MS): JobFitCheck {
   const passages = content.passages.filter((p) => p.kind === 'cv' || p.kind === 'opinion');
   const system = `${RULES}\n\n<approved_content>\n${passages.map(renderPassage).join('\n')}\n</approved_content>`;
 
   return async (vacancy, signal) => {
     try {
       return await check(vacancy, signal);
-    } catch {
+    } catch (err) {
       // A failed call may still be billed, and its usage isn't reported: it is counted at its most.
-      return { requirements: null, usage: { input_tokens: system.length + vacancy.length, output_tokens: config.maxTokens } };
+      return { requirements: null, error: err instanceof Error ? `${err.name}: ${err.message}`.slice(0, 300) : String(err), usage: { input_tokens: system.length + vacancy.length, output_tokens: config.maxTokens } };
     }
   };
 
@@ -59,7 +61,7 @@ export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], 
       providerOptions: { anthropic: { effort: 'low', structuredOutputMode: 'outputFormat' } },
       maxRetries: 1,
       // Its own deadline, inside the answer's 30 s: a slow check falls back to an answer without it, with time left to write it.
-      abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(CHECK_TIMEOUT_MS)]) : AbortSignal.timeout(CHECK_TIMEOUT_MS),
+      abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
     });
     return { requirements: output.requirements, usage: { input_tokens: usage.inputTokens ?? 0, output_tokens: usage.outputTokens ?? 0 } };
   }

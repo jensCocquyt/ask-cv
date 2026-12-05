@@ -97,8 +97,9 @@ export function answerModel(model: LanguageModel, config: ChatConfig['answer'], 
           },
         }),
       },
-      // The tool can run in the first step only; the second step writes the reply.
-      prepareStep: ({ stepNumber }) => (stepNumber > 0 ? { activeTools: [] } : undefined),
+      // The tool can run in the first step only; the second step writes the reply. The tool stays defined there:
+      // Anthropic rejects the first step's thinking block when the tools list changes between steps.
+      prepareStep: ({ stepNumber }) => (stepNumber > 0 ? { toolChoice: 'none' as const } : undefined),
       stopWhen: stepCountIs(2),
       maxOutputTokens: config.maxTokens,
       output: Output.object({ schema: ModelReply }),

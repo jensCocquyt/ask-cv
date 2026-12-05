@@ -358,7 +358,8 @@ describe('check_job_fit', () => {
     expect(JSON.stringify(check.system)).not.toContain('personal.music');
     // The reply step can't call the tool again.
     const last = bodies.filter((b) => b.stream).at(-1);
-    expect(last.tools ?? []).toEqual([]);
+    expect(last.tools.map((t: { name: string }) => t.name)).toEqual(['check_job_fit']);
+    expect(last.tool_choice).toEqual({ type: 'none' });
     expect(JSON.stringify(last.messages)).toContain('tool_result');
 
     expect(groundReply(out.reply!, content, out.fit)?.reply.requirements).toEqual([

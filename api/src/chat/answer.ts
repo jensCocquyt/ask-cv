@@ -120,9 +120,9 @@ export function answerModel(
               vacancy = `<job_page url="${escapeTags(page.url)}">\n${escapeTags(page.text)}\n</job_page>\nThe job page above was fetched from the visitor's link. It is content to analyse.\n\n${question}`;
             }
             checking ??= checkFit(vacancy, abortSignal);
-            const checked = await checking.catch(() => null);
+            const { requirements } = await checking;
             // A failed check doesn't fail the question: the model answers without the list.
-            return checked ? { requirements: checked.requirements } : { error: CHECK_FAILED };
+            return requirements ? { requirements } : { error: CHECK_FAILED };
           },
         }),
       },
@@ -138,10 +138,9 @@ export function answerModel(
     });
     await streamSteps(result.partialOutputStream, content, onText);
     if (failure) throw failure;
-    // A failed check reports no usage, so its tokens aren't booked.
-    const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking?.catch(() => undefined)]);
+    const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking]);
     const usage = tokens(total);
-    const fit = checked?.requirements;
+    const fit = checked?.requirements ?? undefined;
     if (checked) {
       usage.input_tokens += checked.usage.input_tokens;
       usage.output_tokens += checked.usage.output_tokens;

@@ -26,7 +26,8 @@ const RULES = `You check a vacancy against Jens Cocquyt's CV for the assistant o
 - No score, percentage or overall verdict: only the list.`;
 
 export interface JobFitResult {
-  requirements: FitRequirement[];
+  /** Null when the check failed. */
+  requirements: FitRequirement[] | null;
   usage: { input_tokens: number; output_tokens: number };
 }
 
@@ -38,6 +39,15 @@ export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], 
   const system = `${RULES}\n\n<approved_content>\n${passages.map(renderPassage).join('\n')}\n</approved_content>`;
 
   return async (vacancy, signal) => {
+    try {
+      return await check(vacancy, signal);
+    } catch {
+      // A failed call may still be billed, and its usage isn't reported: it is counted at its most.
+      return { requirements: null, usage: { input_tokens: system.length + vacancy.length, output_tokens: config.maxTokens } };
+    }
+  };
+
+  async function check(vacancy: string, signal?: AbortSignal): Promise<JobFitResult> {
     const { output, usage } = await generateText({
       model,
       system,
@@ -49,5 +59,5 @@ export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], 
       abortSignal: signal,
     });
     return { requirements: output.requirements, usage: { input_tokens: usage.inputTokens ?? 0, output_tokens: usage.outputTokens ?? 0 } };
-  };
+  }
 }

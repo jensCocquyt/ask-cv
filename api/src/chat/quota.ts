@@ -77,6 +77,8 @@ const OVERHEAD_TOKENS = 2000;
 /**
  * The most a question can cost: a token per character of input, the longest history and the full output cap,
  * for each of the three calls a job match takes (the tool call, the job-fit check and the reply).
+ * Every question reserves this, job match or not, since that is only known once the model has answered. The reservation
+ * is settled to the real cost when the question ends, so the cost is only refusing early near the daily budget.
  */
 export function worstCase(message: string, systemChars: number, config: ChatConfig): number {
   // The history is read after the limits, so the longest one it can be is reserved.

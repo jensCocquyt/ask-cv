@@ -56,9 +56,8 @@ if (arg === 'purge') {
   for await (const e of table.listEntities({ queryOptions: { filter: `PartitionKey ge '${from}'` } })) rows.push(e);
   for (const r of rows) {
     const cost = r.cost >= 0 ? `$${(r.cost / 1e6).toFixed(4)}` : 'cost unknown';
-    const gate = r.gateScores ? ` gate ${r.gatePass ? 'pass' : 'block'} ${r.gateScores}` : '';
-    console.log(`\n${r.rowKey.slice(0, 19)}  visit ${r.visit.slice(0, 8)}  ${r.tag}  ${cost}${gate}`);
-    console.log(`  Q${r.pasted ? ' (pasted)' : ''}: ${clean(r.message)}`);
+    console.log(`\n${r.rowKey.slice(0, 19)}  visit ${r.visit.slice(0, 8)}  ${r.tag}  ${cost}`);
+    console.log(`  Q: ${clean(r.message)}`);
     console.log(`  A: ${clean(r.answer)}${r.passages ? `\n  passages: ${clean(r.passages)}` : ''}`);
   }
   console.log(`\n${rows.length} questions since ${from}.`);

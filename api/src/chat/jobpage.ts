@@ -255,6 +255,12 @@ export function htmlToText(html: string): string {
       i = end + 3;
       continue;
     }
+    // A '<' that starts no tag ("less than 5 years") is text.
+    if (!/[a-z/!?]/i.test(html[open + 1] ?? '')) {
+      out.push('<');
+      i = open + 1;
+      continue;
+    }
     const close = html.indexOf('>', open + 1);
     if (close < 0) break;
     i = close + 1;

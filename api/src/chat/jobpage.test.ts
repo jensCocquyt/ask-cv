@@ -125,6 +125,10 @@ describe('jobText', () => {
     expect(jobText(`<body><form><article><header><h1>Developer</h1></header><p>${description}</p></article></form></body>`)).toMatch(/^Developer\nWe build/);
   });
 
+  it("keeps a '<' that starts no tag", () => {
+    expect(htmlToText('<p>Experience < 5 years, C# <-> Java</p>')).toBe('Experience < 5 years, C# <-> Java');
+  });
+
   it('decodes entities', () => expect(htmlToText('R&amp;D &lt;3 caf&#233; &#x1F600;')).toBe('R&D <3 café 😀'));
 });
 

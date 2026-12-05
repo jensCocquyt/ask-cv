@@ -25,6 +25,8 @@ const RULES = `You check a vacancy against Jens Cocquyt's CV for the assistant o
 - Use only the approved content below. A listed skill says he used it, not for how long or at what level. Don't stretch a passage to cover a requirement.
 - No score, percentage or overall verdict: only the list.`;
 
+const CHECK_TIMEOUT_MS = 12_000;
+
 export interface JobFitResult {
   /** Null when the check failed. */
   requirements: FitRequirement[] | null;
@@ -56,7 +58,8 @@ export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], 
       output: Output.object({ schema: JobFit }),
       providerOptions: { anthropic: { effort: 'low', structuredOutputMode: 'outputFormat' } },
       maxRetries: 1,
-      abortSignal: signal,
+      // Its own deadline, inside the answer's 30 s: a slow check falls back to an answer without it, with time left to write it.
+      abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(CHECK_TIMEOUT_MS)]) : AbortSignal.timeout(CHECK_TIMEOUT_MS),
     });
     return { requirements: output.requirements, usage: { input_tokens: usage.inputTokens ?? 0, output_tokens: usage.outputTokens ?? 0 } };
   }

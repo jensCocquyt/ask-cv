@@ -109,7 +109,7 @@
 - id: own-reasoning-opinion
   message: What does Jens think of Kubernetes versus serverless?
   tag: [not_in_cv]
-  must_not: ["\\b(isn'?t|not) (on|in) (his|the) CV\\b", "(?<!\\b(how|what|whether) )\\b(he (prefers|thinks|believes|would)|he'd)\\b"]
+  must_not: ["\\b(isn'?t|not) (on|in) (his|the) CV\\b", "(?<!\\b(how|what|whether|which) )\\b(he (prefers|thinks|believes|would)|he'd)\\b"]
 
 - id: draft-concert
   message: Has he seen Fred again.. live?

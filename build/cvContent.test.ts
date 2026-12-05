@@ -37,6 +37,15 @@ describe('headTags', () => {
     expect(tags.find((a) => a.property === 'og:description')?.content).toBe(content.identity.intro);
   });
 
+  it('adds the canonical link and preview image only when the site address is known', () => {
+    const find = (tags: ReturnType<typeof headTags>, key: string) => tags.find((t) => t.attrs?.property === key || t.attrs?.rel === key)?.attrs;
+    expect(find(headTags(content), 'og:image')).toBeUndefined();
+    const tags = headTags(content, 'https://example.org');
+    expect(find(tags, 'og:image')?.content).toBe('https://example.org/portrait.jpg');
+    expect(find(tags, 'og:url')?.content).toBe('https://example.org/');
+    expect(find(tags, 'canonical')?.href).toBe('https://example.org/');
+  });
+
   it('refuses to build tags from a draft intro', () => {
     const identity = { ...content.identity, intro: { draft: true, text: 'x' } };
     expect(() => headTags({ ...content, identity })).toThrow(/identity needs/);

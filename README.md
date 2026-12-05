@@ -205,7 +205,7 @@ Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests,
 
 ## Deploy
 
-A push to `main` deploys the site to Azure Static Web Apps (free plan, `.github/workflows/deploy.yml`) and the API to its Function App (`.github/workflows/api-functions.yml`). Each pull request gets its own site preview, removed when the pull request closes; previews call the production API. The site build reads the repository variables `API_URL` (the API's address, also added to the CSP's `connect-src`) and `TURNSTILE_SITE_KEY`, and the secret `AZURE_STATIC_WEB_APPS_API_TOKEN`.
+A push to `main` deploys the site to Azure Static Web Apps (free plan, `.github/workflows/deploy.yml`) and the API to its Function App (`.github/workflows/api-functions.yml`). Each pull request gets its own site preview, removed when the pull request closes; previews call the production API. The site build reads the repository variables `API_URL` (the API's address, also added to the CSP's `connect-src`) and `TURNSTILE_SITE_KEY`, and the secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Set the repository variable `SITE_URL` to the site's public address to get the canonical link and the link-preview image (`og:image`, the portrait); without it they are left out. The build also writes the rendered CV into `index.html` (`build/prerender.mjs`), so crawlers and link previews see the page without running scripts.
 
 ### Running the API on Functions (Flex Consumption)
 

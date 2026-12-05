@@ -26,6 +26,8 @@ describe('postChat', () => {
     const pieces: string[] = [];
     expect(await postChat({ message: 'Q?' }, (text) => pieces.push(text))).toEqual(reply);
     expect(pieces).toEqual(['The CV ', "doesn't say."]);
+    // No headers: a plain-text POST, which the browser sends cross-origin without a preflight.
+    expect(fetchMock.mock.calls[0][1].headers).toBeUndefined();
   });
 
   it('skips a line it can\'t read and still takes the reply after it', async () => {

@@ -103,7 +103,8 @@ async function post(path: string, body: object) {
 function postWith(path: string, body: object, visit: string) {
   return fetch(apiUrl(path), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    // No Content-Type, so the body goes as text/plain and the browser sends no CORS preflight: the Functions host
+    // answers preflights itself, before the app's CORS check. The API parses the body as JSON either way.
     body: JSON.stringify({ visit, ...body }),
   });
 }

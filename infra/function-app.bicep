@@ -94,7 +94,8 @@ resource site 'Microsoft.Web/sites@2024-04-01' = {
     siteConfig: {
       minTlsVersion: '1.2'
       ftpsState: 'Disabled'
-      // CORS is answered by the app (ALLOWED_ORIGINS), so the platform's own CORS stays empty.
+      // CORS is answered by the app (ALLOWED_ORIGINS), so the platform's own CORS stays empty. The host would answer
+      // a preflight itself without the app's headers, so the site sends only requests that need none (src/chat/api.ts).
       appSettings: [
         { name: 'AzureWebJobsStorage__accountName', value: storage.name }
         { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: insights.properties.ConnectionString }

@@ -43,7 +43,6 @@ for (const [net, prefix] of [
   ['64:ff9b::', 96], // NAT64
   ['2002::', 16], // 6to4
   ['2001::', 32], // Teredo
-  ['::ffff:0:0', 96], // IPv4-mapped in hex form; the dotted form is checked as IPv4 above
 ] as const) {
   PRIVATE.addSubnet(net, prefix, 'ipv6');
 }
@@ -52,6 +51,12 @@ for (const [net, prefix] of [
 export function isPrivateAddress(address: string): boolean {
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];
   if (mapped) return isPrivateAddress(mapped);
+  // The same in hex form: ::ffff:7f00:1 is 127.0.0.1.
+  const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(address);
+  if (hex) {
+    const [high, low] = [parseInt(hex[1], 16), parseInt(hex[2], 16)];
+    return isPrivateAddress(`${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`);
+  }
   const family = isIP(address);
   if (!family) return true;
   return PRIVATE.check(address, family === 4 ? 'ipv4' : 'ipv6');

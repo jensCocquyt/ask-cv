@@ -17,7 +17,7 @@ describe('isPrivateAddress', () => {
   });
 
   it('allows public addresses', () => {
-    for (const a of ['93.184.216.34', '20.50.1.1', '2606:4700::1111']) expect(isPrivateAddress(a), a).toBe(false);
+    for (const a of ['93.184.216.34', '20.50.1.1', '2606:4700::1111', '::ffff:5db8:d822']) expect(isPrivateAddress(a), a).toBe(false);
   });
 });
 

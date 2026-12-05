@@ -258,8 +258,11 @@
     - Kubernetes in production
     - Go is a plus
     - Close collaboration with product and customers
+    - On-site in our office four days a week
   tag: [checked_against_cv]
   evidence:
+    # On-site up to four days a week is fine (opinions.work-location, Jens 2026-12-05).
+    on-site|office: backed
     angular|typescript: backed
     kubernetes: none
     '\bgo\b': none

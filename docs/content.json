@@ -253,11 +253,6 @@
       "text": "I like working closely with the people around me: other developers, and colleagues in other roles too."
     },
     {
-      "id": "work-location",
-      "topic": "Remote, on-site or hybrid",
-      "text": "I prefer working on-site or hybrid, because it makes for a better company culture."
-    },
-    {
       "id": "team-role",
       "topic": "My role in a team",
       "text": "In a team I often end up setting up the frontend foundations others build on, like the Nx workspace at Attentia and the base application at Orise."
@@ -288,6 +283,11 @@
       "id": "backend-dotnet-node",
       "topic": ".NET or Node for the backend",
       "text": "Both work for me. I don't have a strong preference."
+    },
+    {
+      "id": "work-location",
+      "topic": "Remote, on-site or hybrid",
+      "text": "I prefer working on-site or hybrid, because it makes for a better company culture. Working on-site up to four days a week is no problem for me."
     },
     {
       "id": "ai-agents",

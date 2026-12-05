@@ -7,6 +7,8 @@ export interface Usage {
   input_tokens: number;
   /** Input tokens read from the prompt cache. */
   cached_input_tokens: number;
+  /** Input tokens written to the prompt cache. */
+  cache_write_tokens: number;
   output_tokens: number;
 }
 
@@ -23,6 +25,7 @@ export function tokens(usage: LanguageModelUsage): Usage {
   return {
     input_tokens: usage.inputTokens ?? 0,
     cached_input_tokens: usage.inputTokenDetails?.cacheReadTokens ?? 0,
+    cache_write_tokens: usage.inputTokenDetails?.cacheWriteTokens ?? 0,
     output_tokens: usage.outputTokens ?? 0,
   };
 }

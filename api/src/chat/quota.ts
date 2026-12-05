@@ -66,9 +66,16 @@ export function quota(counters: Counters, config: ChatConfig['quota'], visitor: 
   };
 }
 
-/** What one answer call costs, in micro-dollars. Cached input is counted at the full price: an upper bound. */
-export function answerCost(usage: Pick<Usage, 'input_tokens' | 'output_tokens'>, prices: ChatConfig['prices']): number {
-  return Math.ceil(usage.input_tokens * prices.inputPerMTok + usage.output_tokens * prices.outputPerMTok);
+// Anthropic's prompt-cache prices, relative to the input price.
+const CACHE_READ = 0.1;
+const CACHE_WRITE = 1.25;
+
+/** What one answer call costs, in micro-dollars. */
+export function answerCost(usage: Pick<Usage, 'input_tokens' | 'output_tokens'> & Partial<Usage>, prices: ChatConfig['prices']): number {
+  const read = usage.cached_input_tokens ?? 0;
+  const written = usage.cache_write_tokens ?? 0;
+  const input = usage.input_tokens - read - written + read * CACHE_READ + written * CACHE_WRITE;
+  return Math.ceil(input * prices.inputPerMTok + usage.output_tokens * prices.outputPerMTok);
 }
 
 /** Room for the output schema and message framing, on top of the text. */

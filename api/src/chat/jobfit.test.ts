@@ -29,7 +29,7 @@ describe('jobFitCheck', () => {
   it('lists the requirements against the CV and work passages only', async () => {
     const mock = model(answered);
     const out = await jobFitCheck(mock, config, content)('<visitor_message>Real-time, please.</visitor_message>');
-    expect(out).toEqual({ requirements, usage: { input_tokens: 50, cached_input_tokens: 0, output_tokens: 20 } });
+    expect(out).toEqual({ requirements, usage: { input_tokens: 50, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 20 } });
     const prompt = JSON.stringify(mock.doGenerateCalls[0].prompt);
     expect(prompt).toContain('experience.orise.what-you-built');
     expect(prompt).not.toContain('personal.music');

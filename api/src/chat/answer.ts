@@ -159,6 +159,7 @@ export function answerModel(
     if (checked) {
       usage.input_tokens += checked.usage.input_tokens;
       usage.cached_input_tokens += checked.usage.cached_input_tokens;
+      usage.cache_write_tokens += checked.usage.cache_write_tokens;
       usage.output_tokens += checked.usage.output_tokens;
     }
     if (finish === 'content-filter') return { reply: null, usage, fit, fitError };

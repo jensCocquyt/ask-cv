@@ -297,8 +297,11 @@ export function groundReply(reply: ModelReply, content: CompiledContent, fit?: F
       });
       return { reply: { tag: reply.tag, answer, requirements, suggestions: [] }, passages: [...passages] };
     }
-    case 'not_in_cv':
     case 'assistant':
+      // A reply about the assistant itself cites nothing. One that does talks about Jens without a passage check: "Not in the CV".
+      if (reply.passage_ids.length) return { reply: { tag: 'not_in_cv', answer, requirements: [], suggestions: [] }, passages: [] };
+      return { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages: [] };
+    case 'not_in_cv':
       return { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages: [] };
   }
 }

@@ -56,7 +56,7 @@ export function foundryModel(config: ChatConfig['answer'], fetchFn?: typeof fetc
   if (!(resource || baseURL)) {
     throw new Error('The answer model is not configured: set ANTHROPIC_FOUNDRY_RESOURCE (or _BASE_URL).');
   }
-  // Foundry's base URL is given without the API version, as the Foundry SDK took it; a /v1 at the end is not doubled.
+  // Foundry's base URL is given without the API version, a /v1 at the end is not doubled.
   const url = (baseURL ?? `https://${resource}.services.ai.azure.com/anthropic/`).replace(/\/?(v1\/?)?$/, '/v1');
   // Without a key: the managed identity, which needs the "Azure AI User" role on the Foundry resource.
   const auth = apiKey ? { apiKey } : { authToken: foundryToken() };

@@ -11,7 +11,7 @@ const posting = (extra = '') =>
 
 describe('isPrivateAddress', () => {
   it('refuses private, loopback, link-local, metadata and mapped addresses', () => {
-    for (const a of ['10.1.2.3', '127.0.0.1', '169.254.169.254', '168.63.129.16', '172.20.0.1', '192.168.1.1', '100.64.0.1', '0.0.0.0', '::1', '::', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1', '::ffff:127.0.0.1', 'not-an-ip']) {
+    for (const a of ['10.1.2.3', '127.0.0.1', '169.254.169.254', '168.63.129.16', '172.20.0.1', '192.168.1.1', '100.64.0.1', '0.0.0.0', '::1', '::', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1', '::ffff:127.0.0.1', '2002:a00:1::1', '2001::1', 'not-an-ip']) {
       expect(isPrivateAddress(a), a).toBe(true);
     }
   });

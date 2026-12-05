@@ -73,6 +73,13 @@ describe('groundReply', () => {
     expect(out?.passages).toEqual(['experience.orise.what-you-built']);
   });
 
+  it('holds the job-match list to ten short requirements', () => {
+    const fit = Array.from({ length: 30 }, (_, i) => ({ text: `Requirement ${i} ${'x'.repeat(500)}`, evidence: 'none' as const, passage_ids: [] }));
+    const listed = groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: [] }), content, fit)?.reply.requirements ?? [];
+    expect(listed).toHaveLength(10);
+    expect(Math.max(...listed.map((r) => r.text.length))).toBeLessThanOrEqual(120);
+  });
+
   it('drops job-match evidence without a passage', () => {
     const out = groundReply(
       reply({

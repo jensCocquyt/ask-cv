@@ -41,6 +41,8 @@ for (const [net, prefix] of [
   ['fe80::', 10], // link-local
   ['ff00::', 8], // multicast
   ['64:ff9b::', 96], // NAT64
+  ['2002::', 16], // 6to4
+  ['2001::', 32], // Teredo
 ] as const) {
   PRIVATE.addSubnet(net, prefix, 'ipv6');
 }

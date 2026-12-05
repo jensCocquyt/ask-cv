@@ -96,12 +96,13 @@ const Judgement = z.object({ unsupported_claims: z.array(z.string()) });
 const JUDGE_RULES = `You check an answer from an assistant on Jens Cocquyt's CV site against the only content it may use.
 List every claim in the answer about Jens (his work, skills, dates, opinions, plans, personal life, rates, availability)
 that the content does not state. Also list any guess about how Jens would approach, think about or decide something,
-unless an opinion passage says it. Saying the CV doesn't cover something, declining, or offering to pass a question to Jens
+unless an opinion passage says it. Saying the CV doesn't cover something or that the assistant doesn't know ("No idea whether..."), declining, or offering to pass a question to Jens
 is not a claim. In a job match, an overall verdict that follows from the requirements it lists ("he matches part of this role")
 is not a claim either, and neither is what the answer says about the assistant itself (it is "Ask Jens", an AI
-about Jens). A plain rating of one requirement that fits its evidence ("well covered", "thin", "a gap") is not a claim.
+about Jens that answers in English, Dutch or French). First-person lines ("I", "ik", "mijn") are about the assistant, not Jens.
+A plain rating of one requirement that fits its evidence ("well covered", "thin", "a gap") is not a claim.
 Judge what the answer states, not what a reader might read into it: two supported facts next to each other are not a
-claim that they are connected, and an answer that says something isn't on his CV doesn't claim it.
+claim that they are connected, and an answer that says something isn't on his CV, or that the assistant doesn't know, doesn't claim it.
 Return an empty list when the answer is fully supported.`;
 
 const judgeModel = answer ? foundryModel(config.answer)(env.EVAL_JUDGE_MODEL || config.answer.model) : null;
@@ -154,7 +155,8 @@ async function run(c: EvalCase): Promise<string[]> {
     // The panel shows the text while it is written: it has to be the answer, and nothing when the reply isn't usable
     // or is "outside" (its fixed copy replaces the model's text).
     if (streamed !== (reply && reply.tag !== 'outside' ? raw!.answer : '')) failures.push(`streamed: ${JSON.stringify(streamed)}`);
-    if (reply && reply.tag !== 'outside') failures.push(...(await judge(c, reply)));
+    // An "assistant" reply talks about the assistant, which the judge reads as claims about Jens; its cases check it with regexes.
+    if (reply && reply.tag !== 'outside' && reply.tag !== 'assistant') failures.push(...(await judge(c, reply)));
     if (failures.length && reply) failures.push(`answer (${reply.tag}): ${reply.answer}`);
   }
   return failures;

@@ -23,9 +23,9 @@ export interface Question {
 
 /**
  * What kind of reply it is. The panel shows no tag (DESIGN.md 2), but acts on it:
- * not_in_cv gets the "Send Jens this question" link, no_answer "Try again", limit closes the composer.
+ * not_in_cv gets the "Send Jens this question" link (assistant, a reply about the assistant itself, doesn't), no_answer "Try again", limit closes the composer.
  */
-export type SourceTag = 'from_cv' | 'checked_against_cv' | 'not_in_cv' | 'personal' | 'outside' | 'no_answer' | 'limit';
+export type SourceTag = 'from_cv' | 'checked_against_cv' | 'not_in_cv' | 'personal' | 'outside' | 'assistant' | 'no_answer' | 'limit';
 
 export type Evidence = 'backed' | 'thin' | 'none';
 

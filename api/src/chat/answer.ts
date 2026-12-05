@@ -15,7 +15,7 @@ export type { Usage } from './calls';
 
 // The structured reply the answer model must return. The model writes the fields in this order.
 export const ModelReply = z.object({
-  tag: z.enum(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside']),
+  tag: z.enum(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'assistant']),
   // Before the answer, so a "From the CV" or "Personal" answer's passages are checked before any of it is shown (see answerFeed).
   passage_ids: z.array(z.string()),
   answer: z.string(),
@@ -224,6 +224,7 @@ const KINDS: Record<ModelReply['tag'], string[] | null> = {
   personal: ['personal'],
   checked_against_cv: null,
   not_in_cv: null,
+  assistant: null,
   outside: [],
 };
 
@@ -241,7 +242,8 @@ export function answerFeed(content: CompiledContent, onText: (text: string) => v
     const kinds = Object.hasOwn(KINDS, tag) ? KINDS[tag as ModelReply['tag']] : [];
     const ids = Array.isArray(part.passage_ids) ? part.passage_ids : [];
     // A tag we don't know has no kinds that fit, so it shows nothing.
-    usable ??= !kinds || content.passages.some((p) => ids.includes(p.id) && kinds.includes(p.kind));
+    // An "assistant" reply that cites passages ends as "No answer" (groundReply), so none of it is shown.
+    usable ??= tag === 'assistant' ? !ids.length : !kinds || content.passages.some((p) => ids.includes(p.id) && kinds.includes(p.kind));
     // Half an emoji: wait for the other half.
     const answer = part.answer.replace(/[\uD800-\uDBFF]$/, '');
     if (!usable || answer.length <= sent) return;
@@ -296,6 +298,10 @@ export function groundReply(reply: ModelReply, content: CompiledContent, fit?: F
       });
       return { reply: { tag: reply.tag, answer, requirements, suggestions: [] }, passages: [...passages] };
     }
+    case 'assistant':
+      // A reply about the assistant itself cites nothing. One that does talks about Jens without a passage check: "No answer".
+      if (reply.passage_ids.length) return null;
+      return { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages: [] };
     case 'not_in_cv':
       return { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages: [] };
   }

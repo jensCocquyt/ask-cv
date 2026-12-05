@@ -32,7 +32,7 @@ function answerFor({ message }: Question): ChatReply {
   if (/fail/i.test(message)) return noAnswer;
   if (/weather/i.test(message)) return reply('outside', OUTSIDE, { suggestions: TRY_INSTEAD });
   if (/limit/i.test(message)) return reply('limit', limitText(QUESTIONS_PER_VISIT));
-  if (/praat|speak|spreek/i.test(message)) return reply('assistant', 'I answer in English, Dutch or French.');
+  if (/^praat|can you (speak|answer) in/i.test(message)) return reply('assistant', 'I answer in English, Dutch or French.');
   return reply('not_in_cv', 'No idea, honestly.');
 }
 

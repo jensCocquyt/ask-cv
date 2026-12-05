@@ -109,6 +109,7 @@ export function answerModel(
             url: z.string().optional().describe("A link to a job page, copied exactly from the visitor's message."),
           }),
           async execute({ url }, { abortSignal }) {
+            const asked = url;
             let vacancy = question;
             if (url && !checking) {
               // Only a link the visitor wrote, exactly: never one the model made up or changed.
@@ -124,7 +125,9 @@ export function answerModel(
             checking ??= checkFit(vacancy, abortSignal);
             const { requirements } = await checking;
             // A failed check doesn't fail the question: the model answers without the list.
-            return requirements ? { requirements } : { error: CHECK_FAILED };
+            if (!requirements) return { error: CHECK_FAILED };
+            // Said, so the reply doesn't claim the page was read.
+            return asked && !url ? { requirements, note: LINK_NOT_READ } : { requirements };
           },
         }),
       },
@@ -170,6 +173,8 @@ export function linksIn(text: string): string[] {
 export function isLinkMessage(message: string): boolean {
   return message.replace(LINK, '').trim().length <= MAX_LINK_MESSAGE;
 }
+
+const LINK_NOT_READ = 'The link inside the pasted text was not read: these requirements come from the text itself.';
 
 const CHECK_FAILED = 'The check failed. Write the requirements list yourself this time, from the vacancy and the approved content.';
 

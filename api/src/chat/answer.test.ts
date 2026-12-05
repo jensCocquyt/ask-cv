@@ -453,6 +453,8 @@ describe('check_job_fit', () => {
       const out = await withPage(read, fetchFn)({ message: pasted, history: [] });
       expect(read).not.toHaveBeenCalled();
       expect(out.fit).toEqual(requirements);
+      const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
+      expect(JSON.stringify(replyStep.messages)).toContain('was not read');
     });
   });
 });

@@ -25,9 +25,12 @@ export function recentTurns(turns: Turn[], limits: Limits): Turn[] {
 
 const EVIDENCE = { backed: 'in the CV', thin: 'some experience', none: 'not in the CV' };
 
-/** The answer as the visitor saw it: a job match with its requirements, so a follow-up can refer to them. */
+/**
+ * The answer as the visitor saw it: a job match with its requirements, so a follow-up can refer to them.
+ * A requirement comes from the vacancy, so it is kept short and on one line.
+ */
 function kept(reply: ChatReply): string {
-  const lines = reply.requirements.map((r) => `- ${r.text}: ${EVIDENCE[r.evidence]}`);
+  const lines = reply.requirements.slice(0, 10).map((r) => `- ${r.text.replace(/\s+/g, ' ').slice(0, 200)}: ${EVIDENCE[r.evidence]}`);
   return [reply.answer, ...lines].join('\n');
 }
 

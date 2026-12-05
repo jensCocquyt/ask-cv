@@ -63,25 +63,30 @@ function rateLimited(err: unknown): boolean {
 }
 
 // The first call of each kind writes the prompt cache. The others wait for it, so they read the cache instead.
-const warm = new Map<string, Promise<unknown>>();
+// Set before any await: the cases start together.
+const warm = new Map<string, Promise<void>>();
 
 /** Runs a model call when there is room. A 429 means the minute's tokens are spent: wait a minute and try again, twice at most. */
 async function call<T>(kind: string, fn: () => Promise<T>, usage: (result: T) => Usage): Promise<T> {
   const first = warm.get(kind);
-  if (first) await first.catch(() => undefined);
-  for (let attempt = 0; ; attempt++) {
-    const booked = await room();
-    try {
-      const running = fn();
-      if (!first && attempt === 0) warm.set(kind, running);
-      const result = await running;
-      const used = usage(result);
-      booked.tokens = used.input_tokens - used.cached_input_tokens;
-      return result;
-    } catch (err) {
-      if (!rateLimited(err) || attempt === 2) throw err;
-      pausedUntil = Date.now() + 60_000;
+  let warmed: (() => void) | undefined;
+  if (!first) warm.set(kind, new Promise((resolve) => (warmed = resolve)));
+  else await first;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      const booked = await room();
+      try {
+        const result = await fn();
+        const used = usage(result);
+        booked.tokens = used.input_tokens - used.cached_input_tokens;
+        return result;
+      } catch (err) {
+        if (!rateLimited(err) || attempt === 2) throw err;
+        pausedUntil = Date.now() + 60_000;
+      }
     }
+  } finally {
+    warmed?.();
   }
 }
 

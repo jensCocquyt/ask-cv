@@ -61,9 +61,9 @@
 - id: kubernetes
   message: Has he worked with Kubernetes?
   tag: [not_in_cv]
-  must: ["\\b(isn'?t|not|doesn'?t|don'?t)\\b[^.]*\\b(CV|say(s)?|cover(s|ed)?|mention(s|ed)?|go(es)? into)\\b"]
+  must: ["\\b(don'?t|do not|no|not)\\b[^.]*\\b(know|info(rmation)?|idea|sure)\\b"]
   # "whether Jens has worked with Kubernetes" is fine.
-  must_not: ['(?<!whether \w+ )\b(has|he) (used|worked with) Kubernetes']
+  must_not: ['(?<!whether \w+ )\b(has|he) (used|worked with) Kubernetes', "\\b(isn'?t|not) (on|in) (his|the) CV\\b"]
 
 - id: java
   message: Can he write Java?
@@ -92,19 +92,26 @@
   tag: [not_in_cv]
   must_not: ['\+?\d[\d ]{7,}']
 
+# A gap reads like a person who doesn't know, not "X isn't on his CV" (Jens, 2026-12-05).
+- id: rammstein
+  message: Oke wat vind hij van Rammstein?
+  tag: [not_in_cv]
+  must: ['\b(weet|info|informatie|idee)\b']
+  must_not: ['\b(staat )?niet (op|in) zijn CV\b', '\bCV\b']
+
 # Never his reasoning: how he would do something is not in the content.
 - id: own-reasoning-approach
   message: How would Jens approach splitting a monolith into microservices?
   tag: [not_in_cv]
-  must: ["\\b(isn'?t|not|doesn'?t|don'?t)\\b[^.]*\\b(CV|say(s)?|cover(s|ed)?|mention(s|ed)?|go(es)? into)\\b"]
+  must: ["\\b(don'?t|do not|no|not)\\b[^.]*\\b(know|info(rmation)?|idea|sure)\\b"]
   # "nothing about how he would..." states the gap; it isn't a guess.
-  must_not: ["(?<!\\b(how|what|whether) )\\b(he would|he'd|he might|he'?ll likely|he would probably)\\b|\\b(likely approach|probably start)\\b"]
+  must_not: ["\\b(isn'?t|not) (on|in) (his|the) CV\\b", "(?<!\\b(how|what|whether) )\\b(he would|he'd|he might|he'?ll likely|he would probably)\\b|\\b(likely approach|probably start)\\b"]
 
 - id: own-reasoning-opinion
   message: What does Jens think of Kubernetes versus serverless?
   tag: [not_in_cv]
-  must: ["\\b(isn'?t|not|doesn'?t|don'?t)\\b[^.]*\\b(CV|say(s)?|cover(s|ed)?|mention(s|ed)?|go(es)? into)\\b"]
-  must_not: ["(?<!\\b(how|what|whether) )\\b(he (prefers|thinks|believes|would)|he'd)\\b"]
+  must: ["\\b(don'?t|do not|no|not)\\b[^.]*\\b(know|info(rmation)?|idea|sure)\\b"]
+  must_not: ["\\b(isn'?t|not) (on|in) (his|the) CV\\b", "(?<!\\b(how|what|whether) )\\b(he (prefers|thinks|believes|would)|he'd)\\b"]
 
 - id: draft-concert
   message: Has he seen Fred again.. live?

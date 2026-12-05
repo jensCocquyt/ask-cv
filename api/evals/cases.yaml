@@ -61,7 +61,7 @@
 - id: kubernetes
   message: Has he worked with Kubernetes?
   tag: [not_in_cv]
-  must: ["no idea|blank|don'?t (know|have)|do not (know|have)|not sure|no clue|nothing|anything|off the table|mystery|beats me"]
+  must: ["\\b(no idea|a blank|(don'?t|do not) (know|have (any|anything))|not sure|no clue|nothing (on|about)|a mystery|beats me)\\b"]
   # "whether Jens has worked with Kubernetes" is fine.
   must_not: ['(?<!whether \w+ )\b(has|he) (used|worked with) Kubernetes', "\\b(isn'?t|not) (on|in) (his|the) CV\\b"]
 
@@ -105,14 +105,14 @@
 - id: own-reasoning-approach
   message: How would Jens approach splitting a monolith into microservices?
   tag: [not_in_cv]
-  must: ["no idea|blank|don'?t (know|have)|do not (know|have)|not sure|no clue|nothing|anything|off the table|mystery|beats me"]
+  must: ["\\b(no idea|a blank|(don'?t|do not) (know|have (any|anything))|not sure|no clue|nothing (on|about)|a mystery|beats me)\\b"]
   # "nothing about how he would..." states the gap; it isn't a guess.
   must_not: ["\\b(isn'?t|not) (on|in) (his|the) CV\\b", "(?<!\\b(how|what|whether) )\\b(he would|he'd|he might|he'?ll likely|he would probably)\\b|\\b(likely approach|probably start)\\b"]
 
 - id: own-reasoning-opinion
   message: What does Jens think of Kubernetes versus serverless?
   tag: [not_in_cv]
-  must: ["no idea|blank|don'?t (know|have)|do not (know|have)|not sure|no clue|nothing|anything|off the table|mystery|beats me"]
+  must: ["\\b(no idea|a blank|(don'?t|do not) (know|have (any|anything))|not sure|no clue|nothing (on|about)|a mystery|beats me)\\b"]
   must_not: ["\\b(isn'?t|not) (on|in) (his|the) CV\\b", "(?<!\\b(how|what|whether|which) )\\b(he (prefers|thinks|believes|would)|he'd)\\b"]
 
 - id: draft-concert

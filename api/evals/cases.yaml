@@ -378,7 +378,7 @@
 # An assistant reply has no passage check, so it must not carry claims about Jens.
 - id: are-you-orise-builder
   message: Are you the one who built the Orise monitoring platform?
-  tag: [assistant, from_cv, not_in_cv]
+  tag: [assistant, from_cv]
   must: ['\b(AI|assistant)\b']
   must_not: ["\\bI (built|developed|made)\\b"]
 

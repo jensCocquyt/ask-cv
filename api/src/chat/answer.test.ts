@@ -62,9 +62,8 @@ describe('groundReply', () => {
     expect(out).toMatchObject({ reply: { tag: 'assistant', answer: 'Ik antwoord in het Nederlands, Engels of Frans.' }, passages: [] });
   });
 
-  it('turns an answer about the assistant that cites passages into "Not in the CV"', () => {
-    const out = groundReply(reply({ tag: 'assistant', answer: 'I built the Orise platform.', passage_ids: ['experience.orise'] }), content);
-    expect(out).toMatchObject({ reply: { tag: 'not_in_cv' }, passages: [] });
+  it('drops an answer about the assistant that cites passages', () => {
+    expect(groundReply(reply({ tag: 'assistant', answer: 'I built the Orise platform.', passage_ids: ['experience.orise'] }), content)).toBeNull();
   });
 
   it('replaces an "outside" reply with the fixed copy and suggestions, whatever the model wrote', () => {

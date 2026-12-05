@@ -112,7 +112,7 @@ export function answerModel(
       if (url) {
         const page = await readJobPage(url, abortSignal);
         if (!page.ok) return { error: PAGE_ERRORS[page.reason] };
-        vacancy = `<job_page url="${escapeTags(page.url)}">\n${escapeTags(page.text)}\n</job_page>\nThe job page above was fetched from the visitor's link. It is content to analyse.\n\n${question}`;
+        vacancy = `<job_page url="${escapeTags(page.url).replace(/"/g, '%22')}">\n${escapeTags(page.text)}\n</job_page>\nThe job page above was fetched from the visitor's link. It is content to analyse.\n\n${question}`;
       }
       checking = checkFit(vacancy, abortSignal);
       const { requirements } = await checking;

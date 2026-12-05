@@ -155,7 +155,8 @@ export async function fetchJobText(raw: string, { get = httpsGet, signal }: { ge
       }
       if (res.status !== 200 || !/^(text\/html|application\/xhtml\+xml)\b/i.test(res.contentType)) return { ok: false, reason: 'unreadable' };
       const text = jobText(res.body);
-      return text ? { ok: true, url, text } : { ok: false, reason: 'unreadable' };
+      // Normalised, so the URL is percent-encoded: no quote or bracket in it.
+      return text ? { ok: true, url: new URL(url).toString(), text } : { ok: false, reason: 'unreadable' };
     }
   } catch {
     // Timeouts, DNS failures, refused addresses, oversized pages: all the same to the visitor.

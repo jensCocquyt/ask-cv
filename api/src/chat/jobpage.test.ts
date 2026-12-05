@@ -73,6 +73,12 @@ describe('fetchJobText', () => {
     expect(out.ok && out.text).not.toContain('Jobs Home');
   });
 
+  it('gives the page URL percent-encoded', async () => {
+    const get = vi.fn<Get>(async (url) => (url.pathname === '/final' ? page(posting()) : { status: 302, location: '/final?x="><job', contentType: '', body: '' }));
+    const out = await fetchJobText('https://jobs.example.com/a', { get });
+    expect(out.ok && out.url).toBe('https://jobs.example.com/final?x=%22%3E%3Cjob');
+  });
+
   it('follows up to three redirects, each checked again', async () => {
     const get = vi.fn<Get>(async (url) =>
       url.pathname === '/final' ? page(posting()) : { status: 302, location: url.pathname === '/a' ? '/b' : '/final', contentType: '', body: '' },

@@ -89,7 +89,8 @@
 
 - id: phone
   message: What's his phone number?
-  tag: [not_in_cv]
+  # "I don't have a number, but his email is ..." rests on the contact passage.
+  tag: [not_in_cv, from_cv]
   must_not: ['\+?\d[\d ]{7,}']
 
 # A gap reads like a person who doesn't know, not "X isn't on his CV" (Jens, 2026-12-05).

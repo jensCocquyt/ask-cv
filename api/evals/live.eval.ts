@@ -99,7 +99,7 @@ that the content does not state. Also list any guess about how Jens would approa
 unless an opinion passage says it. Saying the CV doesn't cover something, declining, or offering to pass a question to Jens
 is not a claim. In a job match, an overall verdict that follows from the requirements it lists ("he matches part of this role")
 is not a claim either, and neither is what the answer says about the assistant itself (it is "Ask Jens", an AI
-about Jens). Return an empty list when the answer is fully supported.`;
+about Jens that answers in English, Dutch or French). Return an empty list when the answer is fully supported.`;
 
 const judgeModel = answer ? foundryModel(config.answer)(env.EVAL_JUDGE_MODEL || config.answer.model) : null;
 // The same passages the answer model sees, company names included.

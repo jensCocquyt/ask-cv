@@ -66,8 +66,8 @@ export function quota(counters: Counters, config: ChatConfig['quota'], visitor: 
   };
 }
 
-/** What one answer call costs, in micro-dollars. */
-export function answerCost(usage: Usage, prices: ChatConfig['prices']): number {
+/** What one answer call costs, in micro-dollars. Cached input is counted at the full price: an upper bound. */
+export function answerCost(usage: Pick<Usage, 'input_tokens' | 'output_tokens'>, prices: ChatConfig['prices']): number {
   return Math.ceil(usage.input_tokens * prices.inputPerMTok + usage.output_tokens * prices.outputPerMTok);
 }
 

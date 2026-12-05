@@ -1,6 +1,7 @@
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { Output, stepCountIs, streamText, tool, type LanguageModel } from 'ai';
 import { z } from 'zod';
+import { cachedSystem, tokens, type Usage } from './calls';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import { OUTSIDE, TRY_INSTEAD } from './copy';
@@ -9,6 +10,8 @@ import { jobFitCheck, type FitRequirement, type JobFitCheck } from './jobfit';
 import { cachedJobText, type JobPage } from './jobpage';
 import { buildSystemPrompt, buildUserMessage, escapeTags } from './prompt';
 import type { ChatReply, Question } from './types';
+
+export type { Usage } from './calls';
 
 // The structured reply the answer model must return. The model writes the fields in this order.
 export const ModelReply = z.object({
@@ -28,11 +31,6 @@ export type ModelReply = z.infer<typeof ModelReply>;
 
 /** The reply while the model writes it, as the AI SDK reads it from the unfinished JSON. */
 export type PartialReply = { tag?: unknown; passage_ids?: unknown; answer?: unknown };
-
-export interface Usage {
-  input_tokens: number;
-  output_tokens: number;
-}
 
 export interface Answer {
   /** Null for a refusal. */
@@ -90,7 +88,7 @@ export function answerModel(
   checkFit: JobFitCheck,
   readJobPage: ReadJobPage,
 ): AnswerModel {
-  const system = buildSystemPrompt(content);
+  const system = cachedSystem(buildSystemPrompt(content));
 
   return async ({ message, history }, onText, signal) => {
     const question = buildUserMessage(message, history);
@@ -160,6 +158,7 @@ export function answerModel(
     const fitError = checked?.error;
     if (checked) {
       usage.input_tokens += checked.usage.input_tokens;
+      usage.cached_input_tokens += checked.usage.cached_input_tokens;
       usage.output_tokens += checked.usage.output_tokens;
     }
     if (finish === 'content-filter') return { reply: null, usage, fit, fitError };
@@ -209,10 +208,6 @@ async function streamSteps(partials: AsyncIterable<PartialReply>, content: Compi
     last = length;
     feed?.(partial);
   }
-}
-
-function tokens(usage: { inputTokens?: number; outputTokens?: number }): Usage {
-  return { input_tokens: usage.inputTokens ?? 0, output_tokens: usage.outputTokens ?? 0 };
 }
 
 /**

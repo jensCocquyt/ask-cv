@@ -219,6 +219,9 @@ describe('foundryAnswerModel', () => {
     expect(body.output_config.effort).toBe('medium');
     expect(body.output_config.format.type).toBe('json_schema');
     expect(JSON.stringify(body.system)).toContain('experience.orise.what-you-built');
+    // Tools and system prompt are cached: the breakpoint sits at the end of the system prompt.
+    expect(body.system.at(-1).cache_control).toEqual({ type: 'ephemeral' });
+    expect(JSON.stringify(body.messages)).not.toContain('cache_control');
   });
 
   it('signs in with a fresh Entra token on every call when no key is set, and with the key otherwise', async () => {

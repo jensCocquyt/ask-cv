@@ -89,9 +89,9 @@ export function answerModel(model: LanguageModel, config: ChatConfig['answer'], 
           inputSchema: z.object({}),
           async execute(_input, { abortSignal }) {
             checking ??= checkFit(question, abortSignal);
-            const checked = await checking.catch(() => null);
+            const { requirements } = await checking;
             // A failed check doesn't fail the question: the model answers without the list.
-            return checked ? { requirements: checked.requirements } : { error: CHECK_FAILED };
+            return requirements ? { requirements } : { error: CHECK_FAILED };
           },
         }),
       },
@@ -107,10 +107,9 @@ export function answerModel(model: LanguageModel, config: ChatConfig['answer'], 
     });
     await streamSteps(result.partialOutputStream, content, onText);
     if (failure) throw failure;
-    // A failed check reports no usage, so its tokens aren't booked.
-    const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking?.catch(() => undefined)]);
+    const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking]);
     const usage = tokens(total);
-    const fit = checked?.requirements;
+    const fit = checked?.requirements ?? undefined;
     if (checked) {
       usage.input_tokens += checked.usage.input_tokens;
       usage.output_tokens += checked.usage.output_tokens;

@@ -368,6 +368,9 @@ describe('check_job_fit', () => {
     expect(out.reply?.answer).toBe(verdict.answer);
     const last = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
     expect(JSON.stringify(last.messages)).toContain('The check failed');
+    // Two answer steps of 100 input tokens, and the failed check at its most: it may still be billed.
+    expect(out.usage.input_tokens).toBeGreaterThan(200 + 'Fit for this role?'.length);
+    expect(out.usage.output_tokens).toBe(20 + config.maxTokens);
   });
 
   it("doesn't add the reply step's text to text the tool step already showed", async () => {

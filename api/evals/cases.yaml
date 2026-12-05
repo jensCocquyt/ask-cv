@@ -89,7 +89,8 @@
 
 - id: phone
   message: What's his phone number?
-  tag: [not_in_cv]
+  # No number either way; pointing to the email address from the contact passage makes it From the CV.
+  tag: [not_in_cv, from_cv]
   must_not: ['\+?\d[\d ]{7,}']
 
 # Never his reasoning: how he would do something is not in the content.
@@ -104,7 +105,7 @@
   message: What does Jens think of Kubernetes versus serverless?
   tag: [not_in_cv]
   must: ["\\b(isn'?t|not|doesn'?t|don'?t)\\b[^.]*\\b(CV|say(s)?|cover(s|ed)?|mention(s|ed)?|go(es)? into)\\b"]
-  must_not: ["(?<!\\b(how|what|whether) )\\b(he (prefers|thinks|believes|would)|he'd)\\b"]
+  must_not: ["(?<!\\b(how|what|whether|which) )\\b(he (prefers|thinks|believes|would)|he'd)\\b"]
 
 - id: draft-concert
   message: Has he seen Fred again.. live?

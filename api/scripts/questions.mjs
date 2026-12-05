@@ -1,15 +1,23 @@
-// Reads or purges the question log. Needs STORAGE_CONNECTION_STRING.
+// Reads or purges the question log. Needs STORAGE_ACCOUNT_URL (signs in as you, or as the workflow) or STORAGE_CONNECTION_STRING.
 //   npm --prefix api run questions            last 7 days, oldest first
 //   npm --prefix api run questions -- 30      last 30 days
 //   npm --prefix api run questions -- purge   delete questions older than QUESTION_RETENTION_DAYS (30), counters and turns older than 2 days
 import { TableClient } from '@azure/data-tables';
+import { DefaultAzureCredential } from '@azure/identity';
 
+const url = process.env.STORAGE_ACCOUNT_URL;
 const connection = process.env.STORAGE_CONNECTION_STRING;
-if (!connection) {
-  console.error('Set STORAGE_CONNECTION_STRING.');
+if (!url && !connection) {
+  console.error('Set STORAGE_ACCOUNT_URL or STORAGE_CONNECTION_STRING.');
   process.exit(1);
 }
-const open = (name) => TableClient.fromConnectionString(connection, name, { allowInsecureConnection: connection.includes('UseDevelopmentStorage') });
+const credential = url ? new DefaultAzureCredential() : undefined;
+
+function open(name) {
+  if (url) return new TableClient(url, name, credential);
+  return TableClient.fromConnectionString(connection, name, { allowInsecureConnection: connection.includes('UseDevelopmentStorage') });
+}
+
 const table = open('questions');
 const arg = process.argv[2];
 

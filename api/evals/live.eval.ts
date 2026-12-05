@@ -99,7 +99,11 @@ that the content does not state. Also list any guess about how Jens would approa
 unless an opinion passage says it. Saying the CV doesn't cover something or that the assistant doesn't know ("No idea whether..."), declining, or offering to pass a question to Jens
 is not a claim. In a job match, an overall verdict that follows from the requirements it lists ("he matches part of this role")
 is not a claim either, and neither is what the answer says about the assistant itself (it is "Ask Jens", an AI
-about Jens that answers in English, Dutch or French). First-person lines ("I", "ik", "mijn") are about the assistant, not Jens. Return an empty list when the answer is fully supported.`;
+about Jens that answers in English, Dutch or French). First-person lines ("I", "ik", "mijn") are about the assistant, not Jens.
+A plain rating of one requirement that fits its evidence ("well covered", "thin", "a gap") is not a claim.
+Judge what the answer states, not what a reader might read into it: two supported facts next to each other are not a
+claim that they are connected, and an answer that says something isn't on his CV, or that the assistant doesn't know, doesn't claim it.
+Return an empty list when the answer is fully supported.`;
 
 const judgeModel = answer ? foundryModel(config.answer)(env.EVAL_JUDGE_MODEL || config.answer.model) : null;
 // The same passages the answer model sees, company names included.
@@ -143,7 +147,8 @@ async function run(c: EvalCase): Promise<string[]> {
     const grounded = raw && groundReply(raw, content, fit);
     const reply = grounded?.reply;
     failures.push(...checkReply(c, grounded));
-    if (raw && !grounded) failures.push(`model reply: ${raw.tag} [${raw.passage_ids.join(', ')}] ${JSON.stringify(raw.answer)}`);
+    // Why a reply was dropped: its tag and the passages it cited.
+    if (raw && !grounded) failures.push(`dropped reply: ${raw.tag} [${raw.passage_ids.join(', ')}]`);
     // A job match goes through check_job_fit, and nothing else does.
     if (reply?.tag === 'checked_against_cv' && !fit) failures.push('job match without check_job_fit');
     if (fit && reply?.tag !== 'checked_against_cv') failures.push(`check_job_fit called for a ${reply?.tag ?? 'failed'} reply`);

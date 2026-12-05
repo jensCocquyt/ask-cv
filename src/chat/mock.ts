@@ -33,7 +33,7 @@ function answerFor({ message }: Question): ChatReply {
   if (/weather/i.test(message)) return reply('outside', OUTSIDE, { suggestions: TRY_INSTEAD });
   if (/limit/i.test(message)) return reply('limit', limitText(QUESTIONS_PER_VISIT));
   if (/praat|speak|spreek/i.test(message)) return reply('assistant', 'I answer in English, Dutch or French.');
-  return reply('not_in_cv', "I don't have any info on that.");
+  return reply('not_in_cv', 'No idea, honestly.');
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

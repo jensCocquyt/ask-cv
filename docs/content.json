@@ -209,7 +209,7 @@
     {
       "id": "hobbies",
       "topic": "Hobbies",
-      "text": "I collect vinyl, love music and run."
+      "text": "Outside work I collect vinyl, love music and go running."
     },
     {
       "id": "vinyl",
@@ -219,12 +219,12 @@
     {
       "id": "running",
       "topic": "Running",
-      "text": "I don't run races. I run for fun and to stay healthy, body and mind."
+      "text": "I run for fun, to stay fit and to clear my head. I don't run races."
     },
     {
       "id": "favourite-problems",
       "topic": "What kind of problem I enjoy most",
-      "text": "Real-life problems that I can take on from start to finish."
+      "text": "I enjoy real-life problems that I can take on from start to finish."
     },
     {
       "id": "looking-for",
@@ -250,12 +250,12 @@
     {
       "id": "teamwork",
       "topic": "How I like to work with a team",
-      "text": "I like working closely with other developers and with colleagues in other roles."
+      "text": "I like working closely with the people around me: other developers, and colleagues in other roles too."
     },
     {
       "id": "work-location",
       "topic": "Remote, on-site or hybrid",
-      "text": "I prefer on-site or hybrid work, because it improves the company culture."
+      "text": "I prefer working on-site or hybrid, because it makes for a better company culture."
     },
     {
       "id": "team-role",
@@ -287,7 +287,7 @@
     {
       "id": "backend-dotnet-node",
       "topic": ".NET or Node for the backend",
-      "text": "Both. I don't have a strong preference."
+      "text": "Both work for me. I don't have a strong preference."
     },
     {
       "id": "ai-agents",

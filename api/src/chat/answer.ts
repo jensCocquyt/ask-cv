@@ -242,7 +242,8 @@ export function answerFeed(content: CompiledContent, onText: (text: string) => v
     const kinds = Object.hasOwn(KINDS, tag) ? KINDS[tag as ModelReply['tag']] : [];
     const ids = Array.isArray(part.passage_ids) ? part.passage_ids : [];
     // A tag we don't know has no kinds that fit, so it shows nothing.
-    usable ??= !kinds || content.passages.some((p) => ids.includes(p.id) && kinds.includes(p.kind));
+    // An "assistant" reply that cites passages ends as "No answer" (groundReply), so none of it is shown.
+    usable ??= tag === 'assistant' ? !ids.length : !kinds || content.passages.some((p) => ids.includes(p.id) && kinds.includes(p.kind));
     // Half an emoji: wait for the other half.
     const answer = part.answer.replace(/[\uD800-\uDBFF]$/, '');
     if (!usable || answer.length <= sent) return;

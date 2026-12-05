@@ -151,6 +151,11 @@ describe('answerFeed', () => {
     }
   });
 
+  it('shows an answer about the assistant only when it cites nothing', async () => {
+    expect(await text(JSON.stringify(reply({ tag: 'assistant', passage_ids: [], answer: 'No idea, honestly.' })))).toBe('No idea, honestly.');
+    expect(await text(JSON.stringify(reply({ tag: 'assistant', passage_ids: ['experience.orise'], answer: 'I built it.' })))).toBe('');
+  });
+
   it('shows "Not in the CV" and job-match answers as they come', async () => {
     expect(await text(JSON.stringify(reply({ tag: 'not_in_cv', passage_ids: [], answer: "The CV doesn't say." })))).toBe("The CV doesn't say.");
     expect(await text(JSON.stringify(reply({ tag: 'checked_against_cv', passage_ids: [] }), null, 2))).toBe(reply({}).answer);

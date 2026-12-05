@@ -2,7 +2,6 @@ import { PassThrough, type Readable } from 'node:stream';
 import { foundryAnswerModel } from '../chat/answer';
 import { readConfig } from '../chat/config';
 import { loadContent } from '../chat/content';
-import { decisionGate } from '../chat/gate';
 import { BadRequest, answerQuestion, noAnswer, parseRequest, questionDeadline, type Answered, type Asked, type ChatDeps, type OnText } from '../chat/handle';
 import { tableHistory } from '../chat/history';
 import { questionLog } from '../chat/questions';
@@ -34,7 +33,6 @@ async function build(): Promise<Ready> {
   return {
     config,
     content,
-    gate: config.gate.enabled ? decisionGate(config.gate) : null,
     answer: foundryAnswerModel(config.answer, content),
     counters: tableCounters(counters),
     questions,
@@ -44,9 +42,6 @@ async function build(): Promise<Ready> {
 }
 
 async function answer({ body, visit, ip, ready, log, startedAt }: Call<Ready>): Promise<Reply> {
-  // Logged on every request, so a gate left off by mistake shows up in the logs straight away.
-  if (!ready.gate) log.warn('GATE_ENABLED=false: the chat runs without the topic and abuse gate.');
-
   let request: Asked;
   try {
     request = parseRequest(body, ready.config.limits);

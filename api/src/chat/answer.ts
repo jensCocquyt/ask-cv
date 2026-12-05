@@ -3,13 +3,14 @@ import { Output, streamText } from 'ai';
 import { z } from 'zod';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
+import { OUTSIDE, TRY_INSTEAD } from './copy';
 import { foundryToken } from './identity';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
 import type { ChatReply, Question } from './types';
 
 // The structured reply the answer model must return. The model writes the fields in this order.
 export const ModelReply = z.object({
-  tag: z.enum(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal']),
+  tag: z.enum(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside']),
   // Before the answer, so a "From the CV" or "Personal" answer's passages are checked before any of it is shown (see answerFeed).
   passage_ids: z.array(z.string()),
   answer: z.string(),
@@ -86,8 +87,15 @@ function tokens(usage: { inputTokens?: number; outputTokens?: number }): Usage {
 /**
  * The passage kinds an answer with this tag must rest on. None for a tag whose text has no passage check:
  * "Not in the CV" and job-match text streams as written (Jens's decision, 2026-11-29; DESIGN.md 7.5).
+ * "Outside" has no kinds that fit: its text is never shown, the fixed copy replaces it.
  */
-const KINDS: Record<ModelReply['tag'], string[] | null> = { from_cv: ['cv', 'opinion'], personal: ['personal'], checked_against_cv: null, not_in_cv: null };
+const KINDS: Record<ModelReply['tag'], string[] | null> = {
+  from_cv: ['cv', 'opinion'],
+  personal: ['personal'],
+  checked_against_cv: null,
+  not_in_cv: null,
+  outside: [],
+};
 
 /**
  * Passes the answer text on while the model writes it. Nothing is passed on for a "From the CV" or
@@ -125,10 +133,11 @@ export interface Grounded {
 
 /**
  * Checks the model's reply against the content and turns it into what the chat panel shows.
- * Unknown passage ids are dropped. Returns null ("No answer") when a "From the CV" or "Personal"
+ * Unknown passage ids are dropped. An "Outside" reply gets the fixed copy and suggestions, whatever the model wrote. Returns null ("No answer") when a "From the CV" or "Personal"
  * answer has no valid passage of the right kind, or a job match has no requirements.
  */
 export function groundReply(reply: ModelReply, content: CompiledContent): Grounded | null {
+  if (reply.tag === 'outside') return { reply: { tag: 'outside', answer: OUTSIDE, requirements: [], suggestions: TRY_INSTEAD }, passages: [] };
   const answer = reply.answer.trim();
   if (!answer) return null;
 

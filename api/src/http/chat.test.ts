@@ -75,7 +75,6 @@ describe('a streamed answer, from the model to the browser', () => {
     const deps: ChatDeps = {
       config,
       content,
-      gate: null,
       answer: foundryAnswerModel({ ...config.answer, apiKey: 'key', resource: 'res' }, content, foundry(reply)),
       quota: quota(memoryCounters(), config.quota, { visit: 'v' }),
       record: async () => {},

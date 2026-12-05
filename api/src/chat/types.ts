@@ -14,7 +14,7 @@ export interface ChatRequest {
   conversation?: number;
 }
 
-/** What the gate and the answer model get. */
+/** What the answer model gets. */
 export interface Question {
   message: string;
   /** Earlier turns of this conversation, oldest first, read from the "turns" table. */

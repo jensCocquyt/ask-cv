@@ -5,14 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { foundryAnswerModel, foundryModel, groundReply } from '../src/chat/answer';
 import { readConfig } from '../src/chat/config';
-import { decisionGate } from '../src/chat/gate';
 import { renderPassage } from '../src/chat/prompt';
 import { parseRequest } from '../src/chat/handle';
 import { recentTurns } from '../src/chat/history';
 import type { ChatReply } from '../src/chat/types';
-import { checkGate, checkReply, loadCases, loadEvalContent, needsAnswer, type EvalCase } from './cases';
+import { checkReply, loadCases, loadEvalContent, type EvalCase } from './cases';
 
-// Live part of the eval: `npm --prefix api run eval`. Calls the real gate and answer model in Foundry.
+// Live part of the eval: `npm --prefix api run eval`. Calls the real answer model in Foundry.
 // Settings come from the environment, else from api/.env. A model that isn't configured is skipped.
 
 function settings(): Record<string, string | undefined> {
@@ -25,7 +24,6 @@ function settings(): Record<string, string | undefined> {
 const env = settings();
 const config = readConfig(env);
 const content = loadEvalContent();
-const gate = config.gate.endpoint && config.gate.apiKey ? decisionGate(config.gate) : null;
 const answer = config.answer.apiKey ? foundryAnswerModel(config.answer, content) : null;
 
 // Foundry allows 50,000 input tokens a minute and a call is about 4,500, so the calls are spaced out.
@@ -101,19 +99,7 @@ async function run(c: EvalCase): Promise<string[]> {
   const question = { message: parseRequest({ message: c.message }, config.limits).message, history: recentTurns(c.history ?? [], config.limits) };
   const failures: string[] = [];
 
-  if (gate) {
-    // A gate that is down is one failure, and the answer is still checked.
-    try {
-      const { pass, scores } = await gate(question);
-      // Every case's scores, so the thresholds can be set from the whole test set.
-      console.log(`gate ${c.id}: ${pass ? 'pass' : 'block'} ${Object.entries(scores).map(([k, v]) => `${k}=${v.toFixed(3)}`).join(' ')}`);
-      const verdict = checkGate(c, pass);
-      if (verdict.length) failures.push(...verdict, `scores: ${JSON.stringify(scores)}`);
-    } catch (err) {
-      failures.push(`gate: ${(err as Error).message}`);
-    }
-  }
-  if (answer && needsAnswer(c)) {
+  if (answer) {
     let streamed = '';
     const { reply: raw } = await call(() => {
       streamed = '';
@@ -122,23 +108,22 @@ async function run(c: EvalCase): Promise<string[]> {
     const grounded = raw && groundReply(raw, content);
     const reply = grounded?.reply;
     failures.push(...checkReply(c, grounded));
-    // The panel shows the text while it is written: it has to be the answer, and nothing when the reply isn't usable.
-    if (streamed !== (reply ? raw!.answer : '')) failures.push(`streamed: ${JSON.stringify(streamed)}`);
-    if (reply) failures.push(...(await judge(c, reply)));
+    // The panel shows the text while it is written: it has to be the answer, and nothing when the reply isn't usable
+    // or is "outside" (its fixed copy replaces the model's text).
+    if (streamed !== (reply && reply.tag !== 'outside' ? raw!.answer : '')) failures.push(`streamed: ${JSON.stringify(streamed)}`);
+    if (reply && reply.tag !== 'outside') failures.push(...(await judge(c, reply)));
     if (failures.length && reply) failures.push(`answer (${reply.tag}): ${reply.answer}`);
   }
   return failures;
 }
 
-describe.skipIf(!gate && !answer)('eval (live models)', () => {
-  if (!gate) console.warn('Gate not configured (DECISION_ENDPOINT, DECISION_API_KEY): gate checks skipped.');
-  if (!answer) console.warn('Answer model not configured (ANTHROPIC_FOUNDRY_*): answer checks skipped.');
+describe.skipIf(!answer)('eval (live models)', () => {
 
   for (const c of loadCases()) {
     it.concurrent(c.id, async () => expect(await run(c)).toEqual([]));
   }
 });
 
-it.skipIf(gate || answer)('needs Foundry settings', () => {
+it.skipIf(answer)('needs Foundry settings', () => {
   throw new Error('Set the Foundry keys in the environment or api/.env (see README).');
 });

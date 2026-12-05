@@ -6,12 +6,9 @@
 param location string = resourceGroup().location
 @description('Sites that may call the API from the browser, comma-separated. One * per entry matches a single host label.')
 param allowedOrigins string
-@description('The Foundry resource that hosts Haiku and Decision-1.1, and its resource group.')
+@description('The Foundry resource that hosts Haiku, and its resource group.')
 param foundryName string = 'ask-cv-resource'
 param foundryResourceGroup string = 'ask-cv'
-param decisionEndpoint string
-@secure()
-param decisionApiKey string
 @secure()
 param chatSecret string
 @secure()
@@ -103,8 +100,6 @@ resource site 'Microsoft.Web/sites@2024-04-01' = {
         { name: 'ALLOWED_ORIGINS', value: allowedOrigins }
         { name: 'STORAGE_ACCOUNT_URL', value: storage.properties.primaryEndpoints.table }
         { name: 'ANTHROPIC_FOUNDRY_RESOURCE', value: foundryName }
-        { name: 'DECISION_ENDPOINT', value: decisionEndpoint }
-        { name: 'DECISION_API_KEY', value: decisionApiKey }
         { name: 'CHAT_SECRET', value: chatSecret }
         { name: 'TURNSTILE_SECRET_KEY', value: turnstileSecretKey }
         { name: 'CLIENT_IP_HOP', value: string(clientIpHop) }

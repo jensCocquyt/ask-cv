@@ -8,11 +8,9 @@ const reply = {
   requirements: [],
   suggestions: [],
 };
-const scores = { on_topic: 0.9, follow_up: 0, mixed: 0, abuse: 0, manipulation: 0 };
-
 describe('questionRow', () => {
-  it('keeps the question, reply, gate result and cost under the UTC day', () => {
-    const row = questionRow('visit-1', question, { reply, passages: ['experience.orise'], cost: 150, gate: { pass: true, scores } }, new Date('2026-11-23T23:30:00Z'));
+  it('keeps the question, reply and cost under the UTC day', () => {
+    const row = questionRow('visit-1', question, { reply, passages: ['experience.orise'], cost: 150 }, new Date('2026-11-23T23:30:00Z'));
     expect(row).toMatchObject({
       partitionKey: '2026-11-23',
       visit: 'visit-1',
@@ -21,16 +19,14 @@ describe('questionRow', () => {
       tag: 'from_cv',
       answer: 'Yes, at Orise.',
       passages: 'experience.orise',
-      gatePass: true,
       cost: 150,
     });
-    expect(JSON.parse(row.gateScores)).toEqual(scores);
     expect(row.rowKey.startsWith('2026-11-23T23:30:00.000Z-')).toBe(true);
   });
 
-  it('marks an unknown cost and a missing gate', () => {
+  it('marks an unknown cost', () => {
     const row = questionRow('v', question, { reply: { ...reply, tag: 'no_answer' }, passages: [] });
-    expect(row).toMatchObject({ cost: -1, gatePass: null, gateScores: '', passages: '' });
+    expect(row).toMatchObject({ cost: -1, passages: '' });
   });
 
   it('clips text to what a Table storage property holds', () => {

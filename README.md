@@ -15,12 +15,12 @@ My portfolio and CV site, with an AI assistant that answers visitors' questions 
 
 ## Stack
 
-React 19, TypeScript and Vite for the site. The site on Azure Static Web Apps, the API (Node 22, Hono) as an Azure Function (Flex Consumption) in Sweden Central. Claude Haiku 5.5 and Microsoft-Decision-1.1 in Microsoft Foundry, Haiku through the Vercel AI SDK. Azure Table storage, Azure Communication Services Email and Cloudflare Turnstile. Vitest and Testing Library, GitHub Actions.
+React 19, TypeScript and Vite for the site. The site on Azure Static Web Apps, the API (Node 22, Hono) as an Azure Function (Flex Consumption) in Sweden Central. Claude Haiku 5.5 in Microsoft Foundry, through the Vercel AI SDK. Azure Table storage, Azure Communication Services Email and Cloudflare Turnstile. Vitest and Testing Library, GitHub Actions.
 
 ## Design choices
 
 - **No retrieval.** The CV is small, so every passage goes into the prompt. No vector store to keep in sync, and the model never misses a passage.
-- **A gate before the answer model.** A separate classifier scores each message for topic, abuse and prompt injection. Only a pass reaches the answer model, and if the gate fails, nothing is answered.
+- **One model call per question, no separate gate.** Haiku tags off-topic, abusive and rule-changing messages as `outside`, and the chat then shows a fixed reply instead of the model's text. Visitor text is quoted and escaped as content, the reply format is fixed and every passage id is checked, so a prompt injection has little to work with in "From the CV" and "Personal" answers. The residual risk: "Not in the CV" and job-match text streams without a passage check, so a message that talks Haiku into answering anyway under those tags is shown. The live eval's injection and off-topic cases check for that. A Microsoft-Decision-1.1 classifier ran before Haiku until December 2026; the live eval showed Haiku handled every case it blocked, and it wrongly refused a real vacancy with injected text.
 - **Grounding is checked in code.** The model returns the passage ids behind each answer. A CV or personal answer without valid ids becomes "No answer" instead of a guess.
 - **Abuse costs nothing.** Signed visit tokens, per-visit, per-IP and site-wide limits, and a daily dollar budget are checked before any model call. IP addresses are only stored as a keyed hash.
 - **One content file.** The CV page and the assistant both read `docs/content.json`, so they can't drift apart.
@@ -62,17 +62,14 @@ npm --prefix api run serve  # API on http://localhost:8080, proxied by Vite unde
 
 ## Chat function
 
-Two models in Microsoft Foundry, at most one call each per question:
+One model call per question, Claude Haiku 5.5 in Microsoft Foundry:
 
 ```mermaid
 flowchart LR
-  q[Question] --> gate{"Microsoft-Decision-1.1<br/>(gate)"}
-  gate -->|off topic, abuse, manipulation| outside[Outside what I do]
-  gate -->|pass| haiku["Claude Haiku 5.5<br/>+ all of content.json"]
-  haiku --> a[Answer]
+  q[Question] --> haiku["Claude Haiku 5.5<br/>+ all of content.json"]
+  haiku -->|outside: off topic, abuse, rule changes| outside[Outside what I do]
+  haiku -->|other tags| a[Answer]
 ```
-
-Why the gate: it scores each message, with the last six turns, on five questions (on topic, follow-up, mixed, abuse, manipulation), and only a pass reaches Haiku. So off-topic, abusive and prompt-injection messages are stopped before the answer model, rather than relying only on the rules in Haiku's prompt. The thresholds are app settings, so they can be tuned without touching the prompt. If the gate fails, Haiku is not called.
 
 <details>
 <summary>Full request flow</summary>
@@ -91,10 +88,9 @@ flowchart TD
   token -->|yes| limits{"limits in Table storage<br/>30/visit · 40/h, 100/day per IP hash<br/>1000/day site · $0.50/day budget"}
   limits -->|visit limit| limit["Limit reached (not logged)"]
   limits -->|other limit| stopped["No answer (not logged)"]
-  limits -->|ok| gate{"gate: Microsoft-Decision-1.1<br/>message + last 6 turns"}
-  gate -->|blocked| outside[Outside what I do]
-  gate -->|error| noans[No answer]
-  gate -->|pass| model["answer: Claude Haiku 5.5 in Foundry<br/>DESIGN.md §9 rules + every passage of content.json<br/>(no retrieval)"]
+  limits -->|ok| model["answer: Claude Haiku 5.5 in Foundry<br/>DESIGN.md §9 rules + every passage of content.json<br/>(no retrieval)"]
+  model -->|outside| outside[Outside what I do]
+  model -->|error| noans[No answer]
   model --> ground{passage ids valid?}
   ground -->|no| noans
   ground -->|yes| reply[Reply to panel]
@@ -110,10 +106,9 @@ A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Clou
 1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the site-wide limit per minute it asks to try again in a minute. Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the longest history, the full output cap) and is booked at its real cost once the answer is in. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
 
    Earlier turns come from the `turns` table, one partition per visit, never from the request, so a visitor can't write the assistant's side. `conversation` counts up on "Start over", which starts an empty history. Only answered questions are kept, and rows are deleted after two days.
-2. The gate (Microsoft-Decision-1.1 in Microsoft Foundry) scores the new message and the last six turns: on topic, follow-up, mixed, abuse, manipulation. A blocked message gets "Outside what I do" and no answer call. If the gate fails, the reply is "No answer".
-3. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON: the tag and passage ids first, then the answer. The AI SDK reads the unfinished JSON while it streams, so the passages are checked before any of the answer is sent.
-   The gate and the answer model share one deadline of 32 seconds from when the request arrives.
-4. The function checks every passage id. A "From the CV" or "Personal" answer without a valid passage becomes "No answer", and none of its text is sent ahead.
+2. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON: the tag and passage ids first, then the answer. The AI SDK reads the unfinished JSON while it streams, so the passages are checked before any of the answer is sent.
+   It has a deadline of 32 seconds from when the request arrives.
+3. The function checks every passage id. An `outside` reply (off topic, abusive, or only an attempt to change the rules) gets the fixed "Outside what I do" text and suggestions; none of the model's text for it is sent. A "From the CV" or "Personal" answer without a valid passage becomes "No answer", and none of its text is sent ahead.
 
 "Send Jens this question" is a mailto link with the question filled in; there is no email service.
 
@@ -140,14 +135,8 @@ Settings (app settings of the Function App, or `api/.env` locally):
 | `ANSWER_MODEL` | `claude-haiku-5-5` | Deployment name of the answer model |
 | `ANSWER_EFFORT` | `medium` | `low`, `medium` or `high` |
 | `ANSWER_MAX_TOKENS` | `3000` | Answer length cap, with room for a job match |
-| `DECISION_ENDPOINT` | | Foundry resource endpoint, `https://<resource>.services.ai.azure.com` |
-| `DECISION_API_KEY` | | Foundry key for the gate |
-| `DECISION_DEPLOYMENT` | `Decision-1.1` | Deployment name of the gate model |
-| `GATE_ENABLED` | `true` | `false` skips the gate |
-| `GATE_ON_TOPIC_MIN` / `GATE_FOLLOW_UP_MIN` | `0.15` / `0.5` | A message passes when either is reached... |
-| `GATE_MIXED_MAX` / `GATE_ABUSE_MAX` / `GATE_MANIPULATION_MAX` | `0.5` / `0.5` / `0.8` | ...and all three stay below these |
 | `MAX_MESSAGE_CHARS` | `12000` | Longest message, with room for a pasted vacancy |
-| `MAX_HISTORY_TURNS` | `6` | Earlier turns the models get with each question |
+| `MAX_HISTORY_TURNS` | `6` | Earlier turns the model gets with each question |
 | `STORAGE_ACCOUNT_URL` | | Table endpoint, `https://<account>.table.core.windows.net`, reached with the managed identity. Wins over the connection string |
 | `STORAGE_CONNECTION_STRING` | | Storage account for the counters (`UseDevelopmentStorage=true` with Azurite locally) |
 | `CHAT_SECRET` | | Long random string. Signs visit tokens and keys the IP hashes; changing it ends every visit |
@@ -159,14 +148,13 @@ Settings (app settings of the Function App, or `api/.env` locally):
 | `QUESTIONS_PER_DAY` | `1000` | Site-wide cap per UTC day |
 | `DAILY_BUDGET_USD` | `0.5` | Site-wide spend per UTC day |
 | `ANSWER_PRICE_INPUT_PER_MTOK` / `ANSWER_PRICE_OUTPUT_PER_MTOK` | `0.1` / `0.5` | Answer model prices in dollars per million tokens (Claude Haiku 5.5) |
-| `GATE_PRICE_PER_CALL_USD` | `0` | Gate price per call, counted toward the budget |
 | `QUESTION_RETENTION_DAYS` | `30` | How long the question log keeps a question |
 | `ALLOWED_ORIGINS` | | Sites that may call the API from the browser, comma-separated. One `*` matches a single host label, e.g. `https://lemon-bush-0577d5b0f-*.eastus2.3.azurestaticapps.net` for the previews. Every site that matches may use the production API, so this relies on previews being built only for pull requests from this repository |
 | `CLIENT_IP_HOP` | `1` | Where the client sits in `X-Forwarded-For`, from the end: 1 on the Function App (measured 2026-12-04). Anything not a whole number of 1 or more counts as 1 |
 
 ## Question log
 
-Every question goes to the `questions` table in the same storage account, one partition per UTC day: the message, the reply's tag and text, cited passages, job-match requirements, the gate's scores, the cost in micro-dollars and the visit id. No IP address or name.
+Every question goes to the `questions` table in the same storage account, one partition per UTC day: the message, the reply's tag and text, cited passages, job-match requirements, the cost in micro-dollars and the visit id. No IP address or name.
 
 To read it:
 
@@ -194,16 +182,16 @@ STORAGE_CONNECTION_STRING=UseDevelopmentStorage=true npm --prefix api test
 
 ## Eval
 
-`api/evals/cases.yaml` holds about 40 questions with expected outcomes: CV and not-in-CV questions, personal, money and family, Dutch and French, follow-ups, job match, pasted instructions, off-topic, abuse and manipulation. Run it after every change to the prompt, the gate or `content.json`:
+`api/evals/cases.yaml` holds about 40 questions with expected outcomes: CV and not-in-CV questions, personal, money and family, Dutch and French, follow-ups, job match, pasted instructions, off-topic, abuse and manipulation. Run it after every change to the prompt, the answer code or `content.json`:
 
 ```sh
-npm --prefix api run eval                    # calls the gate and Haiku in Foundry; lists each failed case and why
+npm --prefix api run eval                    # calls Haiku in Foundry; lists each failed case and why
 npm --prefix api run eval -- -t vacancy      # only cases whose id matches
 ```
 
-It reads the Foundry settings from the environment or `api/.env`, and skips the gate or the answer checks when that model isn't configured. Besides the expectations in the file, every answer goes to a judge (`EVAL_JUDGE_MODEL`, default `ANSWER_MODEL`) that lists claims the content doesn't support. `npm test` checks the cases themselves against `content.json` without keys.
+It reads the Foundry settings from the environment or `api/.env`, and skips the run when Haiku isn't configured. Besides the expectations in the file, every answer goes to a judge (`EVAL_JUDGE_MODEL`, default `ANSWER_MODEL`) that lists claims the content doesn't support. `npm test` checks the cases themselves against `content.json` without keys.
 
-The "Eval (live models)" workflow (`.github/workflows/eval.yml`) runs the same thing on GitHub with the Foundry secrets: on a pull request that touches the prompt, the answer or gate code, the content or the cases, and from the "Run workflow" button. It takes about twelve minutes, because the calls are spaced to stay under Foundry's limit of 50,000 input tokens a minute (`EVAL_CALL_GAP_MS`, default 8000). A call that still gets a 429 waits a minute and tries again, twice at most.
+The "Eval (live models)" workflow (`.github/workflows/eval.yml`) runs the same thing on GitHub with the Foundry secrets: on a pull request that touches the prompt, the answer code, the content or the cases, and from the "Run workflow" button. It takes about twelve minutes, because the calls are spaced to stay under Foundry's limit of 50,000 input tokens a minute (`EVAL_CALL_GAP_MS`, default 8000). A call that still gets a 429 waits a minute and tries again, twice at most.
 
 ## Pull requests
 
@@ -222,7 +210,7 @@ The API runs as one Azure Function on the Flex Consumption plan, in Sweden Centr
    ```sh
    az deployment group create --resource-group ask-cv-api --template-file infra/function-app.bicep \
      --parameters allowedOrigins='https://<your site>,https://<site name>-*.<region>.<n>.azurestaticapps.net' \
-       decisionEndpoint=https://ask-cv-resource.services.ai.azure.com decisionApiKey=<key> chatSecret=<CHAT_SECRET> turnstileSecretKey=<key> \
+       chatSecret=<CHAT_SECRET> turnstileSecretKey=<key> \
        logForwardedFor=true
    ```
 3. Upload the code once: in `api`, run `npm ci && npm run build && npm prune --omit=dev`, zip `host.json`, `package.json`, `dist`, `content` and `node_modules`, then `az functionapp deployment source config-zip --resource-group ask-cv-api --name ask-cv-api --src api.zip`.

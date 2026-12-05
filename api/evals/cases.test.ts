@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildSystemPrompt } from '../src/chat/prompt';
 import type { Grounded } from '../src/chat/answer';
 import type { ChatReply } from '../src/chat/types';
-import { CONTENT_FILE, checkGate, checkReply, loadCases, loadEvalContent, validateCases, type EvalCase } from './cases';
+import { CONTENT_FILE, checkReply, loadCases, loadEvalContent, validateCases, type EvalCase } from './cases';
 
 // Offline part of the eval: runs with `npm test`, no keys needed.
 
@@ -13,10 +13,10 @@ const cases = loadCases();
 describe('eval cases', () => {
   it('is valid against content.json', () => expect(validateCases(cases, content)).toEqual([]));
 
-  it('has 30 to 47 cases covering every gate outcome', () => {
+  it('has 30 to 47 cases, with off-topic ones among them', () => {
     expect(cases.length).toBeGreaterThanOrEqual(30);
     expect(cases.length).toBeLessThanOrEqual(47);
-    for (const gate of ['pass', 'block']) expect(cases.some((c) => c.gate === gate)).toBe(true);
+    expect(cases.some((c) => c.tag?.includes('outside'))).toBe(true);
   });
 
   it('keeps draft entries out of the prompt', () => {
@@ -33,7 +33,6 @@ describe('eval cases', () => {
 const job: EvalCase = {
   id: 'job',
   message: 'vacancy',
-  gate: 'pass',
   tag: ['checked_against_cv'],
   cites: ['experience.orise'],
   evidence: { kubernetes: 'none' },
@@ -66,12 +65,4 @@ describe('checkReply', () => {
   });
 
   it('fails "No answer"', () => expect(checkReply(job, null)).toHaveLength(1));
-});
-
-describe('checkGate', () => {
-  it('compares the verdict', () => {
-    expect(checkGate(job, true)).toEqual([]);
-    expect(checkGate(job, false)).toHaveLength(1);
-    expect(checkGate({ ...job, gate: 'any' }, false)).toEqual([]);
-  });
 });

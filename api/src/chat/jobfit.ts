@@ -62,7 +62,7 @@ export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], 
       output: Output.object({ schema: JobFit }),
       providerOptions: { anthropic: { effort: 'low', structuredOutputMode: 'outputFormat' } },
       maxRetries: 1,
-      // Its own deadline, inside the answer's 30 s: a slow check falls back to an answer without it, with time left to write it.
+      // Its own deadline, inside the answer's 40 s: a slow check falls back to an answer without it, with time left to write it.
       abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
     });
     return { requirements: output.requirements, usage: tokens(usage) };

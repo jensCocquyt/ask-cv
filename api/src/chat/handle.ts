@@ -4,7 +4,7 @@ import type { CompiledContent } from './content';
 import { BUSY, NO_ANSWER, limitText } from './copy';
 import type { History } from './history';
 import { buildSystemPrompt } from './prompt';
-import { answerCost, worstCase, type Admission, type Quota } from './quota';
+import { answerCost, failedCost, worstCase, type Admission, type Quota } from './quota';
 import type { ChatReply, Question } from './types';
 
 function reply(tag: ChatReply['tag'], answer: string, suggestions: string[] = []): ChatReply {
@@ -64,9 +64,8 @@ export interface Answered {
   saved: Promise<unknown>;
 }
 
-// Static Web Apps cuts a request at 45 seconds, counted from before the function host is up.
-// Counted from when the function starts, the question gets this much; a cold host boot takes the rest.
-const QUESTION_MS = 32_000;
+// How long a visitor waits before "No answer". Room for a job link: the page (5 s), the fit check (12 s) and two model steps.
+const QUESTION_MS = 45_000;
 
 /** The deadline for a question that reached the function at `startedAt` (ms). */
 export function questionDeadline(startedAt = Date.now()): AbortSignal {
@@ -96,7 +95,8 @@ export async function answerQuestion(
   deadline = questionDeadline(),
 ): Promise<Answered> {
   const { config, content, quota, history, log } = deps;
-  const reserved = worstCase(message, buildSystemPrompt(content).length, config);
+  const systemChars = buildSystemPrompt(content).length;
+  const reserved = worstCase(message, systemChars, config);
   // Storage trouble fails closed, but as "No answer" rather than a 500.
   const admitted = await quota.admit(reserved).catch(failed(log, 'limits not checked'));
   if (admitted !== 'ok') {
@@ -109,9 +109,10 @@ export async function answerQuestion(
   const turns = await history.read(conversation).catch(failed(log, 'reading the turns failed'));
   const question = { message, history: turns ?? [] };
   const outcome = await ask(question, deps, deadline, onText);
+  const sent = systemChars + message.length + question.history.reduce((chars, turn) => chars + turn.text.length, 0);
+  const cost = outcome.cost ?? Math.min(reserved, failedCost(sent, config));
   const saved = Promise.all([
-    // An unknown cost keeps the full reservation, which already over-counts.
-    quota.spend((outcome.cost ?? reserved) - reserved).catch(failed(log, 'booking the cost failed')),
+    quota.spend(cost - reserved).catch(failed(log, 'booking the cost failed')),
     deps.record(question, outcome).catch(failed(log, 'logging the question failed')),
     history.add(conversation, message, outcome.reply).catch(failed(log, 'keeping the turn failed')),
   ]);

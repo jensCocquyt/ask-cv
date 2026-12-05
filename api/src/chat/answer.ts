@@ -69,6 +69,9 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
   return answerModel(model, config, content, jobFitCheck(model, config, content), cachedJobText());
 }
 
+/** Both steps of an answer, the job page and the fit check included. Inside the question's deadline (handle.ts). */
+const ANSWER_MS = 40_000;
+
 /** What check_job_fit gives the model. */
 type ToolResult = { requirements: FitRequirement[]; note?: string } | { error: string };
 
@@ -147,7 +150,7 @@ export function answerModel(
       output: Output.object({ schema: ModelReply }),
       providerOptions: { anthropic: { effort: config.effort, structuredOutputMode: 'outputFormat' } },
       maxRetries: 1,
-      abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
+      abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(ANSWER_MS)]) : AbortSignal.timeout(ANSWER_MS),
       onError: ({ error }) => void (failure = error),
     });
     await streamSteps(result.partialOutputStream, content, onText);

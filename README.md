@@ -15,7 +15,7 @@ My portfolio and CV site, with an AI assistant that answers visitors' questions 
 
 ## Stack
 
-React 19, TypeScript and Vite for the site. The site on Azure Static Web Apps, the API (Node 22, Hono) as an Azure Function (Flex Consumption) in Sweden Central. Claude Haiku 5.5 in Microsoft Foundry, through the Vercel AI SDK. Azure Table storage, Azure Communication Services Email and Cloudflare Turnstile. Vitest and Testing Library, GitHub Actions.
+React 19, TypeScript and Vite for the site. The site on Azure Static Web Apps, the API (Node 22, Hono) as an Azure Function (Flex Consumption) in Sweden Central. Claude Haiku 5.5 in Microsoft Foundry, through the Vercel AI SDK. Azure Table storage and Cloudflare Turnstile. Vitest and Testing Library, GitHub Actions.
 
 ## Design choices
 
@@ -123,7 +123,7 @@ A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Clou
 Rules for `docs/content.json` (JSON has no comments, so they live here):
 
 - Every entry in a list has an `id`. Set `"draft": true` to keep an entry out until it is confirmed.
-- `experience`: newest first. `home_line` is what the first screen shows. All clients may be named.
+- `experience`: newest first. All clients may be named.
 - `skills`: no percentages or self-ratings.
 - `education`: certifications are left out on purpose: they are old.
 - `contact`: no phone number on the site or from the assistant.

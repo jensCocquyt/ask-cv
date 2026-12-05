@@ -1,0 +1,15 @@
+# One grouped pull request a month per folder, so updates don't pile up or use many Actions minutes.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    groups: { site: { patterns: ['*'] } }
+  - package-ecosystem: npm
+    directory: /api
+    schedule: { interval: monthly }
+    groups: { api: { patterns: ['*'] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ['*'] } }

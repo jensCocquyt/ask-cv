@@ -117,8 +117,12 @@ describe('jobText', () => {
   });
 
   it('keeps the text after an element that is never closed', () => {
-    expect(htmlToText('<p>One</p><form><p>Two</p>')).toBe('One\nTwo');
-    expect(htmlToText('<header>Menu</header><p>Text</p><nav>Jobs')).toBe('Text\nJobs');
+    expect(htmlToText('<p>One</p><aside><p>Two</p>')).toBe('One\nTwo');
+    expect(htmlToText('<nav>Menu</nav><p>Text</p><nav>Jobs')).toBe('Text\nJobs');
+  });
+
+  it('keeps the text of a page wrapped in a form, and an article header', () => {
+    expect(jobText(`<body><form><article><header><h1>Developer</h1></header><p>${description}</p></article></form></body>`)).toMatch(/^Developer\nWe build/);
   });
 
   it('decodes entities', () => expect(htmlToText('R&amp;D &lt;3 caf&#233; &#x1F600;')).toBe('R&D <3 café 😀'));

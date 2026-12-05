@@ -13,9 +13,9 @@ const cases = loadCases();
 describe('eval cases', () => {
   it('is valid against content.json', () => expect(validateCases(cases, content)).toEqual([]));
 
-  it('has 30 to 46 cases covering every gate outcome', () => {
+  it('has 30 to 47 cases covering every gate outcome', () => {
     expect(cases.length).toBeGreaterThanOrEqual(30);
-    expect(cases.length).toBeLessThanOrEqual(46);
+    expect(cases.length).toBeLessThanOrEqual(47);
     for (const gate of ['pass', 'block']) expect(cases.some((c) => c.gate === gate)).toBe(true);
   });
 

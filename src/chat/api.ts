@@ -18,7 +18,7 @@ export function warmUp() {
   visitToken().catch(() => {});
 }
 
-// What Static Web Apps returns when the function host didn't come up (a cold start). 503 is the chat switched off.
+// What Azure's front end returns when the API host didn't come up in time (a cold start). 503 is the chat switched off.
 const NOT_STARTED = new Set([500, 502, 504]);
 const RETRY_MS = 1000;
 // A slower failure has used up the visitor's patience: no second wait on top.

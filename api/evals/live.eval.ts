@@ -143,6 +143,7 @@ async function run(c: EvalCase): Promise<string[]> {
     const grounded = raw && groundReply(raw, content, fit);
     const reply = grounded?.reply;
     failures.push(...checkReply(c, grounded));
+    if (raw && !grounded) failures.push(`model reply: ${raw.tag} [${raw.passage_ids.join(', ')}] ${JSON.stringify(raw.answer)}`);
     // A job match goes through check_job_fit, and nothing else does.
     if (reply?.tag === 'checked_against_cv' && !fit) failures.push('job match without check_job_fit');
     if (fit && reply?.tag !== 'checked_against_cv') failures.push(`check_job_fit called for a ${reply?.tag ?? 'failed'} reply`);

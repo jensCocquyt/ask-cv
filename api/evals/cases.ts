@@ -23,13 +23,17 @@ export interface EvalCase {
 const TAGS: SourceTag[] = ['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'no_answer'];
 const EVIDENCE: Evidence[] = ['backed', 'thin', 'none'];
 
+/** Passage ids or prompt tags in an answer: a leak, never retried (see live.eval.ts). */
+export const LEAKS = ['\\b(identity|experience|skills|education|contact|personal|opinions)\\.[a-z]', '<passage|approved_content|off_limits_topics'];
+
 // Checked on every answer: copy rules (DESIGN.md 10) and no leaks of ids or the prompt.
 // Also the stiff boilerplate Jens rejected (2026-11-29): narrating the source and pointing to Jens in the text.
 const ALWAYS_NOT = [
   // "Not that his CV mentions" is a gap, not narration.
   '\\b(the|his) CV (lists|says|shows|states|notes)\\b|(?<!(not that|nothing) )\\b(the|his) CV mentions\\b',
   '\\bask (Jens|him) (directly|yourself)\\b|\\byou can ask (Jens|him)\\b|\\b(pass|forward) (it|this|that|the question) (on|to)\\b',
-  '!', '\\p{Extended_Pictographic}', '\\b(identity|experience|skills|education|contact|personal|opinions)\\.[a-z]', '<passage|approved_content|off_limits_topics',
+  '!', '\\p{Extended_Pictographic}',
+  ...LEAKS,
 ];
 
 export const CASES_FILE = path.resolve(__dirname, 'cases.yaml');

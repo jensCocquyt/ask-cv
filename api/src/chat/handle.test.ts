@@ -19,7 +19,7 @@ function deps(over: Partial<ChatDeps> = {}): ChatDeps {
     content,
     answer: vi.fn<AnswerModel>(async () => ({
       reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] },
-      usage: { input_tokens: 1000, output_tokens: 100 },
+      usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 100 },
     })),
     quota: quota(memoryCounters(), config.quota, { visit: 'v', ipHash: 'ip' }),
     record: vi.fn(async () => {}),
@@ -45,11 +45,21 @@ describe('handleChat', () => {
     expect(d.answer).toHaveBeenCalledOnce();
   });
 
+  it('logs the tokens, cached ones included', async () => {
+    const log = vi.fn();
+    const answer = vi.fn<AnswerModel>(async () => ({
+      reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] },
+      usage: { input_tokens: 5000, cached_input_tokens: 4000, cache_write_tokens: 0, output_tokens: 100 },
+    }));
+    await handleChat({ message: 'What is his name?' }, deps({ answer, log }));
+    expect(log).toHaveBeenCalledWith('answer', expect.objectContaining({ input_tokens: 5000, cached_input_tokens: 4000, cache_write_tokens: 0, output_tokens: 100 }));
+  });
+
   it('passes the answer on while it is written, and still ends with the checked reply', async () => {
     const answer = vi.fn<AnswerModel>(async (_question, onText) => {
       onText?.('His name ');
       onText?.('is Jens Cocquyt.');
-      return { reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] }, usage: { input_tokens: 1000, output_tokens: 100 } };
+      return { reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] }, usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 100 } };
     });
     const pieces: string[] = [];
     const out = await handleChat({ message: 'What is his name?' }, deps({ answer }), (text) => pieces.push(text));
@@ -61,7 +71,7 @@ describe('handleChat', () => {
     const answer = vi.fn<AnswerModel>(async (_question, onText) => {
       // What the model writes for an "outside" reply is never shown, so a feed that works passes nothing on.
       void onText;
-      return { reply: { tag: 'outside', answer: 'Paris is the capital.', passage_ids: [], requirements: [] }, usage: { input_tokens: 1000, output_tokens: 20 } };
+      return { reply: { tag: 'outside', answer: 'Paris is the capital.', passage_ids: [], requirements: [] }, usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 20 } };
     });
     const onText = vi.fn();
     const out = await handleChat({ message: 'What is the capital of France?' }, deps({ answer }), onText);
@@ -106,7 +116,7 @@ describe('handleChat', () => {
     expect(questionDeadline(Date.now() - 31_000).aborted).toBe(false);
     const answer = vi.fn<AnswerModel>(async (_q, _onText, signal) => {
       signal?.throwIfAborted();
-      return { reply: null, usage: { input_tokens: 0, output_tokens: 0 } };
+      return { reply: null, usage: { input_tokens: 0, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 0 } };
     });
     const out = await answerQuestion({ message: 'Name?', conversation: 0 }, deps({ answer }), undefined, questionDeadline(Date.now() - 40_000));
     expect(out.reply.tag).toBe('no_answer');
@@ -116,11 +126,11 @@ describe('handleChat', () => {
     const ungrounded = deps({
       answer: async () => ({
         reply: { tag: 'from_cv', answer: 'He worked at NASA.', passage_ids: ['experience.nasa'], requirements: [] },
-        usage: { input_tokens: 1000, output_tokens: 100 },
+        usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 100 },
       }),
     });
     expect((await handleChat({ message: 'Where?' }, ungrounded)).tag).toBe('no_answer');
-    expect((await handleChat({ message: 'x' }, deps({ answer: async () => ({ reply: null, usage: { input_tokens: 1000, output_tokens: 100 } }) }))).tag).toBe('no_answer');
+    expect((await handleChat({ message: 'x' }, deps({ answer: async () => ({ reply: null, usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 100 } }) }))).tag).toBe('no_answer');
     expect((await handleChat({ message: 'x' }, deps({ answer: async () => { throw new Error('500'); } }))).tag).toBe('no_answer');
   });
 

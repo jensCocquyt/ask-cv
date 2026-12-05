@@ -4,8 +4,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['evals/live.eval.ts'],
-    // Long: every case waits its turn for the model calls (see GAP_MS in live.eval.ts).
+    // Long: calls wait for room under Foundry's token limit (see live.eval.ts), and a failed case runs up to three times.
     testTimeout: 900_000,
-    maxConcurrency: 4,
+    maxConcurrency: 8,
   },
 });

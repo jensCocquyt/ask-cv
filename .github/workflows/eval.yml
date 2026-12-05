@@ -1,12 +1,14 @@
 name: Eval (live models)
 
-# Runs api/evals against the real answer model in Foundry. It costs model calls (about 40 questions,
-# each with a judge call), so only when the prompt, the models' code, the content or the cases change, or on demand.
+# Runs api/evals against the real answer model in Foundry. It costs model calls (about 50 questions, each with a
+# judge call, and a failed one runs up to three times), so only when the prompt, the models' code, the content or the
+# cases change, or on demand.
 on:
   pull_request:
     paths:
       - api/src/chat/prompt.ts
       - api/src/chat/answer.ts
+      - api/src/chat/calls.ts
       - api/src/chat/jobfit.ts
       - api/src/chat/jobpage.ts
       - api/src/chat/config.ts

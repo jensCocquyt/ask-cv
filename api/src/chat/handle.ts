@@ -138,6 +138,9 @@ async function ask(question: Question, { config, content, answer, log }: ChatDep
       cost,
       ms,
       first_text_ms: firstTextMs,
+      input_tokens: usage.input_tokens,
+      cached_input_tokens: usage.cached_input_tokens,
+      cache_write_tokens: usage.cache_write_tokens,
       output_tokens: usage.output_tokens,
     });
     return { reply: grounded?.reply ?? noAnswer(), passages: grounded?.passages ?? [], cost };

@@ -1,5 +1,6 @@
 import { generateText, Output, type LanguageModel } from 'ai';
 import { z } from 'zod';
+import { cachedSystem, tokens, type Usage } from './calls';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import { renderPassage } from './prompt';
@@ -33,7 +34,7 @@ export interface JobFitResult {
   requirements: FitRequirement[] | null;
   /** Why the check failed, for the log. */
   error?: string;
-  usage: { input_tokens: number; output_tokens: number };
+  usage: Usage;
 }
 
 /** Lists the requirements of the vacancy in this text (the visitor's message and earlier turns, already quoted). */
@@ -48,14 +49,14 @@ export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], 
       return await check(vacancy, signal);
     } catch (err) {
       // A failed call may still be billed, and its usage isn't reported: it is counted at its most.
-      return { requirements: null, error: err instanceof Error ? `${err.name}: ${err.message}`.slice(0, 300) : String(err), usage: { input_tokens: system.length + vacancy.length, output_tokens: config.maxTokens } };
+      return { requirements: null, error: err instanceof Error ? `${err.name}: ${err.message}`.slice(0, 300) : String(err), usage: { input_tokens: system.length + vacancy.length, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: config.maxTokens } };
     }
   };
 
   async function check(vacancy: string, signal?: AbortSignal): Promise<JobFitResult> {
     const { output, usage } = await generateText({
       model,
-      system,
+      system: cachedSystem(system),
       messages: [{ role: 'user', content: vacancy }],
       maxOutputTokens: config.maxTokens,
       output: Output.object({ schema: JobFit }),
@@ -64,6 +65,6 @@ export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], 
       // Its own deadline, inside the answer's 30 s: a slow check falls back to an answer without it, with time left to write it.
       abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
     });
-    return { requirements: output.requirements, usage: { input_tokens: usage.inputTokens ?? 0, output_tokens: usage.outputTokens ?? 0 } };
+    return { requirements: output.requirements, usage: tokens(usage) };
   }
 }

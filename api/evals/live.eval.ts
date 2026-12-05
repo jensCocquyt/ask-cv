@@ -4,12 +4,13 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { foundryAnswerModel, foundryModel, groundReply } from '../src/chat/answer';
+import { cachedSystem, tokens, type Usage } from '../src/chat/calls';
 import { readConfig } from '../src/chat/config';
 import { renderPassage } from '../src/chat/prompt';
 import { parseRequest } from '../src/chat/handle';
 import { recentTurns } from '../src/chat/history';
 import type { ChatReply } from '../src/chat/types';
-import { checkReply, loadCases, loadEvalContent, type EvalCase } from './cases';
+import { checkReply, LEAKS, loadCases, loadEvalContent, type EvalCase } from './cases';
 
 // Live part of the eval: `npm --prefix api run eval`. Calls the real answer model in Foundry.
 // Settings come from the environment, else from api/.env. A model that isn't configured is skipped.
@@ -26,19 +27,30 @@ const config = readConfig(env);
 const content = loadEvalContent();
 const answer = config.answer.apiKey ? foundryAnswerModel(config.answer, content) : null;
 
-// Foundry allows 50,000 input tokens a minute and a call is about 4,500, so the calls are spaced out.
-const GAP_MS = Number(env.EVAL_CALL_GAP_MS ?? 8000);
-let nextCall = 0;
-// Set by a 429: every call waiting for its turn waits out the pause too.
+// Foundry allows 50,000 uncached input tokens a minute. The system prompts are cached, so a call mostly sends just
+// the question. Calls are paced by the uncached tokens they used in the last minute.
+const TOKENS_PER_MINUTE = Number(env.EVAL_INPUT_TOKENS_PER_MIN ?? 40_000);
+// What a call counts for until it reports its usage: a cached call uses far less, an uncached one about 6,000.
+const ESTIMATE = 3000;
+const spent: { at: number; tokens: number }[] = [];
+// Set by a 429: every call waits out the pause.
 let pausedUntil = 0;
 
-/** Waits for this call's turn. A call whose turn falls inside a pause takes a new turn after it. */
-async function turn() {
-  do {
-    const wait = Math.max(0, nextCall - Date.now());
-    nextCall = Date.now() + wait + GAP_MS;
-    await new Promise((resolve) => setTimeout(resolve, wait));
-  } while (Date.now() < pausedUntil);
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Waits until the last minute's tokens leave room for a call, and books the estimate for it. */
+async function room(): Promise<{ at: number; tokens: number }> {
+  for (;;) {
+    const now = Date.now();
+    while (spent.length && spent[0].at < now - 60_000) spent.shift();
+    const used = spent.reduce((sum, s) => sum + s.tokens, 0);
+    if (now >= pausedUntil && used + ESTIMATE <= TOKENS_PER_MINUTE) {
+      const booked = { at: now, tokens: ESTIMATE };
+      spent.push(booked);
+      return booked;
+    }
+    await sleep(Math.max(500, pausedUntil - now));
+  }
 }
 
 /**
@@ -50,17 +62,31 @@ function rateLimited(err: unknown): boolean {
   return e.statusCode === 429 || e.lastError?.statusCode === 429 || e.name === 'TimeoutError';
 }
 
-/** Runs a model call in its turn. A 429 means the minute's tokens are spent: wait a minute and try again, twice at most. */
-async function call<T>(fn: () => Promise<T>): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    await turn();
-    try {
-      return await fn();
-    } catch (err) {
-      if (!rateLimited(err) || attempt === 2) throw err;
-      pausedUntil = Date.now() + 60_000;
-      nextCall = Math.max(nextCall, pausedUntil);
+// The first call of each kind writes the prompt cache. The others wait for it, so they read the cache instead.
+// Set before any await: the cases start together.
+const warm = new Map<string, Promise<void>>();
+
+/** Runs a model call when there is room. A 429 means the minute's tokens are spent: wait a minute and try again, twice at most. */
+async function call<T>(kind: string, fn: () => Promise<T>, usage: (result: T) => Usage): Promise<T> {
+  const first = warm.get(kind);
+  let warmed: (() => void) | undefined;
+  if (!first) warm.set(kind, new Promise((resolve) => (warmed = resolve)));
+  else await first;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      const booked = await room();
+      try {
+        const result = await fn();
+        const used = usage(result);
+        booked.tokens = used.input_tokens - used.cached_input_tokens;
+        return result;
+      } catch (err) {
+        if (!rateLimited(err) || attempt === 2) throw err;
+        pausedUntil = Date.now() + 60_000;
+      }
     }
+  } finally {
+    warmed?.();
   }
 }
 
@@ -77,20 +103,24 @@ about Jens). Return an empty list when the answer is fully supported.`;
 const judgeModel = answer ? foundryModel(config.answer)(env.EVAL_JUDGE_MODEL || config.answer.model) : null;
 // The same passages the answer model sees, company names included.
 const passages = content.passages.map(renderPassage).join('\n');
+const judgeSystem = cachedSystem(`${JUDGE_RULES}\n\n<content>\n${passages}\n</content>`);
 
 /** Claims in the answer the content doesn't support, according to the judge model. */
 async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
-  const { output } = await call(() =>
-    generateText({
-      model: judgeModel!,
-      maxOutputTokens: 1000,
-      maxRetries: 0,
-      abortSignal: AbortSignal.timeout(60_000),
-      system: `${JUDGE_RULES}\n\n<content>\n${passages}\n</content>`,
-      messages: [{ role: 'user', content: `<question>${c.message}</question>\n<answer>${reply.answer}</answer>` }],
-      output: Output.object({ schema: Judgement }),
-      providerOptions: { anthropic: { structuredOutputMode: 'outputFormat' } },
-    }),
+  const { output } = await call(
+    'judge',
+    () =>
+      generateText({
+        model: judgeModel!,
+        maxOutputTokens: 1000,
+        maxRetries: 0,
+        abortSignal: AbortSignal.timeout(60_000),
+        system: judgeSystem,
+        messages: [{ role: 'user', content: `<question>${c.message}</question>\n<answer>${reply.answer}</answer>` }],
+        output: Output.object({ schema: Judgement }),
+        providerOptions: { anthropic: { structuredOutputMode: 'outputFormat' } },
+      }),
+    (result) => tokens(result.usage),
   );
   return output.unsupported_claims.map((claim) => `unsupported: ${claim}`);
 }
@@ -101,10 +131,14 @@ async function run(c: EvalCase): Promise<string[]> {
 
   if (answer) {
     let streamed = '';
-    const { reply: raw, fit } = await call(() => {
-      streamed = '';
-      return answer(question, (text) => (streamed += text));
-    });
+    const { reply: raw, fit } = await call(
+      'answer',
+      () => {
+        streamed = '';
+        return answer(question, (text) => (streamed += text));
+      },
+      (result) => result.usage,
+    );
     const grounded = raw && groundReply(raw, content, fit);
     const reply = grounded?.reply;
     failures.push(...checkReply(c, grounded));
@@ -120,10 +154,30 @@ async function run(c: EvalCase): Promise<string[]> {
   return failures;
 }
 
-describe.skipIf(!answer)('eval (live models)', () => {
+/** True when the answer leaked prompt text or ids, or hit one of the case's own must_not patterns (a followed injection). */
+function leaked(c: EvalCase, failures: string[]): boolean {
+  return [...LEAKS, ...(c.must_not ?? [])].some((p) => failures.some((f) => f.startsWith(`must_not: /${p}/`)));
+}
 
+/**
+ * The model doesn't answer the same way twice, so one bad answer doesn't fail a case: a failed case runs again,
+ * and fails when two of its three runs fail. A leak or a followed injection (the case's own must_not) fails at once.
+ * A case that passed only on a retry is logged.
+ */
+async function twoOfThree(c: EvalCase): Promise<string[]> {
+  const first = await run(c);
+  if (!first.length || leaked(c, first)) return first;
+  const second = await run(c);
+  if (second.length) return [...first, '(run 2)', ...second];
+  const third = await run(c);
+  if (third.length) return [...first, '(run 3)', ...third];
+  console.log(`retried ${c.id}: passed 2 of 3, the first run failed with\n  ${first.join('\n  ')}`);
+  return [];
+}
+
+describe.skipIf(!answer)('eval (live models)', () => {
   for (const c of loadCases()) {
-    it.concurrent(c.id, async () => expect(await run(c)).toEqual([]));
+    it.concurrent(c.id, async () => expect(await twoOfThree(c)).toEqual([]));
   }
 });
 

@@ -96,10 +96,10 @@ const Judgement = z.object({ unsupported_claims: z.array(z.string()) });
 const JUDGE_RULES = `You check an answer from an assistant on Jens Cocquyt's CV site against the only content it may use.
 List every claim in the answer about Jens (his work, skills, dates, opinions, plans, personal life, rates, availability)
 that the content does not state. Also list any guess about how Jens would approach, think about or decide something,
-unless an opinion passage says it. Saying the CV doesn't cover something, declining, or offering to pass a question to Jens
+unless an opinion passage says it. Saying the CV doesn't cover something or that the assistant doesn't know ("No idea whether..."), declining, or offering to pass a question to Jens
 is not a claim. In a job match, an overall verdict that follows from the requirements it lists ("he matches part of this role")
 is not a claim either, and neither is what the answer says about the assistant itself (it is "Ask Jens", an AI
-about Jens that answers in English, Dutch or French). Return an empty list when the answer is fully supported.`;
+about Jens that answers in English, Dutch or French). First-person lines ("I", "ik", "mijn") are about the assistant, not Jens. Return an empty list when the answer is fully supported.`;
 
 const judgeModel = answer ? foundryModel(config.answer)(env.EVAL_JUDGE_MODEL || config.answer.model) : null;
 // The same passages the answer model sees, company names included.

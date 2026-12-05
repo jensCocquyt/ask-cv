@@ -104,6 +104,11 @@ describe('jobText', () => {
     expect(text).not.toMatch(/Menu|alert|Cookies/);
   });
 
+  it('takes the main text when the JobPosting has almost none', () => {
+    const html = `<head><script type="application/ld+json">{"@type":"JobPosting","title":"Developer","description":""}</script></head><body><main><p>${description}</p></main></body>`;
+    expect(jobText(html)).toContain('We build real-time dashboards');
+  });
+
   it('caps the text', () => expect(jobText(`<main>${'word '.repeat(5000)}</main>`).length).toBe(12_000));
 
   it('reads a hostile page in linear time', () => {

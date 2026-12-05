@@ -14,6 +14,8 @@ const TIMEOUT_MS = 5000;
 const MAX_REDIRECTS = 3;
 /** The most text a job page gives, the same room as a vacancy pasted into the question. */
 export const MAX_JOB_TEXT = 12_000;
+/** Less than this is no job description: a loading screen, a cookie wall, an empty posting. */
+const MIN_JOB_TEXT = 200;
 
 /** Sites that refuse to serve a job page to a server: the visitor is asked to paste the text instead. */
 const BLOCKED_SITES = [/(^|\.)linkedin\.com$/, /(^|\.)indeed\.[a-z.]+$/, /(^|\.)glassdoor\.[a-z.]+$/];
@@ -164,8 +166,9 @@ export async function fetchJobText(raw: string, { get = httpsGet, signal }: { ge
 /** The job description in a page: a JobPosting's JSON-LD when the page has one, else the page's main text. */
 export function jobText(html: string): string {
   const posting = jobPosting(html);
-  const text = posting ?? htmlToText(mainHtml(html));
-  return text.length >= 200 ? text.slice(0, MAX_JOB_TEXT) : '';
+  // A posting with little text (an empty description) gives way to the page's own text.
+  const text = posting && posting.length >= MIN_JOB_TEXT ? posting : htmlToText(mainHtml(html));
+  return text.length >= MIN_JOB_TEXT ? text.slice(0, MAX_JOB_TEXT) : '';
 }
 
 // The parsing below runs on a page a visitor chose, so it only scans forward: no regular expression that can

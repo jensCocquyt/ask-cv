@@ -440,6 +440,24 @@ describe('check_job_fit', () => {
       expect(unreadable.mock.calls.some((call) => !JSON.parse((call[1] as RequestInit).body as string).stream)).toBe(false);
     });
 
+    it('reads one page per question, even when the model asks for two', async () => {
+      const second = 'https://jobs.example.com/456';
+      let n = 0;
+      const fetchFn = jobMatchFetch(2);
+      const inputs = [{ url: link }, { url: second }];
+      const wrapped = vi.fn(async (url: string, init: RequestInit) => {
+        const body = JSON.parse(init.body as string);
+        const res = await fetchFn(url, init);
+        if (!body.stream || n++ > 0) return res;
+        // The first step: two tool calls, each with its own link.
+        const text = (await res.text()).replace(/"partial_json":"\{\}"/g, () => `"partial_json":${JSON.stringify(JSON.stringify(inputs.shift() ?? {}))}`);
+        return new Response(text, { headers: { 'content-type': 'text/event-stream' } });
+      });
+      const read = vi.fn<ReadJobPage>(async (url) => ({ ok: true, url, text: 'We need Kubernetes in production.' }));
+      await withPage(read, wrapped as unknown as ReturnType<typeof jobMatchFetch>)({ message: `Fit for ${link} or ${second}?`, history: [] });
+      expect(read).toHaveBeenCalledOnce();
+    });
+
     it('refuses a lookalike of the link the visitor wrote', async () => {
       const read = vi.fn<ReadJobPage>();
       const lookalike = jobMatchFetch(1, { input: { url: 'https://jobs.example.com' } });

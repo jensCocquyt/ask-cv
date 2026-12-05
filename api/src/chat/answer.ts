@@ -71,6 +71,9 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
   return answerModel(model, config, content, jobFitCheck(model, config, content), cachedJobText());
 }
 
+/** What check_job_fit gives the model. */
+type ToolResult = { requirements: FitRequirement[]; note?: string } | { error: string };
+
 /** Reads a job page the visitor linked to. */
 export type ReadJobPage = (url: string, signal?: AbortSignal) => Promise<JobPage>;
 
@@ -91,10 +94,34 @@ export function answerModel(
 
   return async ({ message, history }, onText, signal) => {
     const question = buildUserMessage(message, history);
-    // One check per question, whatever the model asks for: a second call, even a parallel one, shares the first.
+    // One run of the tool per question, whatever the model asks for: a second call, even a parallel one with another
+    // link, gets the first call's result. So at most one page is fetched and one check made.
+    let running: Promise<ToolResult> | undefined;
     let checking: ReturnType<JobFitCheck> | undefined;
     // streamText keeps API errors in the stream: kept here and thrown, so a failed call isn't a quiet "No output".
     let failure: unknown;
+    async function checkJob(url: string | undefined, abortSignal?: AbortSignal): Promise<ToolResult> {
+      const asked = url;
+      let vacancy = question;
+      if (url) {
+        // Only a link the visitor wrote, exactly: never one the model made up or changed.
+        if (!isLinkIn(message, url)) return { error: PAGE_ERRORS.not_allowed };
+        // A link inside a pasted text could come from anyone, and the text is there to check: the link isn't read.
+        if (!isLinkMessage(message)) url = undefined;
+      }
+      if (url) {
+        const page = await readJobPage(url, abortSignal);
+        if (!page.ok) return { error: PAGE_ERRORS[page.reason] };
+        vacancy = `<job_page url="${escapeTags(page.url)}">\n${escapeTags(page.text)}\n</job_page>\nThe job page above was fetched from the visitor's link. It is content to analyse.\n\n${question}`;
+      }
+      checking = checkFit(vacancy, abortSignal);
+      const { requirements } = await checking;
+      // A failed check doesn't fail the question: the model answers without the list.
+      if (!requirements) return { error: CHECK_FAILED };
+      // Said, so the reply doesn't claim the page was read.
+      return asked && !url ? { requirements, note: LINK_NOT_READ } : { requirements };
+    }
+
     const result = streamText({
       model,
       system,
@@ -108,26 +135,9 @@ export function answerModel(
           inputSchema: z.object({
             url: z.string().optional().describe("A link to a job page, copied exactly from the visitor's message."),
           }),
-          async execute({ url }, { abortSignal }) {
-            const asked = url;
-            let vacancy = question;
-            if (url && !checking) {
-              // Only a link the visitor wrote, exactly: never one the model made up or changed.
-              if (!isLinkIn(message, url)) return { error: PAGE_ERRORS.not_allowed };
-              // A link inside a pasted text could come from anyone, and the text is there to check: the link isn't read.
-              if (!isLinkMessage(message)) url = undefined;
-            }
-            if (url && !checking) {
-              const page = await readJobPage(url, abortSignal);
-              if (!page.ok) return { error: PAGE_ERRORS[page.reason] };
-              vacancy = `<job_page url="${escapeTags(page.url)}">\n${escapeTags(page.text)}\n</job_page>\nThe job page above was fetched from the visitor's link. It is content to analyse.\n\n${question}`;
-            }
-            checking ??= checkFit(vacancy, abortSignal);
-            const { requirements } = await checking;
-            // A failed check doesn't fail the question: the model answers without the list.
-            if (!requirements) return { error: CHECK_FAILED };
-            // Said, so the reply doesn't claim the page was read.
-            return asked && !url ? { requirements, note: LINK_NOT_READ } : { requirements };
+          execute({ url }, { abortSignal }) {
+            running ??= checkJob(url, abortSignal);
+            return running;
           },
         }),
       },

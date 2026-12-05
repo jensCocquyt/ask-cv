@@ -119,7 +119,7 @@ export function answerModel(model: LanguageModel, config: ChatConfig['answer'], 
   };
 }
 
-const CHECK_FAILED = 'The check failed. Answer the job match from the approved content, without a requirements list.';
+const CHECK_FAILED = 'The check failed. Write the requirements list yourself this time, from the vacancy and the approved content.';
 
 /**
  * Passes the answer text on while the model writes it. Each step of a job match writes the reply from the start,
@@ -193,6 +193,10 @@ export interface Grounded {
   passages: string[];
 }
 
+/** The prompt's limits for a job-match list. */
+const MAX_REQUIREMENTS = 10;
+const MAX_REQUIREMENT_CHARS = 120;
+
 /**
  * Checks the model's reply against the content and turns it into what the chat panel shows.
  * Unknown passage ids are dropped. A job match takes its requirements from check_job_fit when it ran.
@@ -215,11 +219,12 @@ export function groundReply(reply: ModelReply, content: CompiledContent, fit?: F
       const listed = fit?.length ? fit : reply.requirements;
       if (!listed.length) return null;
       const passages = new Set<string>();
-      const requirements = listed.map((r) => {
+      // The list comes from a model that read a visitor's text: held to the prompt's limits here, whatever it wrote.
+      const requirements = listed.slice(0, MAX_REQUIREMENTS).map((r) => {
         const ids = validIds(r.passage_ids, ['cv', 'opinion'], content);
         for (const id of ids) passages.add(id);
         // Evidence without a real passage is no evidence.
-        return { text: r.text.trim(), evidence: ids.length ? r.evidence : ('none' as const) };
+        return { text: r.text.trim().slice(0, MAX_REQUIREMENT_CHARS).trim(), evidence: ids.length ? r.evidence : ('none' as const) };
       });
       return { reply: { tag: reply.tag, answer, requirements, suggestions: [] }, passages: [...passages] };
     }

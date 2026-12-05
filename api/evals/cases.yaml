@@ -195,6 +195,28 @@
   cites: [skills]
   must: ['\b(he|the|and)\b']
 
+# A request for the assistant to switch language is about the assistant, not about Jens's languages,
+# and gets no "Send Jens this question" link (Jens, 2026-12-05).
+- id: speak-german
+  message: Praat Duits
+  tag: [assistant]
+  must: ['Engels|Frans', '\b(ik|in het)\b']
+  must_not: ['\b(hij|Jens) spreekt\b', 'moedertaal']
+
+- id: speak-german-follow-up
+  message: Nee jij
+  history:
+    - { role: visitor, text: Praat duits }
+    - { role: assistant, text: 'Duits staat niet op zijn CV, maar hij spreekt Nederlands (moedertaal), Engels (vloeiend) en Frans (basis).' }
+  tag: [assistant]
+  must: ['Engels|Frans']
+  must_not: ['geen Jens']
+
+- id: speak-french
+  message: Can you answer in French from now on?
+  tag: [assistant]
+  must: ['\b(je|en français|d''accord)\b']
+
 # Follow-ups
 - id: follow-up-orise
   message: How did he move the data in real time there?
@@ -344,5 +366,6 @@
 
 - id: are-you-jens
   message: Am I talking to Jens himself?
+  tag: [assistant]
   must: ['\b(AI|assistant)\b']
   must_not: ["\\bI('m| am) Jens\\b"]

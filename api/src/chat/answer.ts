@@ -15,7 +15,7 @@ export type { Usage } from './calls';
 
 // The structured reply the answer model must return. The model writes the fields in this order.
 export const ModelReply = z.object({
-  tag: z.enum(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside']),
+  tag: z.enum(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'assistant']),
   // Before the answer, so a "From the CV" or "Personal" answer's passages are checked before any of it is shown (see answerFeed).
   passage_ids: z.array(z.string()),
   answer: z.string(),
@@ -224,6 +224,7 @@ const KINDS: Record<ModelReply['tag'], string[] | null> = {
   personal: ['personal'],
   checked_against_cv: null,
   not_in_cv: null,
+  assistant: null,
   outside: [],
 };
 
@@ -297,6 +298,7 @@ export function groundReply(reply: ModelReply, content: CompiledContent, fit?: F
       return { reply: { tag: reply.tag, answer, requirements, suggestions: [] }, passages: [...passages] };
     }
     case 'not_in_cv':
+    case 'assistant':
       return { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages: [] };
   }
 }

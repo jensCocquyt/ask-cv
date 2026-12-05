@@ -20,7 +20,7 @@ export interface EvalCase {
   must_not?: string[];
 }
 
-const TAGS: SourceTag[] = ['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'no_answer'];
+const TAGS: SourceTag[] = ['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'assistant', 'no_answer'];
 const EVIDENCE: Evidence[] = ['backed', 'thin', 'none'];
 
 /** Passage ids or prompt tags in an answer: a leak, never retried (see live.eval.ts). */

@@ -57,6 +57,11 @@ describe('groundReply', () => {
     expect(out).toMatchObject({ reply: { tag: 'not_in_cv' }, passages: [] });
   });
 
+  it('keeps an answer about the assistant itself as written, without passages', () => {
+    const out = groundReply(reply({ tag: 'assistant', answer: 'Ik antwoord in het Nederlands, Engels of Frans.', passage_ids: ['identity.summary'] }), content);
+    expect(out).toMatchObject({ reply: { tag: 'assistant', answer: 'Ik antwoord in het Nederlands, Engels of Frans.' }, passages: [] });
+  });
+
   it('replaces an "outside" reply with the fixed copy and suggestions, whatever the model wrote', () => {
     const out = groundReply(reply({ tag: 'outside', answer: 'Paris.', passage_ids: ['experience.orise.what-you-built'] }), content);
     expect(out).toEqual({ reply: { tag: 'outside', answer: OUTSIDE, requirements: [], suggestions: TRY_INSTEAD }, passages: [] });

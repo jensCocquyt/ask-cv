@@ -5,8 +5,8 @@ const config = `{"Content-Security-Policy": "default-src 'self'; connect-src 'se
 
 describe('withApiOrigin', () => {
   it("adds the API's origin to connect-src", () => {
-    expect(withApiOrigin(config, 'https://ask-cv-api.example.swedencentral.azurecontainerapps.io/')).toContain(
-      "connect-src 'self' https://ask-cv-api.example.swedencentral.azurecontainerapps.io;",
+    expect(withApiOrigin(config, 'https://ask-cv-api-example.swedencentral-01.azurewebsites.net/')).toContain(
+      "connect-src 'self' https://ask-cv-api-example.swedencentral-01.azurewebsites.net;",
     );
   });
 

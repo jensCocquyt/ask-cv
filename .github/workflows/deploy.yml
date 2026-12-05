@@ -30,8 +30,8 @@ jobs:
       - name: Check the API address
         env:
           API_URL: ${{ vars.API_URL }}
-        run: if [ -z "$API_URL" ]; then echo "::error::Set the repository variable API_URL (the Container App's URL)."; exit 1; fi
-      # The site only. The API is the Container App (api-container.yml); previews call the production API.
+        run: if [ -z "$API_URL" ]; then echo "::error::Set the repository variable API_URL (the Function App's URL)."; exit 1; fi
+      # The site only. The API is the Function App (api-functions.yml); previews call the production API.
       - name: Build and deploy the site
         uses: Azure/static-web-apps-deploy@v1
         env:
@@ -44,6 +44,11 @@ jobs:
           app_location: /
           api_location: ''
           output_location: dist
+      # A cold API starts within the timeout; a failure here means the site points at an API that doesn't answer.
+      - name: Check that the API answers
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: curl --fail --silent --show-error --max-time 60 --retry 2 "${API_URL%/}/api/health"
 
   close_preview:
     if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository

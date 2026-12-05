@@ -1,6 +1,6 @@
 // The API as an Azure Function on the Flex Consumption plan, in Sweden Central next to Foundry. It scales to zero
-// and is billed only while a request runs (the monthly free grant covers this site). Same resource group, storage
-// account and log workspace as infra/container-app.bicep; a managed identity instead of storage and model keys.
+// and is billed only while a request runs (the monthly free grant covers this site). A managed identity
+// instead of storage and model keys.
 // Deploy once (see the README, "Running the API on Functions"); later deploys only upload the code.
 
 param location string = resourceGroup().location

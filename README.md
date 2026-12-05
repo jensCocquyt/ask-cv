@@ -15,7 +15,7 @@ My portfolio and CV site, with an AI assistant that answers visitors' questions 
 
 ## Stack
 
-React 19, TypeScript and Vite for the site. The site on Azure Static Web Apps, the API (Node 22, Hono) as an Azure Container App in Sweden Central. Claude Haiku 5.5 and Microsoft-Decision-1.1 in Microsoft Foundry, Haiku through the Vercel AI SDK. Azure Table storage, Azure Communication Services Email and Cloudflare Turnstile. Vitest and Testing Library, GitHub Actions.
+React 19, TypeScript and Vite for the site. The site on Azure Static Web Apps, the API (Node 22, Hono) as an Azure Function (Flex Consumption) in Sweden Central. Claude Haiku 5.5 and Microsoft-Decision-1.1 in Microsoft Foundry, Haiku through the Vercel AI SDK. Azure Table storage, Azure Communication Services Email and Cloudflare Turnstile. Vitest and Testing Library, GitHub Actions.
 
 ## Design choices
 
@@ -40,8 +40,8 @@ Built with Claude Code as a pair programmer, so many commits are authored by Cla
 | Path | What |
 |---|---|
 | `src/` | React app (Vite, TypeScript) |
-| `api/` | The API (Node 22, TypeScript). `src/http/` has the handlers (plain `Request` in, `Response` out), `src/server.ts` serves them with Hono, run as an Azure Container App |
-| `infra/container-app.bicep` | The Container App, its environment, logs, table storage and role assignments |
+| `api/` | The API (Node 22, TypeScript). `src/http/` has the handlers (plain `Request` in, `Response` out), `src/server.ts` serves them with Hono, `src/functions/index.ts` runs that as one Azure Function |
+| `infra/function-app.bicep` | The Function App, its plan, logs, storage and role assignments |
 | `public/staticwebapp.config.json` | Routing and headers for Azure Static Web Apps |
 | `.github/workflows/deploy.yml` | Deploys `main` to production and each pull request to a preview environment |
 
@@ -59,8 +59,6 @@ For the API, copy `api/.env.example` to `api/.env`, then:
 ```sh
 npm --prefix api run serve  # API on http://localhost:8080, proxied by Vite under /api
 ```
-
-Or as the container: `docker build -f api/Dockerfile -t ask-cv-api .`, then `docker run -p 8080:8080 --env-file api/.env ask-cv-api`.
 
 ## Chat function
 
@@ -132,7 +130,7 @@ Rules for `docs/content.json` (JSON has no comments, so they live here):
 - `opinions`: views the assistant may quote in Jens's name.
 - `off_limits`: topics the assistant declines and redirects to Jens.
 
-Settings (environment variables of the Container App, or `api/.env` locally):
+Settings (app settings of the Function App, or `api/.env` locally):
 
 | Setting | Default | What |
 |---|---|---|
@@ -164,7 +162,7 @@ Settings (environment variables of the Container App, or `api/.env` locally):
 | `GATE_PRICE_PER_CALL_USD` | `0` | Gate price per call, counted toward the budget |
 | `QUESTION_RETENTION_DAYS` | `30` | How long the question log keeps a question |
 | `ALLOWED_ORIGINS` | | Sites that may call the API from the browser, comma-separated. One `*` matches a single host label, e.g. `https://lemon-bush-0577d5b0f-*.eastus2.3.azurestaticapps.net` for the previews. Every site that matches may use the production API, so this relies on previews being built only for pull requests from this repository |
-| `CLIENT_IP_HOP` | `2` | Where the client sits in `X-Forwarded-For`, from the end: 2 behind Static Web Apps, 1 behind Container Apps (set in the image) |
+| `CLIENT_IP_HOP` | `2` | Where the client sits in `X-Forwarded-For`, from the end: 1 on the Function App (set by the Bicep, measured 2026-12-04) |
 
 ## Question log
 
@@ -213,32 +211,13 @@ Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests,
 
 ## Deploy
 
-A push to `main` deploys the site to Azure Static Web Apps (free plan, `.github/workflows/deploy.yml`) and the API to its Container App (`.github/workflows/api-container.yml`). Each pull request gets its own site preview, removed when the pull request closes; previews call the production API. The site build reads the repository variables `API_URL` (the API's address, also added to the CSP's `connect-src`) and `TURNSTILE_SITE_KEY`, and the secret `AZURE_STATIC_WEB_APPS_API_TOKEN`.
-
-### Running the API in Container Apps
-
-The API runs as a container (`api/Dockerfile`), in Sweden Central next to Foundry. `.github/workflows/api-container.yml` builds the image on every pull request, pushes it to `ghcr.io/jenscocquyt/ask-cv-api` from `main`, and rolls it out once the repository variable `CONTAINER_APP_NAME` is set. One-time setup:
-
-1. Create the resource group and deploy the app with the chat off:
-   ```sh
-   az group create --name ask-cv-api --location swedencentral
-   az deployment group create --resource-group ask-cv-api --template-file infra/container-app.bicep \
-     --parameters image=ghcr.io/jenscocquyt/ask-cv-api:latest allowedOrigins='https://<your site>,https://<site name>-*.<region>.<n>.azurestaticapps.net' \
-       decisionEndpoint=https://ask-cv-resource.services.ai.azure.com decisionApiKey=<key> chatSecret=<CHAT_SECRET> turnstileSecretKey=<key>
-   ```
-   The image must exist first (merge to `main` once) and be public: in the package settings on GitHub, set its visibility to Public. It holds no secrets.
-2. Give the GitHub OIDC app Contributor on the new resource group, and set the repository variables `CONTAINER_APP_NAME=ask-cv-api` and `CONTAINER_APP_RESOURCE_GROUP=ask-cv-api`.
-3. Check `<apiUrl>/api/health` (the deployment prints `apiUrl`).
-4. Check where the client sits in `X-Forwarded-For`: set `LOG_FORWARDED_FOR=true` on the app, send `curl -X POST <apiUrl>/api/visit -H 'X-Forwarded-For: 6.6.6.6' -d '{}'`, and find the logged header. Your own address must be the last entry (`CLIENT_IP_HOP=1`); if not, set `CLIENT_IP_HOP` to its position from the end. Remove the setting again, then redeploy with `chatEnabled=true`.
-5. Set the repository variable `API_URL` to `apiUrl`, and point the `STORAGE_CONNECTION_STRING` secret (used by the nightly purge) at the new storage account.
-
-Ingress cuts a request at 240 seconds, not 45. `minReplicas` defaults to 0: the app scales to zero, and the first request after idle waited 53 seconds when measured (2026-12-04), almost all of it Azure starting and routing to the container; the warm-up ping on page load can't cover that. `minReplicas=1` keeps one replica warm, billed at the idle rate (about $4 a month).
+A push to `main` deploys the site to Azure Static Web Apps (free plan, `.github/workflows/deploy.yml`) and the API to its Function App (`.github/workflows/api-functions.yml`). Each pull request gets its own site preview, removed when the pull request closes; previews call the production API. The site build reads the repository variables `API_URL` (the API's address, also added to the CSP's `connect-src`) and `TURNSTILE_SITE_KEY`, and the secret `AZURE_STATIC_WEB_APPS_API_TOKEN`.
 
 ### Running the API on Functions (Flex Consumption)
 
-The same API also runs as an Azure Function on the Flex Consumption plan (`api/src/functions/index.ts` hands every `/api` route to the Hono app in `api/src/server.ts`). It scales to zero and is billed only while a request runs, which the monthly free grant covers for this site, while a container cold-starts in about 50 seconds unless a replica is kept warm. `.github/workflows/api-functions.yml` builds the package on every pull request and deploys it from `main` once the repository variable `FUNCTION_APP_NAME` is set. One-time setup, in the same resource group as the container:
+The API runs as one Azure Function on the Flex Consumption plan, in Sweden Central next to Foundry (`api/src/functions/index.ts` hands every `/api` route to the Hono app in `api/src/server.ts`). It scales to zero and is billed only while a request runs, which the monthly free grant covers for this site; the first request after a night idle took 4 seconds (2026-12-05). `.github/workflows/api-functions.yml` builds the package on every pull request and deploys it from `main` once the repository variable `FUNCTION_APP_NAME` is set. One-time setup:
 
-1. Check that Flex Consumption runs in Sweden Central: `az functionapp list-flexconsumption-locations --query "[?name=='swedencentral']"`.
+1. Create the resource group (`az group create --name ask-cv-api --location swedencentral`) and check that Flex Consumption runs there: `az functionapp list-flexconsumption-locations --query "[?name=='swedencentral']"`.
 2. Deploy the app with the chat off and the header logging on:
    ```sh
    az deployment group create --resource-group ask-cv-api --template-file infra/function-app.bicep \
@@ -247,8 +226,8 @@ The same API also runs as an Azure Function on the Flex Consumption plan (`api/s
        logForwardedFor=true
    ```
 3. Upload the code once: in `api`, run `npm ci && npm run build && npm prune --omit=dev`, zip `host.json`, `package.json`, `dist`, `content` and `node_modules`, then `az functionapp deployment source config-zip --resource-group ask-cv-api --name ask-cv-api --src api.zip`.
-4. Check `<apiUrl>/api/health`, and where the client sits in `X-Forwarded-For` (as for the container: send a forged header and read the logged one). Redeploy step 2 with the right `clientIpHop`, `logForwardedFor=false` and `chatEnabled=true`.
-5. Set the repository variables `FUNCTION_APP_NAME=ask-cv-api`, `FUNCTION_APP_RESOURCE_GROUP=ask-cv-api` and `API_URL=<apiUrl>`.
+4. Check `<apiUrl>/api/health`, and where the client sits in `X-Forwarded-For`: send `curl -X POST <apiUrl>/api/visit -H 'X-Forwarded-For: 6.6.6.6' -d '{}'` and find the logged header in Application Insights. Your own address must be the last entry (`clientIpHop=1`, the default). Redeploy step 2 with the right `clientIpHop`, `logForwardedFor=false` and `chatEnabled=true`.
+5. Give the GitHub OIDC app Contributor on the resource group, set the repository variables `FUNCTION_APP_NAME=ask-cv-api`, `FUNCTION_APP_RESOURCE_GROUP=ask-cv-api` and `API_URL=<apiUrl>`, and point the `STORAGE_CONNECTION_STRING` secret (used by the nightly purge) at the new storage account.
 
 ## License
 

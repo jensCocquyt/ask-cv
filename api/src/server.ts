@@ -5,7 +5,7 @@ import { chat } from './http/chat';
 import { health } from './http/health';
 import { visit } from './http/visit';
 
-// The API as a plain Node server (Hono), run as an Azure Container App.
+// The API as a Hono app: one Azure Function in production (functions/index.ts), a plain Node server locally (main.ts).
 
 /** One JSON line per entry, which Log Analytics splits into fields. */
 function line(level: string, message: string, data: unknown[]) {

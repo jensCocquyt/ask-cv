@@ -1,6 +1,6 @@
 import { DefaultAzureCredential, getBearerTokenProvider, type TokenCredential } from '@azure/identity';
 
-// Managed identity in Container Apps; az login when run locally. Used only where no key or connection string is set.
+// Managed identity on the Function App; az login when run locally. Used only where no key or connection string is set.
 let credential: TokenCredential | undefined;
 export function azureCredential(): TokenCredential {
   credential ??= new DefaultAzureCredential();

@@ -65,7 +65,7 @@ export function once<T>(build: () => Promise<T>): () => Promise<T> {
   };
 }
 
-/** Where the client sits in X-Forwarded-For, counted from the end: 2 on Static Web Apps (default), 1 behind Container Apps. */
+/** Where the client sits in X-Forwarded-For, counted from the end: 2 on Static Web Apps (default), 1 on the Function App. */
 function ipHop(): number {
   return Number(process.env.CLIENT_IP_HOP) || 2;
 }

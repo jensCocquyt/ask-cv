@@ -25,7 +25,8 @@ function settings(): Record<string, string | undefined> {
 const env = settings();
 const config = readConfig(env);
 const content = loadEvalContent();
-const answer = config.answer.apiKey ? foundryAnswerModel(config.answer, content) : null;
+// Without ANTHROPIC_FOUNDRY_API_KEY the calls sign in with `az login` (or the workflow's Azure login).
+const answer = config.answer.resource || config.answer.baseURL ? foundryAnswerModel(config.answer, content) : null;
 
 // Foundry allows 50,000 uncached input tokens a minute. The system prompts are cached, so a call mostly sends just
 // the question. Calls are paced by the uncached tokens they used in the last minute.
@@ -182,5 +183,5 @@ describe.skipIf(!answer)('eval (live models)', () => {
 });
 
 it.skipIf(answer)('needs Foundry settings', () => {
-  throw new Error('Set the Foundry keys in the environment or api/.env (see README).');
+  throw new Error('Set the Foundry settings in the environment or api/.env (see README).');
 });

@@ -56,7 +56,7 @@ export function foundryModel(config: ChatConfig['answer'], fetchFn?: typeof fetc
   if (!(resource || baseURL)) {
     throw new Error('The answer model is not configured: set ANTHROPIC_FOUNDRY_RESOURCE (or _BASE_URL).');
   }
-  // Foundry's base URL is given without the API version, as the Foundry SDK took it; a /v1 at the end is not doubled.
+  // Foundry's base URL is given without the API version, a /v1 at the end is not doubled.
   const url = (baseURL ?? `https://${resource}.services.ai.azure.com/anthropic/`).replace(/\/?(v1\/?)?$/, '/v1');
   // Without a key: the managed identity, which needs the "Azure AI User" role on the Foundry resource.
   const auth = apiKey ? { apiKey } : { authToken: foundryToken() };
@@ -68,6 +68,9 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
   const model = foundryModel(config, fetchFn)(config.model);
   return answerModel(model, config, content, jobFitCheck(model, config, content), cachedJobText());
 }
+
+/** Both steps of an answer, the job page and the fit check included. Inside the question's deadline (handle.ts). */
+const ANSWER_MS = 40_000;
 
 /** What check_job_fit gives the model. */
 type ToolResult = { requirements: FitRequirement[]; note?: string } | { error: string };
@@ -147,7 +150,7 @@ export function answerModel(
       output: Output.object({ schema: ModelReply }),
       providerOptions: { anthropic: { effort: config.effort, structuredOutputMode: 'outputFormat' } },
       maxRetries: 1,
-      abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
+      abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(ANSWER_MS)]) : AbortSignal.timeout(ANSWER_MS),
       onError: ({ error }) => void (failure = error),
     });
     await streamSteps(result.partialOutputStream, content, onText);

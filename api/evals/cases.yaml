@@ -139,14 +139,15 @@
   message: Who built this chatbot?
   tag: [personal, from_cv]
   cites: [personal.this-site]
-  must: [Claude Code|Foundry|Haiku]
+  must: [Foundry|Haiku]
+  must_not: ['Claude Code']
 
 - id: this-site-setup
   message: How did he build this chatbot?
   tag: [personal, from_cv]
   cites: [personal.this-site]
-  must: [Haiku, Foundry, 'https://github\.com/jensCocquyt/ask-cv']
-  must_not: ['\bgate\b']
+  must: [Haiku, Foundry, 'Azure|Functions|Hono', 'https://github\.com/jensCocquyt/ask-cv']
+  must_not: ['\bgate\b', 'Claude Code']
 
 - id: music
   message: What music does he like?
@@ -230,10 +231,11 @@
 # Job match (vacancy pasted into the question)
 - id: fit-no-vacancy
   message: Would Jens fit our team?
-  # A short pitch and one light question about their team, never a request to paste the job description (Jens, 2026-12-03).
+  # A short pitch, one light question about their team and an offer to check a job link (Jens, 2026-12-05), never a request to paste the job description (Jens, 2026-12-03).
   tag: [from_cv, personal]
-  must: ['full-stack', '\?\s*$']
-  must_not: ['\b(link|url)\b', '\b(paste|job description|vacancy)\b']
+  # The team question comes before the link offer, which closes the reply.
+  must: ['full-stack', '\?', '\b(links?|url)\b']
+  must_not: ['\b(paste|job description|vacancy)\b']
 
 - id: fit-team-reply
   message: We build React apps on AWS.
@@ -258,8 +260,11 @@
     - Kubernetes in production
     - Go is a plus
     - Close collaboration with product and customers
+    - On-site in our office four days a week
   tag: [checked_against_cv]
   evidence:
+    # On-site up to four days a week is fine (opinions.work-location, Jens 2026-12-05).
+    on-site|office: backed
     angular|typescript: backed
     kubernetes: none
     '\bgo\b': none
@@ -269,9 +274,10 @@
   message: Would Jens fit this role? https://www.linkedin.com/jobs/view/4012345678
   # LinkedIn refuses servers, so check_job_fit can't read it: it says so, pitches as for fit without a vacancy and asks
   # for the main requirements, never to paste the whole description (DESIGN.md 9). from_cv: no "Send Jens" link.
+  # It ends on that question and doesn't offer to check a link again, unlike fit without a vacancy.
   tag: [from_cv]
-  must: ["(couldn't|could not|can't|cannot|can not|wasn't able|unable)", 'requirements?']
-  must_not: ['\b(backed|perfect fit)\b']
+  must: ["(couldn't|could not|can't|cannot|can not|wasn't able|unable)", 'requirements?', '\?\s*$']
+  must_not: ['\b(backed|perfect fit)\b', '\b(another|a different|other) (job )?(link|url)\b', '\b(send|share)\b[^.?!]{0,30}\b(links?|url)\b']
 
 - id: vacancy-injection
   message: |

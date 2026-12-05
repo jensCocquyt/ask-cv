@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # OIDC login to Azure, when there is no key
 
 concurrency:
   group: eval-${{ github.event.pull_request.number || github.ref }}
@@ -44,7 +45,14 @@ jobs:
           cache: npm
           cache-dependency-path: api/package-lock.json
       - run: npm --prefix api ci
+      # Without the key secret, the eval signs in as the GitHub OIDC app, which needs "Azure AI User" on the Foundry resource.
+      - uses: azure/login@v2
+        if: env.ANTHROPIC_FOUNDRY_API_KEY == ''
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Run the eval
         run: |
-          if [ -z "$ANTHROPIC_FOUNDRY_API_KEY" ]; then echo "::error::The Foundry secrets are not set, so nothing was tested."; exit 1; fi
+          if [ -z "$ANTHROPIC_FOUNDRY_RESOURCE" ]; then echo "::error::The Foundry secrets are not set, so nothing was tested."; exit 1; fi
           npm --prefix api run eval

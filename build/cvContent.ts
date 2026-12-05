@@ -36,7 +36,7 @@ export function cvContent(data: Record<string, unknown>) {
 }
 
 /** The title, description and link-preview tags, from the name, eyebrow and intro in the content file. */
-export function headTags(data: Record<string, unknown>): HtmlTagDescriptor[] {
+export function headTags(data: Record<string, unknown>, siteUrl?: string): HtmlTagDescriptor[] {
   // Through cvContent, so a draft or a field that stays server side can't reach the tags.
   const { name, eyebrow, intro } = (cvContent(data).identity ?? {}) as Record<string, unknown>;
   if (![name, eyebrow, intro].every((field) => typeof field === 'string')) {
@@ -51,15 +51,26 @@ export function headTags(data: Record<string, unknown>): HtmlTagDescriptor[] {
     meta({ property: 'og:title', content: title }),
     meta({ property: 'og:description', content: intro as string }),
     meta({ name: 'twitter:card', content: 'summary' }),
+    ...(siteUrl ? linkTags(siteUrl) : []),
+  ];
+}
+
+/** The page's address and preview image, which must be absolute URLs: only when the build knows the site's address (SITE_URL). */
+function linkTags(siteUrl: string): HtmlTagDescriptor[] {
+  const home = new URL('/', siteUrl).href;
+  return [
+    { tag: 'link', attrs: { rel: 'canonical', href: home }, injectTo: 'head' },
+    { tag: 'meta', attrs: { property: 'og:url', content: home }, injectTo: 'head' },
+    { tag: 'meta', attrs: { property: 'og:image', content: new URL('/portrait.jpg', siteUrl).href }, injectTo: 'head' },
   ];
 }
 
 /** `import content from 'virtual:cv-content'` gives the CV subset of the given content file. It also fills the page's head tags. */
-export function cvContentPlugin(contentPath: string): Plugin {
+export function cvContentPlugin(contentPath: string, siteUrl?: string): Plugin {
   const file = resolve(contentPath);
   return {
     name: 'cv-content',
-    transformIndexHtml: () => headTags(JSON.parse(readFileSync(file, 'utf8'))),
+    transformIndexHtml: () => headTags(JSON.parse(readFileSync(file, 'utf8')), siteUrl),
     resolveId: (id) => (id === ID ? `\0${ID}` : undefined),
     load(id) {
       if (id !== `\0${ID}`) return;

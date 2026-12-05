@@ -5,6 +5,7 @@ import type { CompiledContent } from './content';
 import { BUSY, OUTSIDE } from './copy';
 import { BadRequest, answerQuestion, parseRequest, questionDeadline, type ChatDeps, type OnText } from './handle';
 import type { History } from './history';
+import { buildSystemPrompt } from './prompt';
 import { quota } from './quota';
 import { memoryCounters } from './store';
 
@@ -167,11 +168,21 @@ describe('handleChat with the free checks', () => {
     expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBe(150);
   });
 
-  it('keeps the reservation when the answer call fails', async () => {
+  it('books a failed answer at what it sent, not at the whole reservation', async () => {
     const counters = memoryCounters();
     const d = { ...withQuota(counters), answer: vi.fn<AnswerModel>(async () => { throw new Error('500'); }) };
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
-    expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBeGreaterThan(1000);
+    // Three calls with what was sent (the prompt, the message and room for framing) and the output cap once.
+    const prompt = buildSystemPrompt(content).length;
+    expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBe(Math.ceil(3 * (prompt + 5 + 2000) * 0.1 + 3000 * 0.5));
+  });
+
+  it('leaves room in the day for answers after a run of failures', async () => {
+    const config = readConfig({ QUESTIONS_PER_MINUTE: '100' });
+    const counters = memoryCounters();
+    const failing = vi.fn<AnswerModel>(async () => { throw new Error('429'); });
+    for (let i = 0; i < 40; i++) await handleChat({ message: 'Name?' }, deps({ config, answer: failing, quota: quota(counters, config.quota, { visit: `v${i}` }) }));
+    expect((await handleChat({ message: 'Name?' }, deps({ config, quota: quota(counters, config.quota, { visit: 'next' }) }))).tag).toBe('from_cv');
   });
 
   it('gives "No answer" without a model call when the limits cannot be checked', async () => {

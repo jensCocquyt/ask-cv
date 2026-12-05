@@ -15,7 +15,7 @@ My portfolio and CV site, with an AI assistant that answers visitors' questions 
 
 ## Stack
 
-React 19, TypeScript and Vite for the site. The site on Azure Static Web Apps, the API (Node 22, Hono) as an Azure Function (Flex Consumption) in Sweden Central. Claude Haiku 5.5 in Microsoft Foundry, through the Vercel AI SDK. Azure Table storage, Azure Communication Services Email and Cloudflare Turnstile. Vitest and Testing Library, GitHub Actions.
+React 19, TypeScript and Vite for the site. The site on Azure Static Web Apps, the API (Node 22, Hono) as an Azure Function (Flex Consumption) in Sweden Central. Claude Haiku 5.5 in Microsoft Foundry, through the Vercel AI SDK. Azure Table storage and Cloudflare Turnstile. Vitest and Testing Library, GitHub Actions.
 
 ## Design choices
 
@@ -109,11 +109,11 @@ A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Clou
 
 `POST /api/chat` takes `{ visit, message, conversation? }` and answers with server-sent events (`api/src/chat/types.ts`): pieces of the answer while the model writes it, then the reply with its tag, the answer, job-match requirements and, for an off-topic message, questions to try instead. Passage ids stay on the server, in the question log. The reply is what counts; the pieces only fill the wait. It is `text/event-stream`, which proxies pass through as it is written.
 
-1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the site-wide limit per minute it asks to try again in a minute. Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the longest history, the full output cap, three times over for the three calls of a job match) and is booked at its real cost once the answer is in. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
+1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the site-wide limit per minute it asks to try again in a minute. Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the longest history, the full output cap, three times over for the three calls of a job match) and is booked at its real cost once the answer is in. A failed answer is booked at what it sent, so a run of failures doesn't close the chat for the day. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
 
    Earlier turns come from the `turns` table, one partition per visit, never from the request, so a visitor can't write the assistant's side. `conversation` counts up on "Start over", which starts an empty history. Only answered questions are kept, and rows are deleted after two days.
 2. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON: the tag and passage ids first, then the answer. The AI SDK reads the unfinished JSON while it streams, so the passages are checked before any of the answer is sent.
-   For a job match it first calls `check_job_fit`, then writes the reply. It has a deadline of 32 seconds from when the request arrives.
+   For a job match it first calls `check_job_fit`, then writes the reply. It has a deadline of 45 seconds from when the request arrives.
 3. The function checks every passage id. An `outside` reply (off topic, abusive, or only an attempt to change the rules) gets the fixed "Outside what I do" text and suggestions; none of the model's text for it is sent. A "From the CV" or "Personal" answer without a valid passage becomes "No answer", and none of its text is sent ahead.
 
 "Send Jens this question" is a mailto link with the question filled in; there is no email service.
@@ -123,7 +123,7 @@ A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Clou
 Rules for `docs/content.json` (JSON has no comments, so they live here):
 
 - Every entry in a list has an `id`. Set `"draft": true` to keep an entry out until it is confirmed.
-- `experience`: newest first. `home_line` is what the first screen shows. All clients may be named.
+- `experience`: newest first. All clients may be named.
 - `skills`: no percentages or self-ratings.
 - `education`: certifications are left out on purpose: they are old.
 - `contact`: no phone number on the site or from the assistant.
@@ -165,13 +165,16 @@ Every question goes to the `questions` table in the same storage account, one pa
 To read it:
 
 ```sh
-STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions        # last 7 days
-STORAGE_CONNECTION_STRING='<connection string>' npm --prefix api run questions -- 30  # last 30 days
+az login
+STORAGE_ACCOUNT_URL='https://<account>.table.core.windows.net' npm --prefix api run questions        # last 7 days
+STORAGE_ACCOUNT_URL='https://<account>.table.core.windows.net' npm --prefix api run questions -- 30  # last 30 days
 ```
+
+Your account needs the "Storage Table Data Reader" role on the storage account. `STORAGE_CONNECTION_STRING` works too.
 
 Or open the table in the Azure portal (storage account, Storage browser, Tables).
 
-Rows older than `QUESTION_RETENTION_DAYS` are deleted by `.github/workflows/purge-questions.yml` every night, together with counters and turns older than 2 days. It needs the repository secret `STORAGE_CONNECTION_STRING`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too. GitHub switches scheduled workflows off after 60 days without a commit (it emails first); re-enable it under Actions, or the 30-day deletion stops.
+Rows older than `QUESTION_RETENTION_DAYS` are deleted by `.github/workflows/purge-questions.yml` every night, together with counters and turns older than 2 days. It signs in as the GitHub OIDC app when the repository variable `STORAGE_ACCOUNT_URL` is set (the app needs "Storage Table Data Contributor" on the storage account), else it uses the secret `STORAGE_CONNECTION_STRING`. Once the variable is set, delete the secret and set `allowSharedKeyAccess` to false in `infra/function-app.bicep`. If you change `QUESTION_RETENTION_DAYS`, set the repository variable of the same name too. GitHub switches scheduled workflows off after 60 days without a commit (it emails first); re-enable it under Actions, or the 30-day deletion stops.
 
 ## Checks
 
@@ -197,7 +200,7 @@ npm --prefix api run eval -- -t vacancy      # only cases whose id matches
 
 It reads the Foundry settings from the environment or `api/.env`, and skips the run when Haiku isn't configured. Besides the expectations in the file, every answer goes to a judge (`EVAL_JUDGE_MODEL`, default `ANSWER_MODEL`) that lists claims the content doesn't support. `npm test` checks the cases themselves against `content.json` without keys.
 
-The "Eval (live models)" workflow (`.github/workflows/eval.yml`) runs the same thing on GitHub with the Foundry secrets: on a pull request that touches the prompt, the answer code, the content or the cases, and from the "Run workflow" button. The system prompts are cached, so a call mostly sends just the question, and calls are paced by the uncached input tokens they used in the last minute, under Foundry's limit of 50,000 (`EVAL_INPUT_TOKENS_PER_MIN`, default 40000). A call that still gets a 429 waits a minute and tries again, twice at most. The model doesn't answer the same way twice, so a failed case runs again and fails only when two of its three runs fail. An answer that leaks passage ids or prompt tags, or hits the case's own `must_not` (a followed injection), fails at once; a case that passed on a retry is named in the log.
+The "Eval (live models)" workflow (`.github/workflows/eval.yml`) runs the same thing on GitHub with the Foundry secrets. Without `ANTHROPIC_FOUNDRY_API_KEY` it signs in as the GitHub OIDC app, which then needs "Azure AI User" on the Foundry resource and a federated credential for pull requests. It runs on a pull request that touches the prompt, the answer code, the content or the cases, and from the "Run workflow" button. The system prompts are cached, so a call mostly sends just the question, and calls are paced by the uncached input tokens they used in the last minute, under Foundry's limit of 50,000 (`EVAL_INPUT_TOKENS_PER_MIN`, default 40000). A call that still gets a 429 waits a minute and tries again, twice at most. The model doesn't answer the same way twice, so a failed case runs again and fails only when two of its three runs fail. An answer that leaks passage ids or prompt tags, or hits the case's own `must_not` (a followed injection), fails at once; a case that passed on a retry is named in the log.
 
 ## Pull requests
 
@@ -205,11 +208,11 @@ Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests,
 
 ## Deploy
 
-A push to `main` deploys the site to Azure Static Web Apps (free plan, `.github/workflows/deploy.yml`) and the API to its Function App (`.github/workflows/api-functions.yml`). Each pull request gets its own site preview, removed when the pull request closes; previews call the production API. The site build reads the repository variables `API_URL` (the API's address, also added to the CSP's `connect-src`) and `TURNSTILE_SITE_KEY`, and the secret `AZURE_STATIC_WEB_APPS_API_TOKEN`.
+A push to `main` deploys the site to Azure Static Web Apps (free plan, `.github/workflows/deploy.yml`) and the API to its Function App (`.github/workflows/api-functions.yml`). Each pull request gets its own site preview, removed when the pull request closes; previews call the production API. The site build reads the repository variables `API_URL` (the API's address, also added to the CSP's `connect-src`) and `TURNSTILE_SITE_KEY`, and the secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Set the repository variable `SITE_URL` to the site's public address to get the canonical link and the link-preview image (`og:image`, the portrait); without it they are left out. The build also writes the rendered CV into `index.html` (`build/prerender.mjs`), so crawlers and link previews see the page without running scripts.
 
 ### Running the API on Functions (Flex Consumption)
 
-The API runs as one Azure Function on the Flex Consumption plan, in Sweden Central next to Foundry (`api/src/functions/index.ts` hands every `/api` route to the Hono app in `api/src/server.ts`). It scales to zero and is billed only while a request runs, which the monthly free grant covers for this site; the first request after a night idle took 4 seconds (2026-12-05). An answer runs to the end even when the visitor closes the tab, since a Functions request has no abort signal; the 30-second answer timeout and the daily budget bound that. `.github/workflows/api-functions.yml` builds the package on every pull request and deploys it from `main` once the repository variable `FUNCTION_APP_NAME` is set. One-time setup:
+The API runs as one Azure Function on the Flex Consumption plan, in Sweden Central next to Foundry (`api/src/functions/index.ts` hands every `/api` route to the Hono app in `api/src/server.ts`). It scales to zero and is billed only while a request runs, which the monthly free grant covers for this site; the first request after a night idle took 4 seconds (2026-12-05). An answer runs to the end even when the visitor closes the tab, since a Functions request has no abort signal; the 40-second answer timeout and the daily budget bound that. `.github/workflows/api-functions.yml` builds the package on every pull request and deploys it from `main` once the repository variable `FUNCTION_APP_NAME` is set. One-time setup:
 
 1. Create the resource group (`az group create --name ask-cv-api --location swedencentral`) and check that Flex Consumption runs there: `az functionapp list-flexconsumption-locations --query "[?name=='swedencentral']"`.
 2. Deploy the app with the chat off and the header logging on:

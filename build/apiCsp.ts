@@ -22,7 +22,8 @@ export function apiCspPlugin(apiUrl: string | undefined): Plugin {
   let outDir = 'dist';
   return {
     name: 'api-csp',
-    apply: 'build',
+    // Not the prerender build, which has no staticwebapp.config.json.
+    apply: (_config, env) => env.command === 'build' && !env.isSsrBuild,
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);
     },

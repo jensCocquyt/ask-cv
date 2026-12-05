@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # OIDC login to Azure
 
 jobs:
   purge:
@@ -21,11 +22,19 @@ jobs:
           cache: npm
           cache-dependency-path: api/package-lock.json
       - run: npm --prefix api ci
+      # With STORAGE_ACCOUNT_URL set, the purge signs in as the GitHub OIDC app (Storage Table Data Contributor) and needs no key.
+      - uses: azure/login@v2
+        if: vars.STORAGE_ACCOUNT_URL != ''
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Purge
         run: |
-          if [ -z "$STORAGE_CONNECTION_STRING" ]; then echo "::error::No STORAGE_CONNECTION_STRING secret, nothing purged."; exit 1; fi
+          if [ -z "$STORAGE_ACCOUNT_URL$STORAGE_CONNECTION_STRING" ]; then echo "::error::No STORAGE_ACCOUNT_URL variable or STORAGE_CONNECTION_STRING secret, nothing purged."; exit 1; fi
           npm --prefix api run questions -- purge
         env:
+          STORAGE_ACCOUNT_URL: ${{ vars.STORAGE_ACCOUNT_URL }}
           STORAGE_CONNECTION_STRING: ${{ secrets.STORAGE_CONNECTION_STRING }}
           # Keep in step with the app setting of the same name (repo variable, default 30).
           QUESTION_RETENTION_DAYS: ${{ vars.QUESTION_RETENTION_DAYS }}

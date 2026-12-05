@@ -94,3 +94,13 @@ export function worstCase(message: string, systemChars: number, config: ChatConf
   // All of it as a cache write, the dearest input.
   return 3 * answerCost({ input_tokens: input, cache_write_tokens: input, output_tokens: config.answer.maxTokens }, config.prices);
 }
+
+/**
+ * What a failed question is booked at: its cost isn't reported, and it is unknown how far it got. The input it
+ * really sent, a token per character, for all three calls, and the output cap once. A token is about four
+ * characters, so this also covers a fetched job page, the cache-write price and output on more than one call.
+ * Less than the reservation, so a run of failures doesn't use up the day's budget.
+ */
+export function failedCost(inputChars: number, config: ChatConfig): number {
+  return answerCost({ input_tokens: 3 * (inputChars + OVERHEAD_TOKENS), output_tokens: config.answer.maxTokens }, config.prices);
+}

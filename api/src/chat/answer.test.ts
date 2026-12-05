@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 // A new token on every call, as the managed identity hands out once the last one expires.
 let tokens = 0;
 vi.mock('./identity', () => ({ foundryToken: () => async () => `entra-token-${++tokens}` }));
-import { isLinkMessage, linksIn, answerFeed, answerModel, foundryAnswerModel, foundryModel, groundReply, type ModelReply, type ReadJobPage } from './answer';
+import { isLinkIn, isLinkMessage, answerFeed, answerModel, foundryAnswerModel, foundryModel, groundReply, type ModelReply, type ReadJobPage } from './answer';
 import { jobFitCheck } from './jobfit';
 import { readConfig } from './config';
 import { OUTSIDE, TRY_INSTEAD } from './copy';
@@ -459,9 +459,14 @@ describe('check_job_fit', () => {
   });
 });
 
-describe('linksIn', () => {
-  it('finds https links without the punctuation that ends a sentence', () => {
-    expect(linksIn('See https://a.example/job?id=1. And (https://b.example/x)! Not http://c.example/')).toEqual(['https://a.example/job?id=1', 'https://b.example/x']);
+describe('isLinkIn', () => {
+  it('matches a link the visitor wrote, with or without the punctuation after it', () => {
+    const text = 'See https://a.example/job?id=1. And https://b.example/Engineer_(m/f)! Not http://c.example/';
+    expect(isLinkIn(text, 'https://a.example/job?id=1')).toBe(true);
+    expect(isLinkIn(text, 'https://b.example/Engineer_(m/f)')).toBe(true);
+    expect(isLinkIn(text, 'https://b.example/Engineer_(m/f')).toBe(true);
+    expect(isLinkIn(text, 'https://a.example/job')).toBe(false);
+    expect(isLinkIn(text, 'http://c.example/')).toBe(false);
   });
 
   it('tells a question around a link from a pasted text', () => {

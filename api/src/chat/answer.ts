@@ -113,7 +113,7 @@ export function answerModel(
             let vacancy = question;
             if (url && !checking) {
               // Only a link the visitor wrote, exactly: never one the model made up or changed.
-              if (!linksIn(message).includes(url)) return { error: PAGE_ERRORS.not_allowed };
+              if (!isLinkIn(message, url)) return { error: PAGE_ERRORS.not_allowed };
               // A link inside a pasted text could come from anyone, and the text is there to check: the link isn't read.
               if (!isLinkMessage(message)) url = undefined;
             }
@@ -160,12 +160,13 @@ const LINK = /https:\/\/[^\s<>"'`]+/g;
 /** Room for a question around a link ("Would Jens fit this job?"): a longer message is a pasted text. */
 const MAX_LINK_MESSAGE = 500;
 
-/** The https links in a text, without the punctuation that ends a sentence. */
-export function linksIn(text: string): string[] {
-  return (text.match(LINK) ?? []).map((link) => {
-    let end = link.length;
-    while (end > 0 && '.,;:!?)]'.includes(link[end - 1])) end--;
-    return link.slice(0, end);
+/** True when the visitor wrote this exact link: as matched, or without punctuation after it that ends a sentence. */
+export function isLinkIn(text: string, url: string): boolean {
+  return (text.match(LINK) ?? []).some((link) => {
+    if (link === url) return true;
+    if (!link.startsWith(url)) return false;
+    for (const c of link.slice(url.length)) if (!'.,;:!?)]'.includes(c)) return false;
+    return true;
   });
 }
 

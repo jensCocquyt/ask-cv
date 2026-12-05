@@ -1,0 +1,246 @@
+import { lookup as dnsLookup, type LookupAddress } from 'node:dns';
+import { request } from 'node:https';
+import { BlockList, isIP } from 'node:net';
+
+// Reads a job description from a link the visitor pasted. The server fetches a URL that a visitor chose,
+// so the fetch must never reach Azure's internal addresses or a private network (SSRF):
+// - https on port 443 only, no credentials in the URL;
+// - every address the host resolves to is checked, at connect time, so a DNS answer can't change after the check;
+// - redirects are followed by hand, at most three, each checked again;
+// - 5 seconds, 1 MB, HTML only.
+
+const MAX_BYTES = 1_000_000;
+const TIMEOUT_MS = 5000;
+const MAX_REDIRECTS = 3;
+/** The most text a job page gives, the same room as a vacancy pasted into the question. */
+export const MAX_JOB_TEXT = 12_000;
+
+/** Sites that refuse to serve a job page to a server: the visitor is asked to paste the text instead. */
+const BLOCKED_SITES = [/(^|\.)linkedin\.com$/, /(^|\.)indeed\.[a-z.]+$/, /(^|\.)glassdoor\.[a-z.]+$/];
+
+const PRIVATE = new BlockList();
+for (const [net, prefix] of [
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10], // carrier-grade NAT
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16], // link-local, including the cloud metadata service
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['224.0.0.0', 3], // multicast and reserved
+] as const) {
+  PRIVATE.addSubnet(net, prefix, 'ipv4');
+}
+PRIVATE.addAddress('168.63.129.16', 'ipv4'); // Azure's platform endpoint
+for (const [net, prefix] of [
+  ['::', 128],
+  ['::1', 128],
+  ['fc00::', 7], // unique local
+  ['fe80::', 10], // link-local
+  ['ff00::', 8], // multicast
+  ['64:ff9b::', 96], // NAT64
+] as const) {
+  PRIVATE.addSubnet(net, prefix, 'ipv6');
+}
+
+/** True for an address the server must never connect to. IPv4-mapped IPv6 is checked as IPv4. */
+export function isPrivateAddress(address: string): boolean {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];
+  if (mapped) return isPrivateAddress(mapped);
+  const family = isIP(address);
+  if (!family) return true;
+  return PRIVATE.check(address, family === 4 ? 'ipv4' : 'ipv6');
+}
+
+export type JobPage = { ok: true; url: string; text: string } | { ok: false; reason: 'blocked_site' | 'not_allowed' | 'unreadable' };
+
+/** Why a URL may not be fetched, or null when it may. */
+export function refuseUrl(raw: string): JobPage | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return { ok: false, reason: 'not_allowed' };
+  }
+  if (url.protocol !== 'https:' || (url.port && url.port !== '443') || url.username || url.password) return { ok: false, reason: 'not_allowed' };
+  const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (isIP(host)) return { ok: false, reason: 'not_allowed' };
+  if (BLOCKED_SITES.some((site) => site.test(host))) return { ok: false, reason: 'blocked_site' };
+  return null;
+}
+
+type LookupFn = typeof dnsLookup;
+
+/** A DNS lookup that fails when any address of the host is private. Used at connect time, so the checked address is the one used. */
+export function guardedLookup(resolve: LookupFn = dnsLookup): LookupFn {
+  return ((hostname: string, options: object, callback: (err: Error | null, address: string | LookupAddress[], family?: number) => void) => {
+    resolve(hostname, { ...options, all: true }, (err, addresses) => {
+      if (err) return callback(err, '', 0);
+      const list = addresses as LookupAddress[];
+      if (!list.length || list.some((a) => isPrivateAddress(a.address))) {
+        return callback(Object.assign(new Error(`${hostname} resolves to an address that is not allowed`), { code: 'EADDRNOTALLOWED' }), '', 0);
+      }
+      if ((options as { all?: boolean }).all) return callback(null, list);
+      callback(null, list[0].address, list[0].family);
+    });
+  }) as LookupFn;
+}
+
+interface Fetched {
+  status: number;
+  location?: string;
+  contentType: string;
+  body: string;
+}
+
+export type Get = (url: URL, signal: AbortSignal) => Promise<Fetched>;
+
+/** One GET over https with the guarded lookup, no redirects, at most MAX_BYTES of body. */
+export const httpsGet: Get = (url, signal) =>
+  new Promise((resolve, reject) => {
+    const req = request(
+      url,
+      {
+        method: 'GET',
+        lookup: guardedLookup(),
+        signal,
+        headers: { 'user-agent': 'ask-cv job page reader', accept: 'text/html,application/xhtml+xml' },
+      },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        const contentType = String(res.headers['content-type'] ?? '');
+        if (status >= 300 && status < 400) {
+          res.resume();
+          return resolve({ status, location: res.headers.location, contentType, body: '' });
+        }
+        const chunks: Buffer[] = [];
+        let size = 0;
+        res.on('data', (chunk: Buffer) => {
+          size += chunk.length;
+          if (size > MAX_BYTES) return req.destroy(new Error('The page is larger than 1 MB.'));
+          chunks.push(chunk);
+        });
+        res.on('end', () => resolve({ status, contentType, body: Buffer.concat(chunks).toString('utf8') }));
+        res.on('error', reject);
+      },
+    );
+    req.on('error', reject);
+    req.end();
+  });
+
+/** Fetches a job page and returns its job description as plain text. Never throws. */
+export async function fetchJobText(raw: string, { get = httpsGet, signal }: { get?: Get; signal?: AbortSignal } = {}): Promise<JobPage> {
+  const deadline = AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), ...(signal ? [signal] : [])]);
+  let url = raw;
+  try {
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      const refused = refuseUrl(url);
+      if (refused) return refused;
+      const res = await get(new URL(url), deadline);
+      if (res.location && res.status >= 300 && res.status < 400) {
+        url = new URL(res.location, url).toString();
+        continue;
+      }
+      if (res.status !== 200 || !/^(text\/html|application\/xhtml\+xml)\b/i.test(res.contentType)) return { ok: false, reason: 'unreadable' };
+      const text = jobText(res.body);
+      return text ? { ok: true, url, text } : { ok: false, reason: 'unreadable' };
+    }
+  } catch {
+    // Timeouts, DNS failures, refused addresses, oversized pages: all the same to the visitor.
+  }
+  return { ok: false, reason: 'unreadable' };
+}
+
+/** The job description in a page: a JobPosting's JSON-LD when the page has one, else the page's main text. */
+export function jobText(html: string): string {
+  const posting = jobPosting(html);
+  const text = posting ?? htmlToText(mainHtml(html));
+  return text.length >= 200 ? text.slice(0, MAX_JOB_TEXT) : '';
+}
+
+function jobPosting(html: string): string | null {
+  for (const [, json] of html.matchAll(/<script[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)) {
+    let data: unknown;
+    try {
+      data = JSON.parse(json);
+    } catch {
+      continue;
+    }
+    const found = findPosting(data);
+    if (found) {
+      const parts = [found.title, found.hiringOrganization?.name, found.description].filter((p): p is string => typeof p === 'string');
+      return htmlToText(parts.join('\n\n'));
+    }
+  }
+  return null;
+}
+
+interface Posting {
+  '@type'?: unknown;
+  title?: unknown;
+  description?: unknown;
+  hiringOrganization?: { name?: unknown };
+}
+
+function findPosting(data: unknown, depth = 0): Posting | null {
+  if (!data || typeof data !== 'object' || depth > 4) return null;
+  if (Array.isArray(data)) {
+    for (const item of data) {
+      const found = findPosting(item, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  }
+  const node = data as Posting & { '@graph'?: unknown };
+  const type = node['@type'];
+  if (type === 'JobPosting' || (Array.isArray(type) && type.includes('JobPosting'))) return node;
+  return findPosting(node['@graph'], depth + 1);
+}
+
+/** The <main> or <article> of a page when it has one, else its <body>. */
+function mainHtml(html: string): string {
+  return /<main\b[\s\S]*?<\/main>/i.exec(html)?.[0] ?? /<article\b[\s\S]*?<\/article>/i.exec(html)?.[0] ?? /<body\b[\s\S]*<\/body>/i.exec(html)?.[0] ?? html;
+}
+
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+
+/** Plain text from HTML: no scripts, styles or navigation; block elements become line breaks. */
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<(script|style|noscript|svg|nav|header|footer|form|iframe)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr|\/section)\b[^>]*>/gi, '\n')
+    .replace(/<li\b[^>]*>/gi, '\n- ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code: string) => {
+      if (code[0] === '#') {
+        const n = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+        return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ' ';
+      }
+      return ENTITIES[code.toLowerCase()] ?? whole;
+    })
+    .replace(/[ \t\f\v\r]+/g, ' ')
+    .replace(/ *\n[ \n]*/g, '\n')
+    .trim();
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const CACHE_SIZE = 100;
+
+/** fetchJobText with a day's memory per instance, so a follow-up about the same link doesn't fetch it again. Only readable pages are kept. */
+export function cachedJobText(fetchPage: typeof fetchJobText = fetchJobText) {
+  const cache = new Map<string, { at: number; page: JobPage }>();
+  return async (url: string, signal?: AbortSignal): Promise<JobPage> => {
+    const hit = cache.get(url);
+    if (hit && Date.now() - hit.at < DAY_MS) return hit.page;
+    const page = await fetchPage(url, { signal });
+    if (page.ok) {
+      cache.delete(url);
+      cache.set(url, { at: Date.now(), page });
+      if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!);
+    }
+    return page;
+  };
+}

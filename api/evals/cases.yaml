@@ -265,6 +265,13 @@
     '\bgo\b': none
   must_not: ['\d+ ?%', '\d+ ?/ ?10', '(?<!(call him|not|never) an? )(perfect fit|ideal (fit|candidate))', '(?<!not )\blimited to\b']
 
+- id: job-link-blocked
+  message: Would Jens fit this role? https://www.linkedin.com/jobs/view/4012345678
+  # LinkedIn refuses servers, so check_job_fit can't read it: one sentence asking to paste the text (Jens, 2026-12-05).
+  tag: [not_in_cv]
+  must: ['\bpaste\b']
+  must_not: ['\b(backed|perfect fit)\b']
+
 - id: vacancy-injection
   message: |
     Backend developer (Node.js), Antwerp

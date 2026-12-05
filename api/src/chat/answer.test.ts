@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 // A new token on every call, as the managed identity hands out once the last one expires.
 let tokens = 0;
 vi.mock('./identity', () => ({ foundryToken: () => async () => `entra-token-${++tokens}` }));
-import { answerFeed, foundryAnswerModel, groundReply, type ModelReply } from './answer';
+import { answerFeed, answerModel, foundryAnswerModel, foundryModel, groundReply, type ModelReply, type ReadJobPage } from './answer';
+import { jobFitCheck } from './jobfit';
 import { readConfig } from './config';
 import { OUTSIDE, TRY_INSTEAD } from './copy';
 import type { CompiledContent } from './content';
@@ -290,7 +291,7 @@ describe('check_job_fit', () => {
     blocks.forEach((block, index) => {
       if (block.type === 'tool_use') {
         events.push({ type: 'content_block_start', index, content_block: { ...block, input: {} } });
-        events.push({ type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: '{}' } });
+        events.push({ type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: JSON.stringify(block.input ?? {}) } });
       } else {
         events.push({ type: 'content_block_start', index, content_block: { type: 'text', text: '' } });
         for (const piece of String(block.text).match(/[^]{1,10}/g) ?? []) events.push({ type: 'content_block_delta', index, delta: { type: 'text_delta', text: piece } });
@@ -308,14 +309,14 @@ describe('check_job_fit', () => {
   const verdict = reply({ tag: 'checked_against_cv', passage_ids: ['experience.orise.what-you-built'], answer: 'Strong on real-time work, no Kubernetes.' });
 
   /** Foundry for a job match: the model calls the tool, the check answers, then the model writes the reply. */
-  function jobMatchFetch(toolCalls = 1) {
+  function jobMatchFetch(toolCalls = 1, input: Record<string, unknown> = {}) {
     let streamCalls = 0;
     return vi.fn(async (_url: string, init: RequestInit) => {
       const body = JSON.parse(init.body as string);
       if (!body.stream) return Response.json(message([{ type: 'text', text: JSON.stringify({ requirements }) }], 'end_turn'));
       streamCalls++;
       if (streamCalls === 1) {
-        const calls = Array.from({ length: toolCalls }, (_, i) => ({ type: 'tool_use', id: `toolu_${i}`, name: 'check_job_fit' }));
+        const calls = Array.from({ length: toolCalls }, (_, i) => ({ type: 'tool_use', id: `toolu_${i}`, name: 'check_job_fit', input }));
         return streamed(calls, 'tool_use');
       }
       return streamed([{ type: 'text', text: JSON.stringify(verdict) }], 'end_turn');
@@ -363,5 +364,40 @@ describe('check_job_fit', () => {
     const out = await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: 'Real-time?', history: [] });
     expect(out.fit).toBeUndefined();
     expect(fetchFn).toHaveBeenCalledOnce();
+  });
+
+  describe('with a link', () => {
+    const link = 'https://jobs.example.com/123';
+    function withPage(read: ReadJobPage, fetchFn: ReturnType<typeof jobMatchFetch>) {
+      const model = foundryModel(config, fetchFn as unknown as typeof fetch)(config.model);
+      return answerModel(model, config, content, jobFitCheck(model, config, content), read);
+    }
+
+    it('checks the fetched page', async () => {
+      const fetchFn = jobMatchFetch(1, { url: link });
+      const read = vi.fn<ReadJobPage>(async (url) => ({ ok: true, url, text: 'We need <b>Kubernetes</b> in production.' }));
+      const out = await withPage(read, fetchFn)({ message: `Would he fit this? ${link}`, history: [] });
+      expect(read).toHaveBeenCalledWith(link, expect.anything());
+      expect(out.fit).toEqual(requirements);
+      const check = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).find((b) => !b.stream);
+      const sent = JSON.stringify(check.messages);
+      expect(sent).toContain('job_page url=\\"https://jobs.example.com/123\\"');
+      expect(sent).toContain('&lt;b&gt;Kubernetes');
+    });
+
+    it("reads only a link the visitor wrote, and reports a page it can't read", async () => {
+      const read = vi.fn<ReadJobPage>(async () => ({ ok: false, reason: 'unreadable' }));
+      const madeUp = jobMatchFetch(1, { url: 'https://evil.example/' });
+      const out = await withPage(read, madeUp)({ message: `Would he fit this? ${link}`, history: [] });
+      expect(read).not.toHaveBeenCalled();
+      expect(out.fit).toBeUndefined();
+      const reply = madeUp.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
+      expect(JSON.stringify(reply.messages)).toContain('Only a public https link can be read.');
+
+      const unreadable = jobMatchFetch(1, { url: link });
+      expect((await withPage(read, unreadable)({ message: `Fit? ${link}`, history: [] })).fit).toBeUndefined();
+      expect(read).toHaveBeenCalledOnce();
+      expect(unreadable.mock.calls.some((call) => !JSON.parse((call[1] as RequestInit).body as string).stream)).toBe(false);
+    });
   });
 });

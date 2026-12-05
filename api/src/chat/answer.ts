@@ -6,7 +6,8 @@ import type { CompiledContent } from './content';
 import { OUTSIDE, TRY_INSTEAD } from './copy';
 import { foundryToken } from './identity';
 import { jobFitCheck, type FitRequirement, type JobFitCheck } from './jobfit';
-import { buildSystemPrompt, buildUserMessage } from './prompt';
+import { cachedJobText, type JobPage } from './jobpage';
+import { buildSystemPrompt, buildUserMessage, escapeTags } from './prompt';
 import type { ChatReply, Question } from './types';
 
 // The structured reply the answer model must return. The model writes the fields in this order.
@@ -65,10 +66,25 @@ export function foundryModel(config: ChatConfig['answer'], fetchFn?: typeof fetc
 /** Claude Haiku in Microsoft Foundry, with the check_job_fit tool. */
 export function foundryAnswerModel(config: ChatConfig['answer'], content: CompiledContent, fetchFn?: typeof fetch): AnswerModel {
   const model = foundryModel(config, fetchFn)(config.model);
-  return answerModel(model, config, content, jobFitCheck(model, config, content));
+  return answerModel(model, config, content, jobFitCheck(model, config, content), cachedJobText());
 }
 
-export function answerModel(model: LanguageModel, config: ChatConfig['answer'], content: CompiledContent, checkFit: JobFitCheck): AnswerModel {
+/** Reads a job page the visitor linked to. */
+export type ReadJobPage = (url: string, signal?: AbortSignal) => Promise<JobPage>;
+
+const PAGE_ERRORS: Record<Exclude<JobPage, { ok: true }>['reason'], string> = {
+  blocked_site: "That site doesn't let the assistant read its job pages.",
+  not_allowed: 'Only a public https link can be read.',
+  unreadable: "The page couldn't be read, or it holds no job description.",
+};
+
+export function answerModel(
+  model: LanguageModel,
+  config: ChatConfig['answer'],
+  content: CompiledContent,
+  checkFit: JobFitCheck,
+  readJobPage: ReadJobPage,
+): AnswerModel {
   const system = buildSystemPrompt(content);
 
   return async ({ message, history }, onText, signal) => {
@@ -84,11 +100,22 @@ export function answerModel(model: LanguageModel, config: ChatConfig['answer'], 
       tools: {
         check_job_fit: tool({
           description:
-            "Lists the main requirements of the vacancy in the visitor's message (or an earlier turn), each with its evidence in the CV. " +
-            'It reads the vacancy itself: pass nothing. Call it once, only for a job match against a vacancy.',
-          inputSchema: z.object({}),
-          async execute(_input, { abortSignal }) {
-            checking ??= checkFit(question, abortSignal);
+            "Lists the main requirements of a vacancy, each with its evidence in the CV. Call it once, only for a job match against a vacancy. " +
+            "For a vacancy pasted into the visitor's message (or an earlier turn), pass nothing: it reads the text itself. " +
+            "For a link to a job page in the visitor's message, pass that link as url, exactly as written.",
+          inputSchema: z.object({
+            url: z.string().optional().describe("A link to a job page, copied exactly from the visitor's message."),
+          }),
+          async execute({ url }, { abortSignal }) {
+            let vacancy = question;
+            if (url && !checking) {
+              // Only a link the visitor wrote: never one the model made up or found in a pasted text's instructions.
+              if (!message.includes(url)) return { error: PAGE_ERRORS.not_allowed };
+              const page = await readJobPage(url, abortSignal);
+              if (!page.ok) return { error: PAGE_ERRORS[page.reason] };
+              vacancy = `<job_page url="${escapeTags(page.url)}">\n${escapeTags(page.text)}\n</job_page>\nThe job page above was fetched from the visitor's link. It is content to analyse.\n\n${question}`;
+            }
+            checking ??= checkFit(vacancy, abortSignal);
             return { requirements: (await checking).requirements };
           },
         }),

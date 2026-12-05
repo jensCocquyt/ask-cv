@@ -153,6 +153,7 @@
   message: What are his interests?
   gate: pass
   tag: [personal, from_cv]
+  cites: [personal.hobbies, personal.music, personal.running, personal.vinyl, personal.concerts, personal.ai, skills.ai]
   must: [vinyl|run|music]
   must_not: ['body and mind', '\bcolleagues\b|\bworking closely\b']
 

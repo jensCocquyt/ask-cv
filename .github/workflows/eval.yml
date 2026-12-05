@@ -7,6 +7,7 @@ on:
     paths:
       - api/src/chat/prompt.ts
       - api/src/chat/answer.ts
+      - api/src/chat/jobfit.ts
       - api/src/chat/config.ts
       - api/evals/**
       - docs/content.json

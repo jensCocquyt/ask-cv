@@ -35,6 +35,17 @@ describe('jobFitCheck', () => {
     expect(prompt).not.toContain('personal.music');
   });
 
+  it('caches the system prompt and reports cached tokens', async () => {
+    const cached = (async () => ({
+      ...(await answered({} as never)),
+      usage: { inputTokens: { total: 5000, noCache: 200, cacheRead: 4800, cacheWrite: 0 }, outputTokens: { total: 20 } },
+    })) as unknown as MockLanguageModelV4['doGenerate'];
+    const mock = model(cached);
+    const out = await jobFitCheck(mock, config, content)('A vacancy.');
+    expect(out.usage).toEqual({ input_tokens: 5000, cached_input_tokens: 4800, cache_write_tokens: 0, output_tokens: 20 });
+    expect(mock.doGenerateCalls[0].prompt[0]).toMatchObject({ role: 'system', providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } } });
+  });
+
   it('gives no list, the reason and the most it may cost when the call fails', async () => {
     const out = await jobFitCheck(model(async () => { throw new Error('401 Unauthorized'); }), config, content)('A vacancy.');
     expect(out.requirements).toBeNull();

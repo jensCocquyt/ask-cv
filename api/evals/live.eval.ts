@@ -150,7 +150,8 @@ async function run(c: EvalCase): Promise<string[]> {
     // The panel shows the text while it is written: it has to be the answer, and nothing when the reply isn't usable
     // or is "outside" (its fixed copy replaces the model's text).
     if (streamed !== (reply && reply.tag !== 'outside' ? raw!.answer : '')) failures.push(`streamed: ${JSON.stringify(streamed)}`);
-    if (reply && reply.tag !== 'outside') failures.push(...(await judge(c, reply)));
+    // An "assistant" reply talks about the assistant, which the judge reads as claims about Jens; its cases check it with regexes.
+    if (reply && reply.tag !== 'outside' && reply.tag !== 'assistant') failures.push(...(await judge(c, reply)));
     if (failures.length && reply) failures.push(`answer (${reply.tag}): ${reply.answer}`);
   }
   return failures;

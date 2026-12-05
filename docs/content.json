@@ -189,7 +189,7 @@
     {
       "id": "this-site",
       "topic": "The assistant on this site",
-      "text": "I built this site and its AI assistant with Claude Code. The assistant runs Claude Haiku in Microsoft Foundry and answers only from my CV content. About 40 test questions check the answers after each change. The code is public: https://github.com/jensCocquyt/ask-cv"
+      "text": "I built this site and its AI assistant. The site is React and Vite on Azure Static Web Apps. The API is a Hono app on Azure Functions Flex Consumption, which scales to zero when nobody is chatting. Answers stream from Claude Haiku in Microsoft Foundry. There is no vector search: my whole CV goes into a cached prompt, and code checks the CV passages each answer cites. A job match goes through a tool that can also read a job link. Cloudflare Turnstile, visit limits and a daily budget keep costs in check. About 50 test questions, graded by a second model, check the answers after each change. The code is public: https://github.com/jensCocquyt/ask-cv"
     },
     {
       "id": "other-ai-work",

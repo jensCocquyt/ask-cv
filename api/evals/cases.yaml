@@ -139,14 +139,15 @@
   message: Who built this chatbot?
   tag: [personal, from_cv]
   cites: [personal.this-site]
-  must: [Claude Code|Foundry|Haiku]
+  must: [Foundry|Haiku]
+  must_not: ['Claude Code']
 
 - id: this-site-setup
   message: How did he build this chatbot?
   tag: [personal, from_cv]
   cites: [personal.this-site]
-  must: [Haiku, Foundry, 'https://github\.com/jensCocquyt/ask-cv']
-  must_not: ['\bgate\b']
+  must: [Haiku, Foundry, 'Azure|Functions|Hono', 'https://github\.com/jensCocquyt/ask-cv']
+  must_not: ['\bgate\b', 'Claude Code']
 
 - id: music
   message: What music does he like?

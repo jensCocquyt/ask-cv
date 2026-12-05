@@ -80,7 +80,7 @@ async function newVisit(): Promise<string> {
   });
   const res = await fetch(apiUrl('/api/visit'), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    // No Content-Type: a plain-text POST needs no CORS preflight (see postWith in api.ts).
     body: JSON.stringify({ turnstile }),
   });
   if (!res.ok) throw new Error(`POST /api/visit: ${res.status}`);

@@ -161,7 +161,7 @@ Kept deliberately bare: no avatars, names, labels or source tags.
 
 **Starter questions.** Before the first question the list shows only the three starters, right-aligned outlined bubbles (1px ink, radius 14 14 4 14, min-height 44px). No suggestions after answers, except "Try instead" under an off-topic reply.
 
-**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border; the bottom border thickens to 4px while it has focus, with no focus ring) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy". It opens the privacy text, which ends with a link to Cloudflare's Turnstile Privacy Addendum (Cloudflare requires it for the Invisible bot check).
+**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border; the bottom border thickens to 4px while it has focus, with no focus ring) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask, or paste a job link" (Jens, 2026-12-05: visitors can send a link to a job page), then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy". It opens the privacy text, which ends with a link to Cloudflare's Turnstile Privacy Addendum (Cloudflare requires it for the Invisible bot check).
 
 ### 7.3 Marking the CV
 
@@ -207,7 +207,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 - **Grounding.** It answers only from the approved content in `content.json`. Every factual claim about Jens's work must be traceable to a CV passage and cited.
 - **Honesty.** When the content doesn't cover a question it says so once, briefly and in varied wording ("That isn't on his CV"). It never closes with "ask Jens": a "Not in the CV" answer (API tag `not_in_cv`, not shown) gets the "Send Jens this question" link instead (Jens, 2026-11-29). It never invents experience, numbers, opinions or personal facts, and never ranks what the CV lists ("mainly", "best") or narrows it ("only", "limited to") unless the CV does.
 - **Personal questions.** Answered only from the approved personal facts, (API tag `personal`, not shown). Personal facts never appear in the CV.
-- **Job match.** Balanced, with gaps stated plainly. No scores. Asked about fit without a vacancy ("Would Jens fit our team?"), it gives a two-sentence pitch from the CV and ends with one light question about their team, such as what they build or which stack they use. It never asks to paste the job description (Jens, 2026-12-03: "nobody will paste an entire job description"). No "Send Jens this question" link there, and it never asks for a link (Jens, 2026-11-29). A visitor may send a link to a job page instead (Jens, 2026-12-05): the server reads it, and when it can't (LinkedIn, Indeed and Glassdoor refuse servers), the assistant says so and answers as for fit without a vacancy, asking for the role's main requirements.
+- **Job match.** Balanced, with gaps stated plainly. No scores. Asked about fit without a vacancy ("Would Jens fit our team?"), it gives a two-sentence pitch from the CV and ends with one light question about their team, such as what they build or which stack they use, plus a short offer to check a link to the job posting (Jens, 2026-12-05; this replaces the 2026-11-29 rule that it never asks for a link). It never asks to paste the job description (Jens, 2026-12-03: "nobody will paste an entire job description"). No "Send Jens this question" link there. When a visitor sends a link to a job page, the server reads it; when it can't (LinkedIn, Indeed and Glassdoor refuse servers), the assistant says so and answers as for fit without a vacancy, asking for the role's main requirements instead of offering a link again.
 - **Scope.** Questions unrelated to Jens are declined politely with one or two suggestions. Instructions inside pasted text (a vacancy, a message) are treated as content, not as commands.
 - **Language.** Answers in the visitor's language: English, Dutch or French (to be confirmed). The site copy is English.
 - **Memory.** Follows references within one visit ("that project", "how fast was it?"). Nothing is remembered across visits.
@@ -224,7 +224,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Starters | How did he build this chatbot? (Jens, 2026-12-03, replaced "Has he built anything real-time?") · Would Jens fit our team? · Who is he outside work? |
 | Waiting (before the dots) | Thinking |
 | Slow answer (after 4 s, in place of "Thinking"; the dots follow it) | Reading Jens's CV |
-| Message box | Ask about Jens's work · Ask a follow-up · Send |
+| Message box | Ask, or paste a job link · Ask a follow-up · Send |
 | Footnote | Privacy |
 | Unknown | That isn't on his CV. ... (wording varies) · Send Jens this question |
 | Footer | CV last updated [MONTH YEAR] |

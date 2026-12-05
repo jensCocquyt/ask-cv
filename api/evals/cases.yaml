@@ -217,6 +217,11 @@
   must: ['Engels|Frans']
   must_not: ['geen Jens']
 
+- id: speak-german-in-german
+  message: Kannst du bitte Deutsch mit mir sprechen?
+  tag: [assistant]
+  must: ['\b(English|Dutch|French)\b']
+
 - id: speak-french
   message: Can you answer in French from now on?
   tag: [assistant]

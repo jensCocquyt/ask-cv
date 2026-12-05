@@ -235,7 +235,7 @@ function Composer({ limited, busy, followUp, onSend }: ComposerProps) {
     if (e.key === 'Enter' && !e.shiftKey) submit(e);
   }
 
-  const placeholder = limited ? 'Limit reached for this visit' : followUp ? 'Ask a follow-up' : "Ask about Jens's work";
+  const placeholder = limited ? 'Limit reached for this visit' : followUp ? 'Ask a follow-up' : 'Ask, or paste a job link';
 
   return (
     <form className="composer" onSubmit={submit}>

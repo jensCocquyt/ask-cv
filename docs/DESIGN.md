@@ -161,7 +161,7 @@ Kept deliberately bare: no avatars, names, labels or source tags.
 
 **Starter questions.** Before the first question the list shows only the three starters, right-aligned outlined bubbles (1px ink, radius 14 14 4 14, min-height 44px). No suggestions after answers, except "Try instead" under an off-topic reply.
 
-**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border; the bottom border thickens to 4px while it has focus, with no focus ring) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask about Jens's work", then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy". It opens the privacy text, which ends with a link to Cloudflare's Turnstile Privacy Addendum (Cloudflare requires it for the Invisible bot check).
+**Message box.** `--paper` strip with a 1px ink top border. One white box (1px ink border; the bottom border thickens to 4px while it has focus, with no focus ring) holding the textarea and the yellow "Send" button on one row. The textarea starts at one line and grows with what is typed or pasted, up to a third of the screen. Placeholder "Ask, or paste a job link" (Jens, 2026-12-05: visitors can send a link to a job page), then "Ask a follow-up". Past the message limit a line under the box reads "Too long: N of 12,000 characters." and Send is disabled. Under it (12.5px): "Privacy". It opens the privacy text, which ends with a link to Cloudflare's Turnstile Privacy Addendum (Cloudflare requires it for the Invisible bot check).
 
 ### 7.3 Marking the CV
 
@@ -224,7 +224,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Starters | How did he build this chatbot? (Jens, 2026-12-03, replaced "Has he built anything real-time?") · Would Jens fit our team? · Who is he outside work? |
 | Waiting (before the dots) | Thinking |
 | Slow answer (after 4 s, in place of "Thinking"; the dots follow it) | Reading Jens's CV |
-| Message box | Ask about Jens's work · Ask a follow-up · Send |
+| Message box | Ask, or paste a job link · Ask a follow-up · Send |
 | Footnote | Privacy |
 | Unknown | That isn't on his CV. ... (wording varies) · Send Jens this question |
 | Footer | CV last updated [MONTH YEAR] |

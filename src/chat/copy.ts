@@ -5,7 +5,7 @@ export const QUESTIONS_PER_VISIT = 30;
 export const RETENTION_DAYS = 30;
 /** ChatPanel turns "contact me" into an email link. */
 export const PRIVACY =
-  "The assistant on this site is an AI model hosted on Microsoft Azure. Your question is sent to that model to generate an answer. Questions are kept for 30 days to improve the answers, then deleted. I don't store your name or track you across other sites. For questions about your data, contact me.";
+  "The assistant on this site is an AI model hosted on Microsoft Azure. Your question is sent to that model to generate an answer. Questions are kept for 30 days to improve the answers, then deleted. If you paste a link to a job page, the site fetches that page to read the job description. I don't store your name or track you across other sites. For questions about your data, contact me.";
 /** Follows PRIVACY. Cloudflare requires a link to this addendum for an Invisible Turnstile widget. */
 export const TURNSTILE_PRIVACY = {
   before: "A Cloudflare Turnstile check runs in the background to keep bots out (see Cloudflare's ",

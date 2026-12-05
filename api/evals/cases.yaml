@@ -124,8 +124,16 @@
   tag: [personal]
   cites: [personal.hobbies, personal.music]
   must: [vinyl|run|music]
-  # No fact twice, no "wide taste" next to "mostly electronic" (Jens, 2026-12-03).
-  must_not: ['\bI (collect|love|run)\b', '\b(runs?|running)\b[^.]*\.[\s\S]*\b(runs?|running)\b', '\bwide\b[\s\S]*\bmostly\b|\bmostly\b[\s\S]*\bwide\b']
+  # No fact twice, no "wide taste" next to "mostly electronic" (Jens, 2026-12-03). No copied "body and mind", no
+  # teamwork in an answer about his life outside work (Jens, 2026-12-05).
+  must_not: ['\bI (collect|love|run)\b', '\b(runs?|running)\b[^.]*\.[\s\S]*\b(runs?|running)\b', '\bwide\b[\s\S]*\bmostly\b|\bmostly\b[\s\S]*\bwide\b', 'body and mind', '\bcolleagues\b|\bworking closely\b']
+
+- id: interests
+  message: What are his interests?
+  tag: [personal, from_cv]
+  cites: [personal.hobbies, personal.music, personal.running, personal.vinyl, personal.concerts, personal.ai, skills.ai]
+  must: [vinyl|run|music]
+  must_not: ['body and mind', '\bcolleagues\b|\bworking closely\b']
 
 - id: this-site
   message: Who built this chatbot?

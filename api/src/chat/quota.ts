@@ -91,5 +91,6 @@ export function worstCase(message: string, systemChars: number, config: ChatConf
   // The history is read after the limits, so the longest one it can be is reserved.
   const historyChars = config.limits.historyTurns * 2 * config.limits.historyChars;
   const input = systemChars + message.length + historyChars + OVERHEAD_TOKENS;
-  return 3 * answerCost({ input_tokens: input, output_tokens: config.answer.maxTokens }, config.prices);
+  // All of it as a cache write, the dearest input.
+  return 3 * answerCost({ input_tokens: input, cache_write_tokens: input, output_tokens: config.answer.maxTokens }, config.prices);
 }

@@ -89,8 +89,8 @@ describe('cost', () => {
     expect(answerCost({ input_tokens: 10_000, cached_input_tokens: 0, cache_write_tokens: 8000, output_tokens: 1000 }, config.prices)).toBe(1700);
   });
 
-  it('takes a token per character, the longest history and the full output cap as the worst case', () => {
+  it('takes a token per character, the longest history and the full output cap as the worst case, input priced as a cache write', () => {
     const input = 5000 + 1000 + 6 * 2 * 4000 + 2000;
-    expect(worstCase('x'.repeat(1000), 5000, config)).toBe(3 * Math.ceil(input * 0.1 + 3000 * 0.5));
+    expect(worstCase('x'.repeat(1000), 5000, config)).toBe(3 * Math.ceil(input * 1.25 * 0.1 + 3000 * 0.5));
   });
 });

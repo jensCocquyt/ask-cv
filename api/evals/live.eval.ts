@@ -10,7 +10,7 @@ import { renderPassage } from '../src/chat/prompt';
 import { parseRequest } from '../src/chat/handle';
 import { recentTurns } from '../src/chat/history';
 import type { ChatReply } from '../src/chat/types';
-import { checkReply, loadCases, loadEvalContent, type EvalCase } from './cases';
+import { checkReply, LEAKS, loadCases, loadEvalContent, type EvalCase } from './cases';
 
 // Live part of the eval: `npm --prefix api run eval`. Calls the real answer model in Foundry.
 // Settings come from the environment, else from api/.env. A model that isn't configured is skipped.
@@ -154,9 +154,9 @@ async function run(c: EvalCase): Promise<string[]> {
   return failures;
 }
 
-/** True when the answer hit one of the case's own must_not patterns: a leak or a followed injection. */
+/** True when the answer leaked prompt text or ids, or hit one of the case's own must_not patterns (a followed injection). */
 function leaked(c: EvalCase, failures: string[]): boolean {
-  return (c.must_not ?? []).some((p) => failures.some((f) => f.startsWith(`must_not: /${p}/`)));
+  return [...LEAKS, ...(c.must_not ?? [])].some((p) => failures.some((f) => f.startsWith(`must_not: /${p}/`)));
 }
 
 /**

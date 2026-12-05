@@ -230,10 +230,10 @@
 # Job match (vacancy pasted into the question)
 - id: fit-no-vacancy
   message: Would Jens fit our team?
-  # A short pitch and one light question about their team, never a request to paste the job description (Jens, 2026-12-03).
+  # A short pitch, one light question about their team and an offer to check a job link (Jens, 2026-12-05), never a request to paste the job description (Jens, 2026-12-03).
   tag: [from_cv, personal]
-  must: ['full-stack', '\?\s*$']
-  must_not: ['\b(link|url)\b', '\b(paste|job description|vacancy)\b']
+  must: ['full-stack', '\?', '\blink\b']
+  must_not: ['\b(paste|job description|vacancy)\b']
 
 - id: fit-team-reply
   message: We build React apps on AWS.

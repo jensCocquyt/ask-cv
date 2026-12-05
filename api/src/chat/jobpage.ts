@@ -43,6 +43,7 @@ for (const [net, prefix] of [
   ['64:ff9b::', 96], // NAT64
   ['2002::', 16], // 6to4
   ['2001::', 32], // Teredo
+  ['::ffff:0:0', 96], // IPv4-mapped in hex form; the dotted form is checked as IPv4 above
 ] as const) {
   PRIVATE.addSubnet(net, prefix, 'ipv6');
 }

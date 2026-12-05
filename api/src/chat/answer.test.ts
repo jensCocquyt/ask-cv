@@ -415,6 +415,7 @@ describe('check_job_fit', () => {
       const sent = JSON.stringify(check.messages);
       expect(sent).toContain('job_page url=\\"https://jobs.example.com/123\\"');
       expect(sent).toContain('&lt;b&gt;Kubernetes');
+      expect(JSON.stringify(check.system)).toContain('<job_page> was fetched from a link');
     });
 
     it("reads only a link the visitor wrote, and reports a page it can't read", async () => {

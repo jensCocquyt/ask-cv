@@ -74,10 +74,15 @@ export function answerCost(usage: Usage, prices: ChatConfig['prices']): number {
 /** Room for the output schema and message framing, on top of the text. */
 const OVERHEAD_TOKENS = 2000;
 
-/** The most a question can cost: a token per character of input, the longest history, and the full output cap. */
+/**
+ * The most a question can cost: a token per character of input, the longest history and the full output cap,
+ * for each of the three calls a job match takes (the tool call, the job-fit check and the reply).
+ * Every question reserves this, job match or not, since that is only known once the model has answered. The reservation
+ * is settled to the real cost when the question ends, so the cost is only refusing early near the daily budget.
+ */
 export function worstCase(message: string, systemChars: number, config: ChatConfig): number {
   // The history is read after the limits, so the longest one it can be is reserved.
   const historyChars = config.limits.historyTurns * 2 * config.limits.historyChars;
   const input = systemChars + message.length + historyChars + OVERHEAD_TOKENS;
-  return answerCost({ input_tokens: input, output_tokens: config.answer.maxTokens }, config.prices);
+  return 3 * answerCost({ input_tokens: input, output_tokens: config.answer.maxTokens }, config.prices);
 }

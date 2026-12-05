@@ -1,0 +1,53 @@
+import { MockLanguageModelV4 } from 'ai/test';
+import { describe, expect, it } from 'vitest';
+import { readConfig } from './config';
+import type { CompiledContent } from './content';
+import { jobFitCheck } from './jobfit';
+
+const content: CompiledContent = {
+  passages: [
+    { id: 'experience.orise.what-you-built', kind: 'cv', location: 'Experience · Orise', label: 'What you built', text: 'Real-time monitoring.' },
+    { id: 'personal.music', kind: 'personal', location: 'Approved personal facts', label: 'Music', text: 'Jazz.' },
+  ],
+  offLimits: [],
+};
+const config = readConfig({ ANSWER_MODEL: 'my-haiku' }).answer;
+const requirements = [{ text: 'Real-time systems', evidence: 'backed', passage_ids: ['experience.orise.what-you-built'] }];
+
+function model(doGenerate: MockLanguageModelV4['doGenerate']) {
+  return new MockLanguageModelV4({ doGenerate });
+}
+
+const answered = (async () => ({
+  content: [{ type: 'text', text: JSON.stringify({ requirements }) }],
+  finishReason: { unified: 'stop', raw: 'end_turn' },
+  usage: { inputTokens: { total: 50 }, outputTokens: { total: 20 } },
+  warnings: [],
+})) as unknown as MockLanguageModelV4['doGenerate'];
+
+describe('jobFitCheck', () => {
+  it('lists the requirements against the CV and work passages only', async () => {
+    const mock = model(answered);
+    const out = await jobFitCheck(mock, config, content)('<visitor_message>Real-time, please.</visitor_message>');
+    expect(out).toEqual({ requirements, usage: { input_tokens: 50, output_tokens: 20 } });
+    const prompt = JSON.stringify(mock.doGenerateCalls[0].prompt);
+    expect(prompt).toContain('experience.orise.what-you-built');
+    expect(prompt).not.toContain('personal.music');
+  });
+
+  it('gives no list, the reason and the most it may cost when the call fails', async () => {
+    const out = await jobFitCheck(model(async () => { throw new Error('401 Unauthorized'); }), config, content)('A vacancy.');
+    expect(out.requirements).toBeNull();
+    expect(out.error).toContain('401 Unauthorized');
+    expect(out.usage.output_tokens).toBe(config.maxTokens);
+  });
+
+  it('gives up at its own deadline', async () => {
+    const hang = (({ abortSignal }: { abortSignal?: AbortSignal }) =>
+      new Promise((_, reject) => abortSignal?.addEventListener('abort', () => reject(abortSignal.reason)))) as unknown as MockLanguageModelV4['doGenerate'];
+    const started = Date.now();
+    const out = await jobFitCheck(model(hang), config, content, 50)('A vacancy.');
+    expect(out.requirements).toBeNull();
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+});

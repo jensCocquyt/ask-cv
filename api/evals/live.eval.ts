@@ -101,13 +101,16 @@ async function run(c: EvalCase): Promise<string[]> {
 
   if (answer) {
     let streamed = '';
-    const { reply: raw } = await call(() => {
+    const { reply: raw, fit } = await call(() => {
       streamed = '';
       return answer(question, (text) => (streamed += text));
     });
-    const grounded = raw && groundReply(raw, content);
+    const grounded = raw && groundReply(raw, content, fit);
     const reply = grounded?.reply;
     failures.push(...checkReply(c, grounded));
+    // A job match goes through check_job_fit, and nothing else does.
+    if (reply?.tag === 'checked_against_cv' && !fit) failures.push('job match without check_job_fit');
+    if (fit && reply?.tag !== 'checked_against_cv') failures.push(`check_job_fit called for a ${reply?.tag ?? 'failed'} reply`);
     // The panel shows the text while it is written: it has to be the answer, and nothing when the reply isn't usable
     // or is "outside" (its fixed copy replaces the model's text).
     if (streamed !== (reply && reply.tag !== 'outside' ? raw!.answer : '')) failures.push(`streamed: ${JSON.stringify(streamed)}`);

@@ -126,13 +126,15 @@ async function ask(question: Question, { config, content, answer, log }: ChatDep
       firstTextMs ??= Date.now() - started;
       onText?.(text);
     }
-    const { reply: raw, usage } = await answer(question, onText && passOn, deadline);
+    const { reply: raw, usage, fit, fitError } = await answer(question, onText && passOn, deadline);
     const ms = Date.now() - started;
     const cost = answerCost(usage, config.prices);
-    const grounded = raw && groundReply(raw, content);
+    const grounded = raw && groundReply(raw, content, fit);
     log(grounded ? 'answer' : 'answer not usable', {
       tag: raw?.tag,
       passage_ids: raw?.passage_ids,
+      job_fit_checked: Boolean(fit),
+      job_fit_error: fitError,
       cost,
       ms,
       first_text_ms: firstTextMs,

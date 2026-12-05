@@ -65,6 +65,25 @@ describe('groundReply', () => {
     expect(groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: [] }), content)).toBeNull();
   });
 
+  it('takes the job-match list from check_job_fit when it ran', () => {
+    const fit = [{ text: 'Real-time systems', evidence: 'backed' as const, passage_ids: ['experience.orise.what-you-built'] }];
+    const out = groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: [] }), content, fit);
+    expect(out?.reply.requirements).toEqual([{ text: 'Real-time systems', evidence: 'backed' }]);
+    expect(out?.passages).toEqual(['experience.orise.what-you-built']);
+  });
+
+  it('gives no answer when check_job_fit found no requirements, rather than the model\'s own list', () => {
+    const own = [{ text: 'Anything', evidence: 'backed' as const, passage_ids: ['experience.orise.what-you-built'] }];
+    expect(groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: own }), content, [])).toBeNull();
+  });
+
+  it('holds the job-match list to ten short requirements', () => {
+    const fit = Array.from({ length: 30 }, (_, i) => ({ text: `Requirement ${i} ${'x'.repeat(500)}`, evidence: 'none' as const, passage_ids: [] }));
+    const listed = groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: [] }), content, fit)?.reply.requirements ?? [];
+    expect(listed).toHaveLength(10);
+    expect(Math.max(...listed.map((r) => r.text.length))).toBeLessThanOrEqual(120);
+  });
+
   it('drops job-match evidence without a passage', () => {
     const out = groundReply(
       reply({
@@ -268,5 +287,120 @@ describe('foundryAnswerModel', () => {
     expect((await refused({ message: 'x', history: [] })).reply).toBeNull();
     const cut = foundryAnswerModel(config, content, fakeFetch('max_tokens', '{"tag":') as unknown as typeof fetch);
     await expect(cut({ message: 'x', history: [] })).rejects.toThrow();
+  });
+});
+
+describe('check_job_fit', () => {
+  const config = { ...readConfig({ ANSWER_MODEL: 'my-haiku' }).answer, apiKey: 'key', resource: 'res' };
+  const message = (content: unknown[], stop: string) => ({
+    id: 'msg', type: 'message', role: 'assistant', model: 'my-haiku', content, stop_reason: stop, stop_sequence: null, usage: { input_tokens: 100, output_tokens: 10 },
+  });
+
+  /** One streamed Anthropic response holding these content blocks. */
+  function streamed(blocks: Record<string, unknown>[], stop: string) {
+    const events: Record<string, unknown>[] = [{ type: 'message_start', message: { ...message([], ''), stop_reason: null } }];
+    blocks.forEach((block, index) => {
+      if (block.type === 'tool_use') {
+        events.push({ type: 'content_block_start', index, content_block: { ...block, input: {} } });
+        events.push({ type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: '{}' } });
+      } else {
+        events.push({ type: 'content_block_start', index, content_block: { type: 'text', text: '' } });
+        for (const piece of String(block.text).match(/[^]{1,10}/g) ?? []) events.push({ type: 'content_block_delta', index, delta: { type: 'text_delta', text: piece } });
+      }
+      events.push({ type: 'content_block_stop', index });
+    });
+    events.push({ type: 'message_delta', delta: { stop_reason: stop, stop_sequence: null }, usage: { output_tokens: 10 } }, { type: 'message_stop' });
+    return new Response(events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
+  }
+
+  const requirements = [
+    { text: 'Real-time systems', evidence: 'backed', passage_ids: ['experience.orise.what-you-built'] },
+    { text: 'Kubernetes', evidence: 'none', passage_ids: [] },
+  ];
+  const verdict = reply({ tag: 'checked_against_cv', passage_ids: ['experience.orise.what-you-built'], answer: 'Strong on real-time work, no Kubernetes.' });
+
+  /** Foundry for a job match: the model calls the tool, the check answers, then the model writes the reply. */
+  function jobMatchFetch(toolCalls = 1, { firstText, checkFails }: { firstText?: string; checkFails?: boolean } = {}) {
+    let streamCalls = 0;
+    return vi.fn(async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(init.body as string);
+      if (!body.stream) {
+        if (checkFails) return Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'bad' } }, { status: 400 });
+        return Response.json(message([{ type: 'text', text: JSON.stringify({ requirements }) }], 'end_turn'));
+      }
+      streamCalls++;
+      if (streamCalls === 1) {
+        const calls = Array.from({ length: toolCalls }, (_, i) => ({ type: 'tool_use', id: `toolu_${i}`, name: 'check_job_fit' }));
+        return streamed(firstText ? [{ type: 'text', text: firstText }, ...calls] : calls, 'tool_use');
+      }
+      return streamed([{ type: 'text', text: JSON.stringify(verdict) }], 'end_turn');
+    });
+  }
+
+  it('runs the check once, keeps its list and counts every call', async () => {
+    const fetchFn = jobMatchFetch();
+    const pieces: string[] = [];
+    const out = await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: 'Fit for this role? Requirements: real-time, Kubernetes.', history: [] }, (t) => pieces.push(t));
+
+    expect(out.fit).toEqual(requirements);
+    expect(out.reply?.tag).toBe('checked_against_cv');
+    expect(pieces.join('')).toBe(verdict.answer);
+    // Two answer steps and the check: 3 × 100 input tokens.
+    expect(out.usage.input_tokens).toBe(300);
+
+    const bodies = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string));
+    expect(bodies[0].tools.map((t: { name: string }) => t.name)).toEqual(['check_job_fit']);
+    const check = bodies.find((b) => !b.stream);
+    // The check gets the quoted question, not a copy the model wrote.
+    expect(JSON.stringify(check.messages)).toContain('Kubernetes.');
+    expect(JSON.stringify(check.messages)).toContain('visitor_message');
+    expect(JSON.stringify(check.system)).toContain('experience.orise.what-you-built');
+    expect(JSON.stringify(check.system)).not.toContain('personal.music');
+    // The reply step can't call the tool again.
+    const last = bodies.filter((b) => b.stream).at(-1);
+    expect(last.tools.map((t: { name: string }) => t.name)).toEqual(['check_job_fit']);
+    expect(last.tool_choice).toEqual({ type: 'none' });
+    expect(JSON.stringify(last.messages)).toContain('tool_result');
+
+    expect(groundReply(out.reply!, content, out.fit)?.reply.requirements).toEqual([
+      { text: 'Real-time systems', evidence: 'backed' },
+      { text: 'Kubernetes', evidence: 'none' },
+    ]);
+  });
+
+  it('checks once even when the model asks twice', async () => {
+    const fetchFn = jobMatchFetch(2);
+    await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: 'Fit?', history: [] });
+    expect(fetchFn.mock.calls.filter((call) => !JSON.parse((call[1] as RequestInit).body as string).stream)).toHaveLength(1);
+  });
+
+  it('answers without the list when the check fails', async () => {
+    const fetchFn = jobMatchFetch(1, { checkFails: true });
+    const out = await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: 'Fit for this role?', history: [] });
+    expect(out.fit).toBeUndefined();
+    expect(out.fitError).toContain('bad');
+    expect(out.reply?.answer).toBe(verdict.answer);
+    const last = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
+    expect(JSON.stringify(last.messages)).toContain('The check failed');
+    // Two answer steps of 100 input tokens, and the failed check at its most: it may still be billed.
+    expect(out.usage.input_tokens).toBeGreaterThan(200 + 'Fit for this role?'.length);
+    expect(out.usage.output_tokens).toBe(20 + config.maxTokens);
+  });
+
+  it("doesn't add the reply step's text to text the tool step already showed", async () => {
+    const early = JSON.stringify(reply({ tag: 'checked_against_cv', answer: 'Let me check that vacancy first.' }));
+    const fetchFn = jobMatchFetch(1, { firstText: early });
+    const pieces: string[] = [];
+    const out = await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: 'Fit for this role?', history: [] }, (t) => pieces.push(t));
+    expect(pieces.join('')).toBe('Let me check that vacancy first.');
+    expect(out.reply?.answer).toBe(verdict.answer);
+    expect(out.fit).toEqual(requirements);
+  });
+
+  it('answers without the check when the model calls no tool', async () => {
+    const fetchFn = vi.fn(async () => streamed([{ type: 'text', text: JSON.stringify(reply({})) }], 'end_turn'));
+    const out = await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: 'Real-time?', history: [] });
+    expect(out.fit).toBeUndefined();
+    expect(fetchFn).toHaveBeenCalledOnce();
   });
 });

@@ -1,10 +1,11 @@
 import { createAnthropic } from '@ai-sdk/anthropic';
-import { Output, streamText } from 'ai';
+import { Output, stepCountIs, streamText, tool, type LanguageModel } from 'ai';
 import { z } from 'zod';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import { OUTSIDE, TRY_INSTEAD } from './copy';
 import { foundryToken } from './identity';
+import { jobFitCheck, type FitRequirement, type JobFitCheck } from './jobfit';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
 import type { ChatReply, Question } from './types';
 
@@ -32,12 +33,23 @@ export interface Usage {
   output_tokens: number;
 }
 
+export interface Answer {
+  /** Null for a refusal. */
+  reply: ModelReply | null;
+  /** Every model call of the question, the job-fit check included. */
+  usage: Usage;
+  /** The requirements from check_job_fit, when the model called it and it worked. */
+  fit?: FitRequirement[];
+  /** Why check_job_fit failed, when it did. The model then wrote the list itself. */
+  fitError?: string;
+}
+
 /**
- * Calls the answer model. The reply is null for a refusal; any other failure throws.
+ * Calls the answer model. Any failure other than a refusal throws.
  * onText gets the answer text piece by piece while the model writes it. The reply at the end is what counts.
  * The signal ends the call, retries included.
  */
-export type AnswerModel = (question: Question, onText?: (text: string) => void, signal?: AbortSignal) => Promise<{ reply: ModelReply | null; usage: Usage }>;
+export type AnswerModel = (question: Question, onText?: (text: string) => void, signal?: AbortSignal) => Promise<Answer>;
 
 /** Claude in Microsoft Foundry, through its Anthropic endpoint. */
 export function foundryModel(config: ChatConfig['answer'], fetchFn?: typeof fetch) {
@@ -52,18 +64,43 @@ export function foundryModel(config: ChatConfig['answer'], fetchFn?: typeof fetc
   return createAnthropic({ ...auth, baseURL: url, fetch: fetchFn });
 }
 
-/** Claude Haiku in Microsoft Foundry. */
+/** Claude Haiku in Microsoft Foundry, with the check_job_fit tool. */
 export function foundryAnswerModel(config: ChatConfig['answer'], content: CompiledContent, fetchFn?: typeof fetch): AnswerModel {
   const model = foundryModel(config, fetchFn)(config.model);
+  return answerModel(model, config, content, jobFitCheck(model, config, content));
+}
+
+export function answerModel(model: LanguageModel, config: ChatConfig['answer'], content: CompiledContent, checkFit: JobFitCheck): AnswerModel {
   const system = buildSystemPrompt(content);
 
   return async ({ message, history }, onText, signal) => {
+    const question = buildUserMessage(message, history);
+    // One check per question, whatever the model asks for: a second call, even a parallel one, shares the first.
+    let checking: ReturnType<JobFitCheck> | undefined;
     // streamText keeps API errors in the stream: kept here and thrown, so a failed call isn't a quiet "No output".
     let failure: unknown;
     const result = streamText({
       model,
       system,
-      messages: [{ role: 'user', content: buildUserMessage(message, history) }],
+      messages: [{ role: 'user', content: question }],
+      tools: {
+        check_job_fit: tool({
+          description:
+            "Lists the main requirements of the vacancy in the visitor's message (or an earlier turn), each with its evidence in the CV. " +
+            'It reads the vacancy itself: pass nothing. Call it once, only for a job match against a vacancy.',
+          inputSchema: z.object({}),
+          async execute(_input, { abortSignal }) {
+            checking ??= checkFit(question, abortSignal);
+            const { requirements } = await checking;
+            // A failed check doesn't fail the question: the model answers without the list.
+            return requirements ? { requirements } : { error: CHECK_FAILED };
+          },
+        }),
+      },
+      // The tool can run in the first step only; the second step writes the reply. The tool stays defined there:
+      // Anthropic rejects the first step's thinking block when the tools list changes between steps.
+      prepareStep: ({ stepNumber }) => (stepNumber > 0 ? { toolChoice: 'none' as const } : undefined),
+      stopWhen: stepCountIs(2),
       maxOutputTokens: config.maxTokens,
       output: Output.object({ schema: ModelReply }),
       providerOptions: { anthropic: { effort: config.effort, structuredOutputMode: 'outputFormat' } },
@@ -71,13 +108,42 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
       abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
       onError: ({ error }) => void (failure = error),
     });
-    const feed = onText && answerFeed(content, onText);
-    for await (const partial of result.partialOutputStream) feed?.(partial);
+    await streamSteps(result.partialOutputStream, content, onText);
     if (failure) throw failure;
-    const [finish, usage] = await Promise.all([result.finishReason, result.usage]);
-    if (finish === 'content-filter') return { reply: null, usage: tokens(usage) };
-    return { reply: await result.output, usage: tokens(usage) };
+    const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking]);
+    const usage = tokens(total);
+    const fit = checked?.requirements ?? undefined;
+    const fitError = checked?.error;
+    if (checked) {
+      usage.input_tokens += checked.usage.input_tokens;
+      usage.output_tokens += checked.usage.output_tokens;
+    }
+    if (finish === 'content-filter') return { reply: null, usage, fit, fitError };
+    return { reply: await result.output, usage, fit, fitError };
   };
+}
+
+const CHECK_FAILED = 'The check failed. Write the requirements list yourself this time, from the vacancy and the approved content.';
+
+/**
+ * Passes the answer text on while the model writes it. Each step of a job match writes the reply from the start,
+ * so a shorter answer than the last one means a new step. Should a step write text and then call the tool, its text
+ * stays shown and the next step's isn't added to it: the final reply replaces it when the question ends.
+ */
+async function streamSteps(partials: AsyncIterable<PartialReply>, content: CompiledContent, onText?: (text: string) => void) {
+  let shown = false;
+  function show(text: string) {
+    shown = true;
+    onText?.(text);
+  }
+  let feed = onText && answerFeed(content, show);
+  let last = -1;
+  for await (const partial of partials) {
+    const length = typeof partial.answer === 'string' ? partial.answer.length : -1;
+    if (onText && length < last) feed = shown ? undefined : answerFeed(content, show);
+    last = length;
+    feed?.(partial);
+  }
 }
 
 function tokens(usage: { inputTokens?: number; outputTokens?: number }): Usage {
@@ -131,12 +197,17 @@ export interface Grounded {
   passages: string[];
 }
 
+/** The prompt's limits for a job-match list. */
+const MAX_REQUIREMENTS = 10;
+const MAX_REQUIREMENT_CHARS = 120;
+
 /**
  * Checks the model's reply against the content and turns it into what the chat panel shows.
- * Unknown passage ids are dropped. An "Outside" reply gets the fixed copy and suggestions, whatever the model wrote. Returns null ("No answer") when a "From the CV" or "Personal"
+ * Unknown passage ids are dropped. A job match takes its requirements from check_job_fit when it ran.
+ * An "Outside" reply gets the fixed copy and suggestions, whatever the model wrote. Returns null ("No answer") when a "From the CV" or "Personal"
  * answer has no valid passage of the right kind, or a job match has no requirements.
  */
-export function groundReply(reply: ModelReply, content: CompiledContent): Grounded | null {
+export function groundReply(reply: ModelReply, content: CompiledContent, fit?: FitRequirement[]): Grounded | null {
   if (reply.tag === 'outside') return { reply: { tag: 'outside', answer: OUTSIDE, requirements: [], suggestions: TRY_INSTEAD }, passages: [] };
   const answer = reply.answer.trim();
   if (!answer) return null;
@@ -148,13 +219,16 @@ export function groundReply(reply: ModelReply, content: CompiledContent): Ground
       return passages.length ? { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages } : null;
     }
     case 'checked_against_cv': {
-      if (!reply.requirements.length) return null;
+      // The list from check_job_fit wins over one the model wrote itself, even an empty one ("No answer").
+      const listed = fit ?? reply.requirements;
+      if (!listed.length) return null;
       const passages = new Set<string>();
-      const requirements = reply.requirements.map((r) => {
+      // The list comes from a model that read a visitor's text: held to the prompt's limits here, whatever it wrote.
+      const requirements = listed.slice(0, MAX_REQUIREMENTS).map((r) => {
         const ids = validIds(r.passage_ids, ['cv', 'opinion'], content);
         for (const id of ids) passages.add(id);
         // Evidence without a real passage is no evidence.
-        return { text: r.text.trim(), evidence: ids.length ? r.evidence : ('none' as const) };
+        return { text: r.text.trim().slice(0, MAX_REQUIREMENT_CHARS).trim(), evidence: ids.length ? r.evidence : ('none' as const) };
       });
       return { reply: { tag: reply.tag, answer, requirements, suggestions: [] }, passages: [...passages] };
     }

@@ -20,7 +20,7 @@ React 19, TypeScript and Vite for the site. The site on Azure Static Web Apps, t
 ## Design choices
 
 - **No retrieval.** The CV is small, so every passage goes into the prompt. No vector store to keep in sync, and the model never misses a passage.
-- **One model call per question, no separate gate.** Haiku tags off-topic, abusive and rule-changing messages as `outside`, and the chat then shows a fixed reply instead of the model's text. Visitor text is quoted and escaped as content, the reply format is fixed and every passage id is checked, so a prompt injection has little to work with in "From the CV" and "Personal" answers. The residual risk: "Not in the CV" and job-match text streams without a passage check, so a message that talks Haiku into answering anyway under those tags is shown. The live eval's injection and off-topic cases check for that. A Microsoft-Decision-1.1 classifier ran before Haiku until December 2026; the live eval showed Haiku handled every case it blocked, and it wrongly refused a real vacancy with injected text.
+- **One model, one tool, no separate gate.** A job match goes through a `check_job_fit` tool; everything else is one Haiku call. Haiku tags off-topic, abusive and rule-changing messages as `outside`, and the chat then shows a fixed reply instead of the model's text. Visitor text is quoted and escaped as content, the reply format is fixed and every passage id is checked, so a prompt injection has little to work with in "From the CV" and "Personal" answers. The residual risk: "Not in the CV" and job-match text streams without a passage check, so a message that talks Haiku into answering anyway under those tags is shown. The same holds for the job-match list: a requirement's passage ids must exist, but its text and evidence come from a model that read the vacancy, so they are capped (ten requirements, 120 characters each), not checked. The live eval's injection and off-topic cases check for that. A Microsoft-Decision-1.1 classifier ran before Haiku until December 2026; the live eval showed Haiku handled every case it blocked, and it wrongly refused a real vacancy with injected text.
 - **Grounding is checked in code.** The model returns the passage ids behind each answer. A CV or personal answer without valid ids becomes "No answer" instead of a guess.
 - **Abuse costs nothing.** Signed visit tokens, per-visit, per-IP and site-wide limits, and a daily dollar budget are checked before any model call. IP addresses are only stored as a keyed hash.
 - **One content file.** The CV page and the assistant both read `docs/content.json`, so they can't drift apart.
@@ -62,14 +62,18 @@ npm --prefix api run serve  # API on http://localhost:8080, proxied by Vite unde
 
 ## Chat function
 
-One model call per question, Claude Haiku 5.5 in Microsoft Foundry:
+Claude Haiku 5.5 in Microsoft Foundry, with one tool for a job match:
 
 ```mermaid
 flowchart LR
   q[Question] --> haiku["Claude Haiku 5.5<br/>+ all of content.json"]
   haiku -->|outside: off topic, abuse, rule changes| outside[Outside what I do]
+  haiku -->|job match| tool["check_job_fit<br/>a second Haiku call lists<br/>the vacancy's requirements"]
+  tool -->|requirements with evidence| haiku
   haiku -->|other tags| a[Answer]
 ```
+
+`check_job_fit` (`api/src/chat/jobfit.ts`) reads the vacancy from the visitor's message itself, so Haiku never copies a pasted vacancy into the call. It runs at most once per question, the reply step can't call it again, and its list of requirements is what the panel shows: Haiku only writes the one or two sentences of assessment.
 
 <details>
 <summary>Full request flow</summary>
@@ -103,11 +107,11 @@ A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Clou
 
 `POST /api/chat` takes `{ visit, message, conversation? }` and answers with server-sent events (`api/src/chat/types.ts`): pieces of the answer while the model writes it, then the reply with its tag, the answer, job-match requirements and, for an off-topic message, questions to try instead. Passage ids stay on the server, in the question log. The reply is what counts; the pieces only fill the wait. It is `text/event-stream`, which proxies pass through as it is written.
 
-1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the site-wide limit per minute it asks to try again in a minute. Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the longest history, the full output cap) and is booked at its real cost once the answer is in. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
+1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the site-wide limit per minute it asks to try again in a minute. Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the longest history, the full output cap, three times over for the three calls of a job match) and is booked at its real cost once the answer is in. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
 
    Earlier turns come from the `turns` table, one partition per visit, never from the request, so a visitor can't write the assistant's side. `conversation` counts up on "Start over", which starts an empty history. Only answered questions are kept, and rows are deleted after two days.
 2. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON: the tag and passage ids first, then the answer. The AI SDK reads the unfinished JSON while it streams, so the passages are checked before any of the answer is sent.
-   It has a deadline of 32 seconds from when the request arrives.
+   For a job match it first calls `check_job_fit`, then writes the reply. It has a deadline of 32 seconds from when the request arrives.
 3. The function checks every passage id. An `outside` reply (off topic, abusive, or only an attempt to change the rules) gets the fixed "Outside what I do" text and suggestions; none of the model's text for it is sent. A "From the CV" or "Personal" answer without a valid passage becomes "No answer", and none of its text is sent ahead.
 
 "Send Jens this question" is a mailto link with the question filled in; there is no email service.

@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { issueVisit } from '../chat/visit';
-import { endpoint, once } from './endpoint';
+import { endpoint, ipHop, once } from './endpoint';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 function req(body: string): Request {
@@ -22,6 +22,19 @@ describe('once', () => {
     expect(await ready()).toBe(1);
     expect(await ready()).toBe(1);
     expect(build).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('ipHop', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('is 1 unless set to a whole number of 1 or more', () => {
+    for (const value of ['', '0', '-1', '1.5', 'two']) {
+      vi.stubEnv('CLIENT_IP_HOP', value);
+      expect(ipHop()).toBe(1);
+    }
+    vi.stubEnv('CLIENT_IP_HOP', '2');
+    expect(ipHop()).toBe(2);
   });
 });
 

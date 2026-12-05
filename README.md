@@ -162,7 +162,7 @@ Settings (app settings of the Function App, or `api/.env` locally):
 | `GATE_PRICE_PER_CALL_USD` | `0` | Gate price per call, counted toward the budget |
 | `QUESTION_RETENTION_DAYS` | `30` | How long the question log keeps a question |
 | `ALLOWED_ORIGINS` | | Sites that may call the API from the browser, comma-separated. One `*` matches a single host label, e.g. `https://lemon-bush-0577d5b0f-*.eastus2.3.azurestaticapps.net` for the previews. Every site that matches may use the production API, so this relies on previews being built only for pull requests from this repository |
-| `CLIENT_IP_HOP` | `2` | Where the client sits in `X-Forwarded-For`, from the end: 1 on the Function App (set by the Bicep, measured 2026-12-04) |
+| `CLIENT_IP_HOP` | `1` | Where the client sits in `X-Forwarded-For`, from the end: 1 on the Function App (measured 2026-12-04). Anything not a whole number of 1 or more counts as 1 |
 
 ## Question log
 

@@ -65,9 +65,13 @@ export function once<T>(build: () => Promise<T>): () => Promise<T> {
   };
 }
 
-/** Where the client sits in X-Forwarded-For, counted from the end: 2 on Static Web Apps (default), 1 on the Function App. */
-function ipHop(): number {
-  return Number(process.env.CLIENT_IP_HOP) || 2;
+/**
+ * Where the client sits in X-Forwarded-For, counted from the end: 1 on the Function App (the default). A missing or
+ * invalid setting falls back to 1, since any entry further from the end is whatever the client sent.
+ */
+export function ipHop(): number {
+  const hop = Number(process.env.CLIENT_IP_HOP);
+  return Number.isInteger(hop) && hop >= 1 ? hop : 1;
 }
 
 export function endpoint<T>(spec: Endpoint<T>): Handler {

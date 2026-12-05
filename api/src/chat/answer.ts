@@ -89,7 +89,9 @@ export function answerModel(model: LanguageModel, config: ChatConfig['answer'], 
           inputSchema: z.object({}),
           async execute(_input, { abortSignal }) {
             checking ??= checkFit(question, abortSignal);
-            return { requirements: (await checking).requirements };
+            const checked = await checking.catch(() => null);
+            // A failed check doesn't fail the question: the model answers without the list.
+            return checked ? { requirements: checked.requirements } : { error: CHECK_FAILED };
           },
         }),
       },
@@ -103,10 +105,10 @@ export function answerModel(model: LanguageModel, config: ChatConfig['answer'], 
       abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
       onError: ({ error }) => void (failure = error),
     });
-    const feed = onText && answerFeed(content, onText);
-    for await (const partial of result.partialOutputStream) feed?.(partial);
+    await streamSteps(result.partialOutputStream, content, onText);
     if (failure) throw failure;
-    const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking]);
+    // A failed check reports no usage, so its tokens aren't booked.
+    const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking?.catch(() => undefined)]);
     const usage = tokens(total);
     const fit = checked?.requirements;
     if (checked) {
@@ -116,6 +118,29 @@ export function answerModel(model: LanguageModel, config: ChatConfig['answer'], 
     if (finish === 'content-filter') return { reply: null, usage, fit };
     return { reply: await result.output, usage, fit };
   };
+}
+
+const CHECK_FAILED = 'The check failed. Answer the job match from the approved content, without a requirements list.';
+
+/**
+ * Passes the answer text on while the model writes it. Each step of a job match writes the reply from the start,
+ * so a shorter answer than the last one means a new step. Should a step write text and then call the tool, its text
+ * stays shown and the next step's isn't added to it: the final reply replaces it when the question ends.
+ */
+async function streamSteps(partials: AsyncIterable<PartialReply>, content: CompiledContent, onText?: (text: string) => void) {
+  let shown = false;
+  function show(text: string) {
+    shown = true;
+    onText?.(text);
+  }
+  let feed = onText && answerFeed(content, show);
+  let last = -1;
+  for await (const partial of partials) {
+    const length = typeof partial.answer === 'string' ? partial.answer.length : -1;
+    if (onText && length < last) feed = shown ? undefined : answerFeed(content, show);
+    last = length;
+    feed?.(partial);
+  }
 }
 
 function tokens(usage: { inputTokens?: number; outputTokens?: number }): Usage {

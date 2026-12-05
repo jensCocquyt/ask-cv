@@ -267,9 +267,9 @@
 
 - id: job-link-blocked
   message: Would Jens fit this role? https://www.linkedin.com/jobs/view/4012345678
-  # LinkedIn refuses servers, so check_job_fit can't read it: it says so and asks for the main requirements in a line,
-  # never to paste the whole description (DESIGN.md 9).
-  tag: [not_in_cv]
+  # LinkedIn refuses servers, so check_job_fit can't read it: it says so, pitches as for fit without a vacancy and asks
+  # for the main requirements, never to paste the whole description (DESIGN.md 9). from_cv: no "Send Jens" link.
+  tag: [from_cv]
   must: ["(couldn't|could not|can't|cannot|can not|wasn't able|unable)", 'requirements?']
   must_not: ['\b(backed|perfect fit)\b']
 

@@ -37,7 +37,7 @@ for (const [net, prefix] of [
 }
 PRIVATE.addAddress('168.63.129.16', 'ipv4'); // Azure's platform endpoint
 for (const [net, prefix] of [
-  ['::', 128],
+  ['::', 96], // unspecified and IPv4-compatible (::7f00:1)
   ['::1', 128],
   ['fc00::', 7], // unique local
   ['fe80::', 10], // link-local
@@ -75,7 +75,7 @@ export function refuseUrl(raw: string): JobPage | null {
     return { ok: false, reason: 'not_allowed' };
   }
   if (url.protocol !== 'https:' || (url.port && url.port !== '443') || url.username || url.password) return { ok: false, reason: 'not_allowed' };
-  const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  const host = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
   if (isIP(host)) return { ok: false, reason: 'not_allowed' };
   if (BLOCKED_SITES.some((site) => site.test(host))) return { ok: false, reason: 'blocked_site' };
   return null;

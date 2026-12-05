@@ -1,4 +1,5 @@
 import { QUESTIONS_PER_VISIT } from './copy';
+import { apiUrl } from './apiUrl';
 
 // A visit starts with a Cloudflare Turnstile check: POST /api/visit { turnstile } → { visit, questions }.
 // The visit token goes with every question; a 401 means it expired, so the panel gets a new one.
@@ -77,7 +78,7 @@ async function newVisit(): Promise<string> {
   const turnstile = await turnstileToken().catch((cause) => {
     throw new Error(BOT_CHECK, { cause });
   });
-  const res = await fetch('/api/visit', {
+  const res = await fetch(apiUrl('/api/visit'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ turnstile }),

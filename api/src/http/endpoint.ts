@@ -5,12 +5,12 @@ import { readBody } from './body';
 
 // The checks every chat endpoint runs before its own work, in order: kill switch (CHAT_ENABLED),
 // body size, JSON, visit token, setup. A broken setup fails loudly with a 500.
-// Plain Request in, Response out, so the same handlers run in the Hono server and in Azure Functions.
+// Plain Request in, Response out: the Hono server (src/server.ts) routes to these.
 
 /** A status and a JSON body, or a stream of server-sent events (always a 200). */
 export type Reply = [status: number, body: unknown] | Readable;
 
-/** console fits, and so does the Functions InvocationContext. */
+/** console fits. */
 export interface Log {
   log(message: string, ...data: unknown[]): void;
   warn(message: string, ...data: unknown[]): void;
@@ -65,9 +65,13 @@ export function once<T>(build: () => Promise<T>): () => Promise<T> {
   };
 }
 
-/** Where the client sits in X-Forwarded-For, counted from the end: 2 on Static Web Apps (default), 1 behind Container Apps. */
-function ipHop(): number {
-  return Number(process.env.CLIENT_IP_HOP) || 2;
+/**
+ * Where the client sits in X-Forwarded-For, counted from the end: 1 on the Function App (the default). A missing or
+ * invalid setting falls back to 1, since any entry further from the end is whatever the client sent.
+ */
+export function ipHop(): number {
+  const hop = Number(process.env.CLIENT_IP_HOP);
+  return Number.isInteger(hop) && hop >= 1 ? hop : 1;
 }
 
 export function endpoint<T>(spec: Endpoint<T>): Handler {

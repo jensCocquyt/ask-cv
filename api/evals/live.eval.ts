@@ -1,5 +1,5 @@
 import { generateText, Output } from 'ai';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -13,12 +13,13 @@ import type { ChatReply } from '../src/chat/types';
 import { checkGate, checkReply, loadCases, loadEvalContent, needsAnswer, type EvalCase } from './cases';
 
 // Live part of the eval: `npm --prefix api run eval`. Calls the real gate and answer model in Foundry.
-// Settings come from the environment, else from api/local.settings.json. A model that isn't configured is skipped.
+// Settings come from the environment, else from api/.env. A model that isn't configured is skipped.
 
 function settings(): Record<string, string | undefined> {
-  const file = path.resolve(__dirname, '../local.settings.json');
-  const local = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')).Values ?? {}) : {};
-  return { ...local, ...process.env };
+  const file = path.resolve(__dirname, '../.env');
+  // loadEnvFile never overwrites a variable that is already set.
+  if (existsSync(file)) process.loadEnvFile(file);
+  return process.env;
 }
 
 const env = settings();
@@ -139,5 +140,5 @@ describe.skipIf(!gate && !answer)('eval (live models)', () => {
 });
 
 it.skipIf(gate || answer)('needs Foundry settings', () => {
-  throw new Error('Set the Foundry keys in the environment or api/local.settings.json (see README).');
+  throw new Error('Set the Foundry keys in the environment or api/.env (see README).');
 });

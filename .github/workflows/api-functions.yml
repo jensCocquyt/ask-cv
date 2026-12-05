@@ -1,0 +1,80 @@
+name: API function
+
+# Builds the API package for Azure Functions (Flex Consumption) on every pull request. On main, once the
+# function app exists (repo variable FUNCTION_APP_NAME), deploys it there.
+
+on:
+  push:
+    branches: [main]
+    paths: [api/**, docs/content.json, .github/workflows/api-functions.yml]
+  pull_request:
+    branches: [main]
+    paths: [api/**, docs/content.json, .github/workflows/api-functions.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-functions-${{ github.ref }}
+  # Never cancel a deploy on main halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Build, then keep only what runs
+        working-directory: api
+        run: |
+          npm ci
+          npm run build
+          npm prune --omit=dev
+          mkdir -p ../package
+          cp -r host.json package.json dist content node_modules ../package/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api-package
+          path: package
+          include-hidden-files: true
+          retention-days: 7
+
+  deploy:
+    needs: package
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.FUNCTION_APP_NAME != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDC login to Azure
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: api-package
+          path: package
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ vars.FUNCTION_APP_NAME }}
+          package: package
+          sku: flexconsumption
+      - name: Check that the API answers
+        env:
+          APP: ${{ vars.FUNCTION_APP_NAME }}
+          GROUP: ${{ vars.FUNCTION_APP_RESOURCE_GROUP }}
+        run: |
+          API_URL="https://$(az functionapp show --name "$APP" --resource-group "$GROUP" --query properties.defaultHostName --output tsv)"
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS "$API_URL/api/health" | grep -q '"ok"'; then echo "API is up at $API_URL/api/health"; exit 0; fi
+            sleep 10
+          done
+          echo "No answer from $API_URL/api/health" >&2
+          exit 1

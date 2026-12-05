@@ -21,18 +21,19 @@ describe('visit token', () => {
 });
 
 describe('client IP', () => {
-  it('takes the address Static Web Apps saw, not its own proxy, without the port', () => {
-    // As measured on a preview: the client, then Azure's proxy.
-    expect(clientIp('172.214.47.41:13409, 20.36.144.196:26372')).toBe('172.214.47.41');
-    // A forged entry from the client comes first and is ignored.
-    expect(clientIp('1.2.3.4, 172.214.47.41:13410, 20.36.144.196:53373')).toBe('172.214.47.41');
-    expect(clientIp('[2001:db8::1]:443, 20.36.144.196:26372')).toBe('2001:db8::1');
-    expect(clientIp('2001:db8::1, 20.36.144.196:26372')).toBe('2001:db8::1');
-    // One hop only, as with the Functions host run locally.
-    expect(clientIp('203.0.113.7:51234')).toBe('203.0.113.7');
+  it('takes the last entry, which the Function App added, without the port', () => {
+    // As measured on the Function App: a forged entry from the client, then the client with a port.
+    expect(clientIp('6.6.6.6, 203.0.113.9:59358')).toBe('203.0.113.9');
+    expect(clientIp('6.6.6.6, 203.0.113.9')).toBe('203.0.113.9');
+    expect(clientIp('6.6.6.6, [2001:db8::1]:443')).toBe('2001:db8::1');
+    expect(clientIp('6.6.6.6, 2001:db8::1')).toBe('2001:db8::1');
     expect(clientIp(null)).toBeUndefined();
-    // Container Apps: the client is the last entry, anything before it is forged.
-    expect(clientIp('6.6.6.6, 203.0.113.9', 1)).toBe('203.0.113.9');
+  });
+
+  it('counts from the end when told to', () => {
+    expect(clientIp('1.2.3.4, 172.214.47.41:13410, 20.36.144.196:53373', 2)).toBe('172.214.47.41');
+    // Fewer entries than that: the one hop in front of us.
+    expect(clientIp('203.0.113.7:51234', 2)).toBe('203.0.113.7');
   });
 
   it('is stored as a keyed hash', () => {

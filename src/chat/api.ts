@@ -1,5 +1,6 @@
 import type { ChatReply, ChatRequest } from '@api/chat/types';
 import { BOT_CHECK_FAILED, NO_ANSWER } from './copy';
+import { apiUrl } from './apiUrl';
 import { BOT_CHECK, visitToken } from './visit';
 
 export type Question = Omit<ChatRequest, 'visit'>;
@@ -13,11 +14,11 @@ const botCheckFailed: ChatReply = { ...noAnswer, answer: BOT_CHECK_FAILED };
 export function warmUp() {
   if (mock) return;
   // A stored visit skips /api/visit, so this is what wakes an API that went idle.
-  fetch('/api/health').catch(() => {});
+  fetch(apiUrl('/api/health')).catch(() => {});
   visitToken().catch(() => {});
 }
 
-// What Static Web Apps returns when the function host didn't come up (a cold start). 503 is the chat switched off.
+// What Azure's front end returns when the API host didn't come up in time (a cold start). 503 is the chat switched off.
 const NOT_STARTED = new Set([500, 502, 504]);
 const RETRY_MS = 1000;
 // A slower failure has used up the visitor's patience: no second wait on top.
@@ -100,7 +101,7 @@ async function post(path: string, body: object) {
 }
 
 function postWith(path: string, body: object, visit: string) {
-  return fetch(path, {
+  return fetch(apiUrl(path), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ visit, ...body }),

@@ -34,12 +34,10 @@ export function readVisit(token: unknown, secret: string, maxHours: number, now 
 }
 
 /**
- * The client IP, without the port. Behind Static Web Apps (measured on a preview, 2026-12-03) the header is
- * "<client>:<port>, <Azure's own proxy>:<port>", so fromEnd is 2. Container Apps should append the client last, so 1
- * (not yet measured: check with LOG_FORWARDED_FOR, see the README).
- * Anything before that came from the client and can be forged.
+ * The client IP, without the port. The Function App (Flex Consumption) appends the client last, with a port
+ * (measured 2026-12-04), so fromEnd is 1. Anything before that came from the client and can be forged.
  */
-export function clientIp(forwardedFor: string | null, fromEnd = 2): string | undefined {
+export function clientIp(forwardedFor: string | null, fromEnd = 1): string | undefined {
   const hops = forwardedFor?.split(',').map((hop) => hop.trim()).filter(Boolean) ?? [];
   // Earlier entries are whatever the client sent. A single entry is what the one hop in front of us saw (run locally).
   const client = hops.at(-fromEnd) ?? hops.at(-1);

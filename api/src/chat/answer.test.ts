@@ -73,6 +73,11 @@ describe('groundReply', () => {
     expect(out?.passages).toEqual(['experience.orise.what-you-built']);
   });
 
+  it('gives no answer when check_job_fit found no requirements, rather than the model\'s own list', () => {
+    const own = [{ text: 'Anything', evidence: 'backed' as const, passage_ids: ['experience.orise.what-you-built'] }];
+    expect(groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: own }), content, [])).toBeNull();
+  });
+
   it('holds the job-match list to ten short requirements', () => {
     const fit = Array.from({ length: 30 }, (_, i) => ({ text: `Requirement ${i} ${'x'.repeat(500)}`, evidence: 'none' as const, passage_ids: [] }));
     const listed = groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: [] }), content, fit)?.reply.requirements ?? [];
@@ -373,6 +378,7 @@ describe('check_job_fit', () => {
     const fetchFn = jobMatchFetch(1, { checkFails: true });
     const out = await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: 'Fit for this role?', history: [] });
     expect(out.fit).toBeUndefined();
+    expect(out.fitError).toContain('bad');
     expect(out.reply?.answer).toBe(verdict.answer);
     const last = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
     expect(JSON.stringify(last.messages)).toContain('The check failed');

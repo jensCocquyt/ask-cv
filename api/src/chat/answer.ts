@@ -39,8 +39,10 @@ export interface Answer {
   reply: ModelReply | null;
   /** Every model call of the question, the job-fit check included. */
   usage: Usage;
-  /** The requirements from check_job_fit, when the model called it. */
+  /** The requirements from check_job_fit, when the model called it and it worked. */
   fit?: FitRequirement[];
+  /** Why check_job_fit failed, when it did. The model then wrote the list itself. */
+  fitError?: string;
 }
 
 /**
@@ -141,12 +143,13 @@ export function answerModel(
     const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking]);
     const usage = tokens(total);
     const fit = checked?.requirements ?? undefined;
+    const fitError = checked?.error;
     if (checked) {
       usage.input_tokens += checked.usage.input_tokens;
       usage.output_tokens += checked.usage.output_tokens;
     }
-    if (finish === 'content-filter') return { reply: null, usage, fit };
-    return { reply: await result.output, usage, fit };
+    if (finish === 'content-filter') return { reply: null, usage, fit, fitError };
+    return { reply: await result.output, usage, fit, fitError };
   };
 }
 
@@ -264,8 +267,8 @@ export function groundReply(reply: ModelReply, content: CompiledContent, fit?: F
       return passages.length ? { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages } : null;
     }
     case 'checked_against_cv': {
-      // The list from check_job_fit wins over one the model wrote itself.
-      const listed = fit?.length ? fit : reply.requirements;
+      // The list from check_job_fit wins over one the model wrote itself, even an empty one ("No answer").
+      const listed = fit ?? reply.requirements;
       if (!listed.length) return null;
       const passages = new Set<string>();
       // The list comes from a model that read a visitor's text: held to the prompt's limits here, whatever it wrote.

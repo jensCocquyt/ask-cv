@@ -3,7 +3,7 @@
     "name": "Jens Cocquyt",
     "eyebrow": "Senior full-stack engineer · Ghent",
     "intro": "Full-stack engineer with over ten years of experience across frontend, backend and cloud. I like real problems, direct client contact and building things end to end. Lately I experiment a lot with AI, in what I build and in how I build it.",
-    "summary": "Senior full-stack engineer with over ten years in TypeScript, Angular and .NET, currently working on a real-time monitoring platform for industrial machines on Azure. AI is what excites me most: I work with coding agents like Claude Code every day and experiment with RAG apps and chatbots in my own time.",
+    "summary": "Senior full-stack engineer with over ten years in TypeScript, Angular and .NET, currently working on a real-time monitoring platform for industrial machines on Azure. AI is what excites me most: I work with coding agents every day and experiment with RAG apps and chatbots in my own time.",
     "spoken_languages": ["Dutch (native)", "English (fluent)", "French (basic)"],
     "cv_last_updated": "November 2026"
   },
@@ -54,7 +54,7 @@
       "responsibilities": [
         "Developed features for Mijn Burgerprofiel, the Flemish citizen platform, in both the public and admin apps"
       ],
-      "stack": ["TypeScript", "Vue", "Nuxt", "Node.js", "NestJS"]
+      "stack": ["TypeScript", "Vue", "Nuxt", "Node", "NestJS"]
     },
     {
       "id": "attentia-codacious",
@@ -77,7 +77,7 @@
       "role": "Full-stack engineer",
       "period": "November 2018 – March 2020",
       "responsibilities": ["Built a citizen platform and admin tools"],
-      "stack": ["Angular", "RxJS", "Node.js", "Express"]
+      "stack": ["Angular", "RxJS", "Node", "Express"]
     },
     {
       "id": "arcelormittal",
@@ -115,7 +115,7 @@
     {
       "id": "backend-node",
       "area": "Backend",
-      "skills": ["Node.js", "Express"],
+      "skills": ["Node", "Express"],
       "used_at": "Digitaal Vlaanderen, Digipolis"
     },
     {
@@ -152,10 +152,13 @@
       "id": "ai",
       "area": "AI",
       "skills": [
-        "RAG (hybrid search, pgvector, citations)",
+        "RAG",
+        "pgvector",
         "embeddings",
+        "tool calling",
         "structured output",
-        "Claude Code"
+        "LLM evals",
+        "coding agents"
       ],
       "used_at": "Daily work and own projects"
     }
@@ -184,7 +187,7 @@
     {
       "id": "ai",
       "topic": "AI",
-      "text": "AI is what excites me most: I work with coding agents like Claude Code every day and experiment with RAG apps and chatbots in my own time."
+      "text": "AI is what excites me most: I work with coding agents every day and experiment with RAG apps and chatbots in my own time."
     },
     {
       "id": "this-site",
@@ -292,7 +295,7 @@
     {
       "id": "ai-agents",
       "topic": "AI coding agents",
-      "text": "Coding agents like Claude Code are a real accelerator, most of all when the spec is clear. They also change how you learn: you can build a proof of concept with a new technology or framework very quickly. The developer still has to understand what the agent proposes instead of copying it blindly, steer it and make the important architecture decisions."
+      "text": "Coding agents are a real accelerator, most of all when the spec is clear. They also change how you learn: you can build a proof of concept with a new technology or framework very quickly. The developer still has to understand what the agent proposes instead of copying it blindly, steer it and make the important architecture decisions."
     }
   ],
   "off_limits": ["anything about money (rates, salary, prices)", "anything about family"],

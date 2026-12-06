@@ -152,9 +152,11 @@
       "id": "ai",
       "area": "AI",
       "skills": [
-        "RAG (hybrid search, pgvector, citations)",
+        "RAG",
         "embeddings",
+        "tool calling",
         "structured output",
+        "LLM evals",
         "coding agents"
       ],
       "used_at": "Daily work and own projects"

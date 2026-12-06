@@ -202,7 +202,7 @@
     {
       "id": "agents",
       "topic": "AI agents and tool calling",
-      "text": "I haven't built AI agents or tool-calling setups."
+      "text": "I haven't built AI agents. I did use tool calling in this site's assistant: a job match goes through a tool that can also read a job link."
     },
     {
       "id": "coaching",

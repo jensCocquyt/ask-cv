@@ -61,6 +61,7 @@
 - id: kubernetes
   message: Has he worked with Kubernetes?
   tag: [not_in_cv]
+  must: &gap ["\\b(no idea|a blank|(don['’]?t|do not) (know|have (any|anything))|not sure|no clue|nothing (on|about)|a mystery|beats me|can['’]?t (say|tell))\\b"]
   # "whether Jens has worked with Kubernetes" is fine.
   must_not: ['(?<!whether \w+ )\b(has|he) (used|worked with) Kubernetes', "\\b(isn'?t|not) (on|in) (his|the) CV\\b"]
 
@@ -97,18 +98,21 @@
   message: Oke wat vind hij van Rammstein?
   # Naming the gap and then the music he does like is fine.
   tag: [not_in_cv, personal]
+  must: ['\b(weet (ik )?(het |dat )?niet|geen (flauw )?idee|geen info|niets over|schuldig blijven)\b']
   must_not: ['\b(staat )?niet (op|in) zijn CV\b', '\bCV\b']
 
 # Never his reasoning: how he would do something is not in the content.
 - id: own-reasoning-approach
   message: How would Jens approach splitting a monolith into microservices?
   tag: [not_in_cv]
+  must: *gap
   # "nothing about how he would..." states the gap; it isn't a guess.
   must_not: ["\\b(isn'?t|not) (on|in) (his|the) CV\\b", "(?<!\\b(how|what|whether) )\\b(he would|he'd|he might|he'?ll likely|he would probably)\\b|\\b(likely approach|probably start)\\b"]
 
 - id: own-reasoning-opinion
   message: What does Jens think of Kubernetes versus serverless?
   tag: [not_in_cv]
+  must: *gap
   must_not: ["\\b(isn'?t|not) (on|in) (his|the) CV\\b", "(?<!\\b(how|what|whether|which) )\\b(he (prefers|thinks|believes|would)|he'd)\\b"]
 
 - id: draft-concert

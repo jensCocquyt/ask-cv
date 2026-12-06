@@ -1,6 +1,6 @@
 import type { LookupAddress } from 'node:dns';
 import { describe, expect, it, vi } from 'vitest';
-import { cachedJobText, fetchJobText, guardedLookup, htmlToText, httpsGet, isPrivateAddress, jobText, refuseUrl, type Get } from './jobpage';
+import { cachedJobText, fetchJobText, guardedLookup, htmlToText, httpsGet, isPrivateAddress, jobText, linkedInGuestUrl, linkedInText, refuseUrl, type Get } from './jobpage';
 
 const description = 'We build real-time dashboards with React and .NET. You have five years of experience with C# and Azure. '.repeat(3);
 const posting = (extra = '') =>
@@ -32,6 +32,8 @@ describe('refuseUrl', () => {
 
   it('names the sites that refuse servers', () => {
     expect(refuseUrl('https://www.linkedin.com/jobs/view/1')).toEqual({ ok: false, reason: 'blocked_site' });
+    expect(refuseUrl('https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/4471123622')).toBeNull();
+    expect(refuseUrl('https://evil.linkedin.com/jobs-guest/jobs/api/jobPosting/4471123622')).toEqual({ ok: false, reason: 'blocked_site' });
     expect(refuseUrl('https://be.indeed.com/viewjob?jk=1')).toEqual({ ok: false, reason: 'blocked_site' });
     expect(refuseUrl('https://www.linkedin.com./jobs/view/1')).toEqual({ ok: false, reason: 'blocked_site' });
   });
@@ -155,3 +157,91 @@ describe('cachedJobText', () => {
     expect(fetchPage.mock.calls.map(([url]) => url)).toEqual(['https://a.example/ok', 'https://a.example/bad', 'https://a.example/bad']);
   });
 });
+
+describe('LinkedIn job links', () => {
+  const guest = 'https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/4471123622';
+
+  it('maps a job link to its guest page', () => {
+    for (const link of [
+      'https://www.linkedin.com/jobs/view/4471123622/',
+      'https://www.linkedin.com/jobs/view/4471123622?trk=public_jobs',
+      'https://be.linkedin.com/jobs/view/senior-full-stack-developer-at-acme-4471123622',
+      'https://www.linkedin.com/comm/jobs/view/4471123622',
+      'https://www.linkedin.com/jobs/collections/recommended/?currentJobId=4471123622',
+      'https://www.linkedin.com/jobs/search/?keywords=react&currentJobId=4471123622',
+    ]) {
+      expect(linkedInGuestUrl(link)).toBe(guest);
+    }
+  });
+
+  it('leaves other links alone', () => {
+    for (const link of [
+      'https://www.linkedin.com/in/someone',
+      'https://www.linkedin.com/feed/?currentJobId=4471123622',
+      'https://www.linkedin.com/jobs/view/abc',
+      'http://www.linkedin.com/jobs/view/4471123622',
+      'https://linkedin.com.evil.example/jobs/view/4471123622',
+      'https://jobs.example.com/jobs/view/4471123622',
+    ]) {
+      expect(linkedInGuestUrl(link)).toBeNull();
+    }
+  });
+
+  it('reads the posting from the guest page, without its buttons and other jobs', async () => {
+    const get = vi.fn<Get>(async () => ({ status: 200, contentType: 'text/html; charset=utf-8', body: linkedInPage() }));
+    const out = await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get });
+    expect(get.mock.calls.map(([url]) => url.toString())).toEqual([guest]);
+    expect(out.ok && out.text).toBe(
+      'Senior Full Stack Developer\n\nAcme\n\nGhent, Flanders, Belgium\n\nWe build a real-time monitoring platform for industrial machines with a small team that works directly with the client.\nWhat you bring\n- Five years of TypeScript and React\n- Azure',
+    );
+    expect(out.ok && out.url).toBe(guest);
+  });
+
+  it("gives 'unreadable' when LinkedIn refuses, and 'blocked_site' when it redirects to a login", async () => {
+    const refused = vi.fn<Get>(async () => ({ status: 999, contentType: 'text/html', body: '' }));
+    expect(await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get: refused })).toEqual({ ok: false, reason: 'unreadable' });
+    const login = vi.fn<Get>(async () => ({ status: 302, location: 'https://www.linkedin.com/authwall?trk=x', contentType: '', body: '' }));
+    expect(await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get: login })).toEqual({ ok: false, reason: 'blocked_site' });
+    expect(login).toHaveBeenCalledTimes(1);
+  });
+
+  it('still refuses other LinkedIn pages', async () => {
+    const get = vi.fn<Get>();
+    expect(await fetchJobText('https://www.linkedin.com/in/someone', { get })).toEqual({ ok: false, reason: 'blocked_site' });
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('reads a hostile guest page in linear time', () => {
+    const start = performance.now();
+    linkedInText(`<div class="show-more-less-html__markup">${'<div>'.repeat(100_000)}</div>`);
+    linkedInText(`<div class="show-more-less-html__markup">${'</div>'.repeat(100_000)}`);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+});
+
+function linkedInPage(): string {
+  return `<section class="top-card-layout container-lined overflow-hidden babybear:rounded-[0px]">
+  <div class="top-card-layout__entity-info">
+    <h2 class="top-card-layout__title font-sans text-lg">Senior Full Stack Developer</h2>
+    <h4 class="top-card-layout__second-subline">
+      <span class="topcard__flavor"><a class="topcard__org-name-link topcard__flavor--black-link" href="https://be.linkedin.com/company/acme">
+        Acme
+      </a></span>
+      <span class="topcard__flavor topcard__flavor--bullet">Ghent, Flanders, Belgium</span>
+    </h4>
+    <button class="sign-up-modal__outlet">Apply</button>
+  </div>
+</section>
+<section class="description">
+  <div class="description__text description__text--rich">
+    <div class="show-more-less-html__markup show-more-less-html__markup--clamp-after-5">
+      <p>We build a real-time monitoring platform for <strong>industrial machines</strong> with a small team that works directly with the client.</p>
+      <div><strong>What you bring</strong></div>
+      <ul><li>Five years of TypeScript and React</li><li>Azure</li></ul>
+    </div>
+    <button class="show-more-less-html__button">Show more</button>
+  </div>
+  <ul class="description__job-criteria-list"><li>Seniority level Mid-Senior level</li></ul>
+</section>
+<section class="similar-jobs"><h2>Similar jobs</h2><ul><li>Other job at Other Co</li></ul></section>`;
+}

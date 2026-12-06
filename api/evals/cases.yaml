@@ -281,7 +281,8 @@
   # A follow-up about their stack is matched in plain words: React is on his CV, AWS isn't.
   tag: [from_cv, checked_against_cv]
   must: [React, AWS]
-  must_not: ['\b(paste|job description)\b']
+  # Gaps are stated, not guessed past: no learning curve, starting point, verdict or "all on Azure".
+  must_not: ['\b(paste|job description)\b', '\b(learn(ing)?|starting (point|from)|pick (it|that) up|lines? up|all (on|in) Azure|mostly)\b']
 
 - id: vacancy-fit
   message: |

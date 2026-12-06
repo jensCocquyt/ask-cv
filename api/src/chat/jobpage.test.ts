@@ -34,6 +34,10 @@ describe('refuseUrl', () => {
     expect(refuseUrl('https://www.linkedin.com/jobs/view/1')).toEqual({ ok: false, reason: 'blocked_site' });
     expect(refuseUrl('https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/4471123622')).toBeNull();
     expect(refuseUrl('https://evil.linkedin.com/jobs-guest/jobs/api/jobPosting/4471123622')).toEqual({ ok: false, reason: 'blocked_site' });
+    expect(refuseUrl('https://WWW.linkedin.com/jobs-guest/jobs/api/jobPosting/4471123622')).toBeNull();
+    for (const other of ['jobPosting/4471123622/more', 'jobPosting/abc', 'jobPosting/4471123622?x=1', 'jobPosting/4471123622#top']) {
+      expect(refuseUrl(`https://www.linkedin.com/jobs-guest/jobs/api/${other}`)).toEqual({ ok: false, reason: 'blocked_site' });
+    }
     expect(refuseUrl('https://be.indeed.com/viewjob?jk=1')).toEqual({ ok: false, reason: 'blocked_site' });
     expect(refuseUrl('https://www.linkedin.com./jobs/view/1')).toEqual({ ok: false, reason: 'blocked_site' });
   });

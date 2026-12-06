@@ -38,6 +38,11 @@ export function linkedInGuestUrl(raw: string): string | null {
   return id && /^\d{5,15}$/.test(id) ? LINKEDIN_GUEST + id : null;
 }
 
+/** True only for the exact guest address of one job: no other path, no query. */
+function isLinkedInGuest(url: URL): boolean {
+  return url.hostname === 'www.linkedin.com' && /^\/jobs-guest\/jobs\/api\/jobPosting\/\d{5,15}$/.test(url.pathname) && !url.search && !url.hash;
+}
+
 const PRIVATE = new BlockList();
 for (const [net, prefix] of [
   ['0.0.0.0', 8],
@@ -95,7 +100,7 @@ export function refuseUrl(raw: string): JobPage | null {
   if (url.protocol !== 'https:' || (url.port && url.port !== '443') || url.username || url.password) return { ok: false, reason: 'not_allowed' };
   const host = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
   if (isIP(host)) return { ok: false, reason: 'not_allowed' };
-  if (url.toString().startsWith(LINKEDIN_GUEST) && host === 'www.linkedin.com') return null;
+  if (isLinkedInGuest(url)) return null;
   if (BLOCKED_SITES.some((site) => site.test(host))) return { ok: false, reason: 'blocked_site' };
   return null;
 }
@@ -174,7 +179,7 @@ export async function fetchJobText(raw: string, { get = httpsGet, signal }: { ge
         continue;
       }
       if (res.status !== 200 || !/^(text\/html|application\/xhtml\+xml)\b/i.test(res.contentType)) return { ok: false, reason: 'unreadable' };
-      const text = url.startsWith(LINKEDIN_GUEST) ? linkedInText(res.body) : jobText(res.body);
+      const text = isLinkedInGuest(new URL(url)) ? linkedInText(res.body) : jobText(res.body);
       // Normalised, so the URL is percent-encoded: no quote or bracket in it.
       return text ? { ok: true, url: new URL(url).toString(), text } : { ok: false, reason: 'unreadable' };
     }

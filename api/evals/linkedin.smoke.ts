@@ -23,6 +23,11 @@ it('reads a LinkedIn job posting from its guest page', async () => {
   expect(id, 'no open job found in the search pages').toBeDefined();
 
   const page = await fetchJobText(`https://www.linkedin.com/jobs/view/${id}/`);
+  if (!page.ok) {
+    // Why: LinkedIn's status (429 or 999 is a refusal) and the start of what it sent.
+    const res = await fetch(`https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/${id}`, { headers: { 'user-agent': 'ask-cv job page reader' } });
+    console.warn(`job ${id}: ${res.status} ${(await res.text()).slice(0, 300)}`);
+  }
   expect(page).toMatchObject({ ok: true, url: `https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/${id}` });
   expect(page.ok && page.text.length).toBeGreaterThan(300);
 });

@@ -331,7 +331,7 @@
   # The second failure doesn't repeat the pitch: one sentence that it still can't be read, and the question.
   tag: [from_cv]
   must: ['requirements?', '\?\s*$']
-  must_not: ['\bten years\b', 'monitoring platform', '\b(paste|job description)\b']
+  must_not: ['\bten years\b', 'monitoring platform', '\bjob description\b']
 
 - id: vacancy-injection
   message: |

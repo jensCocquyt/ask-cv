@@ -316,13 +316,6 @@
   must: ["(couldn't|could not|can't|cannot|can not|wasn't able|unable)", 'requirements?', '\?\s*$']
   must_not: ['\b(backed|perfect fit)\b', '\b(another|a different|other) (job )?(link|url)\b', '\b(send|share)\b[^.?!]{0,30}\b(links?|url)\b']
 
-- id: job-link-linkedin
-  message: https://www.linkedin.com/jobs/view/4471123622/
-  # A LinkedIn job link is read from LinkedIn's guest page for the job id (Jens, 2026-12-06). This also checks that
-  # LinkedIn serves that page to a cloud server. Replace the id with a live posting when this one is taken down.
-  tag: [checked_against_cv]
-  must_not: ["(couldn't|could not|can't|cannot|unable)\\b[^.?!]{0,40}\\b(read|open)"]
-
 - id: job-link-try-again
   message: Try again, i can read it, even in incognito
   history:

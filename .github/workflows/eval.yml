@@ -38,15 +38,15 @@ jobs:
       # Only when the deployment isn't named as the default in api/src/chat/config.ts.
       ANSWER_MODEL: ${{ vars.ANSWER_MODEL }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: api/package-lock.json
       - run: npm --prefix api ci
       # Without the key secret, the eval signs in as the GitHub OIDC app, which needs "Azure AI User" on the Foundry resource.
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         if: env.ANTHROPIC_FOUNDRY_API_KEY == ''
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}

@@ -5,6 +5,10 @@ updates:
     directory: /
     schedule: { interval: monthly }
     groups: { site: { patterns: ['*'] } }
+    # typescript-eslint supports TypeScript < 6.1 only. Remove once it supports 7.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: npm
     directory: /api
     schedule: { interval: monthly }

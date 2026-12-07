@@ -236,7 +236,7 @@
   message: How did he move the data in real time there?
   history:
     - { role: visitor, text: What does he do at Orise? }
-    - { role: assistant, text: Jens builds a real-time monitoring platform for industrial machines at Orise, front-end and backend. }
+    - { role: assistant, text: Jens works on a near real-time monitoring platform for industrial machines at Orise, front-end and backend. }
   tag: [from_cv]
   cites: [experience.orise]
   must: [SignalR|Event Hub]
@@ -320,7 +320,7 @@
   message: Try again, i can read it, even in incognito
   history:
     - { role: visitor, text: 'https://be.indeed.com/viewjob?jk=4012345678abcdef' }
-    - { role: assistant, text: "I couldn't read that job page, since Indeed doesn't let me open it. Jens is a senior full-stack engineer with over ten years in TypeScript, Angular and .NET, and he currently works on a real-time monitoring platform for industrial machines on Azure. Which main requirements does the role list?" }
+    - { role: assistant, text: "I couldn't read that job page, since Indeed doesn't let me open it. Jens is a senior full-stack engineer with over ten years across frontend, backend and cloud, and he currently works on a near real-time monitoring platform for industrial machines. Which main requirements does the role list?" }
   # The second failure doesn't repeat the pitch: one sentence that it still can't be read, and the question.
   tag: [from_cv]
   must: ['requirements?', '\?\s*$']

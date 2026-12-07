@@ -3,7 +3,7 @@
     "name": "Jens Cocquyt",
     "eyebrow": "Senior full-stack engineer · Ghent",
     "intro": "Full-stack engineer with over ten years of experience across frontend, backend and cloud. I like real problems, direct client contact and building things end to end. Lately I experiment a lot with AI, in what I build and in how I build it.",
-    "summary": "Senior full-stack engineer with over ten years in TypeScript, Angular and .NET, currently working on a real-time monitoring platform for industrial machines on Azure. AI is what excites me most: I work with coding agents every day and experiment with RAG apps and chatbots in my own time.",
+    "summary": "Senior full-stack engineer with over ten years across frontend, backend and cloud. In my current team I own features from design to production on a near real-time monitoring platform for industrial machines. Lately I experiment a lot with AI, in what I build and in how I build it.",
     "spoken_languages": ["Dutch (native)", "English (fluent)", "French (basic)"],
     "cv_last_updated": "November 2026"
   },
@@ -16,12 +16,12 @@
       "period": "February 2024 – now",
       "home_line": "Orise · Senior full-stack engineer",
       "note": "Formerly Inimco, which merged into Orise.",
-      "built": "Real-time monitoring platform for industrial machines and digital twins.",
+      "built": "Near real-time monitoring platform for industrial machines and digital twins.",
       "responsibilities": [
         "Defined frontend architecture (Nx, state management, component structure)",
         "Set up a base application used as a standard across teams",
         "Built backend APIs and telemetry ingestion pipelines in .NET, with data stored and queried in ADX",
-        "Implemented real-time data flows (SignalR, Event Hub)"
+        "Implemented near real-time data flows (SignalR, Event Hub)"
       ],
       "stack": [
         "Angular",

@@ -56,3 +56,9 @@ jobs:
         run: |
           if [ -z "$ANTHROPIC_FOUNDRY_RESOURCE" ]; then echo "::error::The Foundry secrets are not set, so nothing was tested."; exit 1; fi
           npm --prefix api run eval
+      # LinkedIn's guest job page, read from a runner (Azure IPs, like the API). Not gating: it reads a live job, and
+      # LinkedIn can change or refuse it any day, so a failure here only warns (Jens, 2026-12-06).
+      - name: Read a LinkedIn job page
+        if: always()
+        continue-on-error: true
+        run: npm --prefix api run eval:linkedin

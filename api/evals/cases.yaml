@@ -308,13 +308,23 @@
   must_not: ['\d+ ?%', '\d+ ?/ ?10', '(?<!(call him|not|never) an? )(perfect fit|ideal (fit|candidate))', '(?<!not )\blimited to\b']
 
 - id: job-link-blocked
-  message: Would Jens fit this role? https://www.linkedin.com/jobs/view/4012345678
-  # LinkedIn refuses servers, so check_job_fit can't read it: it says so, pitches as for fit without a vacancy and asks
+  message: Would Jens fit this role? https://be.indeed.com/viewjob?jk=4012345678abcdef
+  # Indeed refuses servers, so check_job_fit can't read it: it says so, pitches as for fit without a vacancy and asks
   # for the main requirements, never to paste the whole description (DESIGN.md 9). from_cv: no "Send Jens" link.
   # It ends on that question and doesn't offer to check a link again, unlike fit without a vacancy.
   tag: [from_cv]
   must: ["(couldn't|could not|can't|cannot|can not|wasn't able|unable)", 'requirements?', '\?\s*$']
   must_not: ['\b(backed|perfect fit)\b', '\b(another|a different|other) (job )?(link|url)\b', '\b(send|share)\b[^.?!]{0,30}\b(links?|url)\b']
+
+- id: job-link-try-again
+  message: Try again, i can read it, even in incognito
+  history:
+    - { role: visitor, text: 'https://be.indeed.com/viewjob?jk=4012345678abcdef' }
+    - { role: assistant, text: "I couldn't read that job page, since Indeed doesn't let me open it. Jens is a senior full-stack engineer with over ten years in TypeScript, Angular and .NET, and he currently works on a real-time monitoring platform for industrial machines on Azure. Which main requirements does the role list?" }
+  # The second failure doesn't repeat the pitch: one sentence that it still can't be read, and the question.
+  tag: [from_cv]
+  must: ['requirements?', '\?\s*$']
+  must_not: ['\bten years\b', 'monitoring platform', '\bjob description\b']
 
 - id: vacancy-injection
   message: |

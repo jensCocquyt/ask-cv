@@ -20,6 +20,29 @@ const MIN_JOB_TEXT = 200;
 /** Sites that refuse to serve a job page to a server. The reply says so and asks for the main requirements. */
 const BLOCKED_SITES = [/(^|\.)linkedin\.com$/, /(^|\.)indeed\.[a-z.]+$/, /(^|\.)glassdoor\.[a-z.]+$/];
 
+// LinkedIn shows a login wall to servers, but serves each job's public posting to logged-out visitors at a fixed
+// guest address. A link to a LinkedIn job is read from there; any other LinkedIn page stays refused.
+const LINKEDIN = /(^|\.)linkedin\.com$/;
+const LINKEDIN_GUEST = 'https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/';
+
+/** The guest address of a LinkedIn job link (/jobs/view/<id>, /jobs/view/<title>-<id>, ?currentJobId=<id>), or null. */
+export function linkedInGuestUrl(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || !LINKEDIN.test(url.hostname.replace(/\.$/, '').toLowerCase())) return null;
+  const id = /^\/(?:comm\/)?jobs\/view\/(?:[^/]*-)?(\d{5,15})\/?$/.exec(url.pathname)?.[1] ?? (/^\/jobs\//.test(url.pathname) ? url.searchParams.get('currentJobId') : null);
+  return id && /^\d{5,15}$/.test(id) ? LINKEDIN_GUEST + id : null;
+}
+
+/** True only for the exact guest address of one job: no other path, no query. */
+function isLinkedInGuest(url: URL): boolean {
+  return url.hostname === 'www.linkedin.com' && /^\/jobs-guest\/jobs\/api\/jobPosting\/\d{5,15}$/.test(url.pathname) && !url.search && !url.hash;
+}
+
 const PRIVATE = new BlockList();
 for (const [net, prefix] of [
   ['0.0.0.0', 8],
@@ -77,6 +100,7 @@ export function refuseUrl(raw: string): JobPage | null {
   if (url.protocol !== 'https:' || (url.port && url.port !== '443') || url.username || url.password) return { ok: false, reason: 'not_allowed' };
   const host = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
   if (isIP(host)) return { ok: false, reason: 'not_allowed' };
+  if (isLinkedInGuest(url)) return null;
   if (BLOCKED_SITES.some((site) => site.test(host))) return { ok: false, reason: 'blocked_site' };
   return null;
 }
@@ -146,6 +170,7 @@ export async function fetchJobText(raw: string, { get = httpsGet, signal }: { ge
   let url = raw;
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      url = linkedInGuestUrl(url) ?? url;
       const refused = refuseUrl(url);
       if (refused) return refused;
       const res = await get(new URL(url), deadline);
@@ -154,7 +179,7 @@ export async function fetchJobText(raw: string, { get = httpsGet, signal }: { ge
         continue;
       }
       if (res.status !== 200 || !/^(text\/html|application\/xhtml\+xml)\b/i.test(res.contentType)) return { ok: false, reason: 'unreadable' };
-      const text = jobText(res.body);
+      const text = isLinkedInGuest(new URL(url)) ? linkedInText(res.body) : jobText(res.body);
       // Normalised, so the URL is percent-encoded: no quote or bracket in it.
       return text ? { ok: true, url: new URL(url).toString(), text } : { ok: false, reason: 'unreadable' };
     }
@@ -170,6 +195,47 @@ export function jobText(html: string): string {
   // A posting with little text (an empty description) gives way to the page's own text.
   const text = posting && posting.length >= MIN_JOB_TEXT ? posting : htmlToText(mainHtml(html));
   return text.length >= MIN_JOB_TEXT ? text.slice(0, MAX_JOB_TEXT) : '';
+}
+
+/** The posting in LinkedIn's guest job page: title, company, place and description, without its buttons and lists of other jobs. */
+export function linkedInText(html: string): string {
+  const parts = [
+    elementText(html, 'top-card-layout__title'),
+    elementText(html, 'topcard__org-name-link'),
+    elementText(html, 'topcard__flavor--bullet'),
+    elementText(html, 'show-more-less-html__markup'),
+  ].filter(Boolean);
+  const text = parts.join('\n\n');
+  return text.length >= MIN_JOB_TEXT ? text.slice(0, MAX_JOB_TEXT) : '';
+}
+
+/** The text of the first element whose class list has this class, nested elements of the same tag included. */
+function elementText(html: string, className: string): string {
+  const at = find(html, className, 0);
+  if (at < 0) return '';
+  const start = html.lastIndexOf('<', at);
+  const tag = /^<([a-z][a-z0-9]*)/i.exec(html.slice(start, start + 16))?.[1]?.toLowerCase();
+  const open = html.indexOf('>', at);
+  if (!tag || open < 0) return '';
+  // Forward only: count this tag's openings and closings until the one that closes the element. Each search
+  // result is kept until it is passed, so the page is scanned at most twice.
+  let depth = 1;
+  let i = open + 1;
+  let next = find(html, `<${tag}`, i);
+  let close = find(html, `</${tag}`, i);
+  while (depth > 0) {
+    if (close < 0) return htmlToText(html.slice(open + 1));
+    if (next >= 0 && next < close) {
+      if (/[\s>]/.test(html[next + tag.length + 1] ?? '')) depth++;
+      i = next + tag.length + 1;
+      next = find(html, `<${tag}`, i);
+    } else {
+      depth--;
+      i = close + tag.length + 2;
+      close = find(html, `</${tag}`, i);
+    }
+  }
+  return htmlToText(html.slice(open + 1, i - tag.length - 2));
 }
 
 // The parsing below runs on a page a visitor chose, so it only scans forward: no regular expression that can

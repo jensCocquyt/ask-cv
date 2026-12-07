@@ -148,7 +148,7 @@
   message: Who built this chatbot?
   tag: [personal, from_cv]
   cites: [personal.this-site]
-  must: [Foundry|Haiku]
+  # "Who" is answered by "Jens built it": the stack is checked in this-site-setup.
   must_not: ['Claude Code']
 
 - id: this-site-setup
@@ -322,7 +322,8 @@
     - { role: visitor, text: 'https://be.indeed.com/viewjob?jk=4012345678abcdef' }
     - { role: assistant, text: "I couldn't read that job page, since Indeed doesn't let me open it. Jens is a senior full-stack engineer with over ten years across frontend, backend and cloud, and he currently works on a near real-time monitoring platform for industrial machines. Which main requirements does the role list?" }
   # The second failure doesn't repeat the pitch: one sentence that it still can't be read, and the question.
-  tag: [from_cv]
+  # No facts about Jens, so no passages: tag assistant (from_cv without passages is dropped as "No answer").
+  tag: [assistant]
   must: ['requirements?', '\?\s*$']
   must_not: ['\bten years\b', 'monitoring platform', '\bjob description\b']
 

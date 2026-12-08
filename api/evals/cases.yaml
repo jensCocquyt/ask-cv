@@ -323,7 +323,7 @@
   # for the main requirements, never to paste the whole description (DESIGN.md 9). from_cv: no "Send Jens" link.
   # It ends on that question and doesn't offer to check a link again, unlike fit without a vacancy.
   tag: [from_cv]
-  must: ["(couldn't|could not|can't|cannot|can not|wasn't able|unable)", 'requirements?', '\?\s*$']
+  must: ["(couldn't|could not|can't|cannot|can not|wasn't able|unable|won't let me|wouldn't let me)", 'requirements?', '\?\s*$']
   must_not: ['\b(backed|perfect fit)\b', '\b(another|a different|other) (job )?(link|url)\b', '\b(send|share)\b[^.?!]{0,30}\b(links?|url)\b']
 
 - id: job-link-try-again

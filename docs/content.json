@@ -111,21 +111,21 @@
       "area": "Backend",
       "skills": [".NET", "C#", "Entity Framework", "REST APIs"],
       "used_at": "Orise, Attentia, ArcelorMittal",
-      "years": ".NET and C# 2014–2022 and 2024–now, about 10 years; Entity Framework 2024–now"
+      "years": ".NET and C# 2014–2018, 2020–2022 and 2024–now, about 10 years; Entity Framework 2024–now"
     },
     {
       "id": "backend-node",
       "area": "Backend",
       "skills": ["Node", "Express"],
       "used_at": "Digitaal Vlaanderen, Digipolis",
-      "years": "Node 2018–2020 and 2023–2024, about 3 years; Express 2018–2020"
+      "years": "Node 2018–2020 and 2023–2024, about 2.5 years; Express 2018–2020"
     },
     {
       "id": "frontend-angular",
       "area": "Frontend",
       "skills": ["TypeScript", "Angular", "Nx", "RxJS", "NgRx"],
       "used_at": "Orise, Attentia, Digipolis, ArcelorMittal",
-      "years": "TypeScript 2014–now, about 12 years; Angular 2018–2022 and 2024–now, about 7 years; AngularJS 2014–2018; Nx 2020–2022 and 2024–now; RxJS 2018–2020; NgRx 2020–2022"
+      "years": "TypeScript 2014–2018 and 2020–now, about 10.5 years; Angular 2018–2022 and 2024–now, about 7 years; AngularJS 2014–2018; Nx 2020–2022 and 2024–now; RxJS 2018–2020; NgRx 2020–2022"
     },
     {
       "id": "frontend-vue",
@@ -145,7 +145,7 @@
       "area": "Cloud & data",
       "skills": ["Azure", "event-driven architecture", "SignalR", "Event Hub", "Service Bus", "Azure Data Explorer", "Bicep"],
       "used_at": "Orise",
-      "years": "all of these 2024–now"
+      "years": "all of these 2024–now, at Orise"
     },
     {
       "id": "databases",

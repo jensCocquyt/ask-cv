@@ -200,14 +200,17 @@ export function jobText(html: string): string {
 /**
  * The page's <main> or <article> text. When that is only a teaser (Jobat's first <article> is a small card above
  * the vacancy), the body's text from the page title on: what comes before the <h1> is search filters and menus.
+ * Without an <h1> the short text stays, and the page counts as unreadable.
  */
 function pageText(html: string): string {
   const main = htmlToText(mainHtml(html));
   if (main.length >= MIN_JOB_TEXT) return main;
-  const body = htmlToText(bodyHtml(html));
+  // Only when it can cut at the title: without one, the body is menus and footers as much as a vacancy.
   const title = headingText(html);
-  const at = title ? body.indexOf(title) : -1;
-  return at > 0 ? body.slice(at) : body;
+  if (!title) return main;
+  const body = htmlToText(bodyHtml(html));
+  const at = body.indexOf(title);
+  return at >= 0 ? body.slice(at) : main;
 }
 
 /** The text of the first <h1>, or '' when there is none. */

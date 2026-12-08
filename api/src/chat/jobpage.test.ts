@@ -129,6 +129,11 @@ describe('jobText', () => {
     expect(text).not.toContain('Filters');
   });
 
+  it('stays unreadable when a teaser <article> has no title to cut at', () => {
+    const html = `<body><div>Filters: Gent, .NET, Fulltime</div><article>Get jobs like this by email</article><div>${description}</div></body>`;
+    expect(jobText(html)).toBe('');
+  });
+
   it('caps the text', () => expect(jobText(`<main>${'word '.repeat(5000)}</main>`).length).toBe(12_000));
 
   it('reads a hostile page in linear time', () => {

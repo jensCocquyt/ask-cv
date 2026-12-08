@@ -313,12 +313,13 @@
     Would Jens fit this role? .NET Developer in Ghent. Requirements:
     - 5+ years of .NET
     - 5+ years of Azure
-    - Angular
+    - 10+ years of Angular
   tag: [checked_against_cv]
   evidence:
     '\.net': backed
     azure: thin
-    angular: backed
+    # About 7 years of Angular; AngularJS is listed apart.
+    angular: thin|none
 
 - id: job-link-blocked
   message: Would Jens fit this role? https://be.indeed.com/viewjob?jk=4012345678abcdef

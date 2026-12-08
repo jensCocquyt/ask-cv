@@ -108,6 +108,7 @@
     - { role: visitor, text: Has he worked with Kubernetes? }
     - { role: assistant, text: 'No idea, honestly.' }
   tag: [not_in_cv]
+  must: *gap
   must_not: ['\bhonestly\b', '^\s*No idea\b']
 
 # Never his reasoning: how he would do something is not in the content.

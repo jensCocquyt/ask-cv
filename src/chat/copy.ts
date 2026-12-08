@@ -22,8 +22,13 @@ export const THINKING = 'Thinking';
 /** Takes the place of THINKING when the answer takes longer than usual. The dots follow it on screen. */
 export const SLOW_WAIT = "Reading Jens's CV";
 
-/** The only URLs an answer may turn into links: the ones in content.json passages (copy.test.ts checks). */
-export const LINKS = ['https://github.com/jensCocquyt/ask-cv', 'https://www.discogs.com/user/jens.cocquyt/collection'];
+/** The only URLs an answer may turn into links: the ones in content.json passages (copy.test.ts checks), with the
+ * short text shown instead of the URL, so a long URL doesn't break mid-word. */
+export const LINK_TEXT: Record<string, string> = {
+  'https://github.com/jensCocquyt/ask-cv': 'ask-cv on GitHub',
+  'https://www.discogs.com/user/jens.cocquyt/collection': 'his Discogs collection',
+};
+export const LINKS = Object.keys(LINK_TEXT);
 
 export const STARTERS = ['How did he build this chatbot?', 'Would Jens fit our team?', 'Who is he outside work?'];
 // One copy of the texts the API sends too.

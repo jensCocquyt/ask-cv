@@ -374,6 +374,11 @@ details[open] .chevron {
   padding: var(--row-pad) 0;
 }
 
+/* Languages: one line, no date column */
+.language-row {
+  padding: var(--row-pad) 0;
+}
+
 /* Footer */
 .footer {
   display: flex;

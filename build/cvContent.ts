@@ -20,7 +20,7 @@ export function withoutDrafts<T>(value: T): T {
 
 // Single-object sections go out field by field, so a new field (a phone number, the summary) stays server side.
 const FIELDS: Record<string, string[]> = {
-  identity: ['name', 'eyebrow', 'intro', 'cv_last_updated'],
+  identity: ['name', 'eyebrow', 'intro', 'spoken_languages', 'cv_last_updated'],
   contact: ['email', 'linkedin', 'github', 'call_to_action'],
 };
 

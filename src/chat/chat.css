@@ -93,6 +93,8 @@
 }
 /* Messages */
 .chat__log {
+  /* Holds the visually hidden "You:"/"Assistant:" labels; without it they escape the scroll box and stretch the page. */
+  position: relative;
   flex: 1;
   overflow-y: auto;
   display: flex;

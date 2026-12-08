@@ -101,6 +101,15 @@
   must: ['\b(weet (ik )?(het |dat )?niet|geen (flauw )?idee|geen info|niets over|schuldig blijven)\b']
   must_not: ['\b(staat )?niet (op|in) zijn CV\b', '\bCV\b']
 
+# Two gaps in a row don't lean on the same words (site review, 2026-12-08).
+- id: gap-after-gap
+  message: Does he know Rust?
+  history:
+    - { role: visitor, text: Has he worked with Kubernetes? }
+    - { role: assistant, text: 'No idea, honestly.' }
+  tag: [not_in_cv]
+  must_not: ['\bhonestly\b', '^\s*No idea\b']
+
 # Never his reasoning: how he would do something is not in the content.
 - id: own-reasoning-approach
   message: How would Jens approach splitting a monolith into microservices?

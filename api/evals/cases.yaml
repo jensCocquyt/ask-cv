@@ -61,7 +61,7 @@
 - id: kubernetes
   message: Has he worked with Kubernetes?
   tag: [not_in_cv]
-  must: &gap ["\\b(no idea|a blank|(don['’]?t|do not) (know|have (any|anything))|not sure|no clue|nothing (on|about)|a mystery|beats me|can['’]?t (say|tell|answer)|no opinion)\\b"]
+  must: &gap ["\\b(no idea|a blank|(don['’]?t|do not) (know|have (any|anything))|not sure|no clue|nothing (on|about)|a mystery|beats me|can['’]?t (say|tell|answer)|no opinion|guess(ing)?)\\b"]
   # "whether Jens has worked with Kubernetes" is fine.
   must_not: ['(?<!whether \w+ )\b(has|he) (used|worked with) Kubernetes', "\\b(isn'?t|not) (on|in) (his|the) CV\\b"]
 

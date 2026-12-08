@@ -193,8 +193,28 @@ export async function fetchJobText(raw: string, { get = httpsGet, signal }: { ge
 export function jobText(html: string): string {
   const posting = jobPosting(html);
   // A posting with little text (an empty description) gives way to the page's own text.
-  const text = posting && posting.length >= MIN_JOB_TEXT ? posting : htmlToText(mainHtml(html));
+  const text = posting && posting.length >= MIN_JOB_TEXT ? posting : pageText(html);
   return text.length >= MIN_JOB_TEXT ? text.slice(0, MAX_JOB_TEXT) : '';
+}
+
+/**
+ * The page's <main> or <article> text. When that is only a teaser (Jobat's first <article> is a small card above
+ * the vacancy), the body's text from the page title on: what comes before the <h1> is search filters and menus.
+ */
+function pageText(html: string): string {
+  const main = htmlToText(mainHtml(html));
+  if (main.length >= MIN_JOB_TEXT) return main;
+  const body = htmlToText(bodyHtml(html));
+  const title = headingText(html);
+  const at = title ? body.indexOf(title) : -1;
+  return at > 0 ? body.slice(at) : body;
+}
+
+/** The text of the first <h1>, or '' when there is none. */
+function headingText(html: string): string {
+  const start = find(html, '<h1', 0);
+  const end = start < 0 ? -1 : find(html, '</h1', start);
+  return end < 0 ? '' : htmlToText(html.slice(start, end));
 }
 
 /** The posting in LinkedIn's guest job page: title, company, place and description, without its buttons and lists of other jobs. */
@@ -301,6 +321,10 @@ function mainHtml(html: string): string {
     const end = start < 0 ? -1 : find(html, `</${name}>`, start);
     if (end >= 0) return html.slice(start, end);
   }
+  return bodyHtml(html);
+}
+
+function bodyHtml(html: string): string {
   const body = html.search(/<body\b/i);
   return body < 0 ? html : html.slice(body);
 }

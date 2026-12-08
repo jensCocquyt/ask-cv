@@ -21,6 +21,11 @@ describe('cvContent', () => {
     }
   });
 
+  it('ships the spoken languages for the Languages section', () => {
+    const { identity } = cvContent(content) as { identity: { spoken_languages: string[] } };
+    expect(identity.spoken_languages).toEqual(content.identity.spoken_languages);
+  });
+
   it('exposes no contact field beyond email, LinkedIn and GitHub', () => {
     const { contact } = cvContent(content) as { contact: object };
     expect(Object.keys(contact).sort()).toEqual(['call_to_action', 'email', 'github', 'linkedin']);

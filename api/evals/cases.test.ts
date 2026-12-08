@@ -65,4 +65,19 @@ describe('checkReply', () => {
   });
 
   it('fails "No answer"', () => expect(checkReply(job, null)).toHaveLength(1));
+
+  it('accepts any evidence level listed with "|"', () => {
+    const either = { ...job, evidence: { kubernetes: 'thin|none' } };
+    expect(checkReply(either, reply({}))).toEqual([]);
+    expect(checkReply(either, reply({ requirements: [{ text: 'Kubernetes', evidence: 'backed' }] }))).toHaveLength(1);
+  });
+});
+
+describe('validateCases evidence', () => {
+  it('accepts listed levels and rejects unknown or non-text ones', () => {
+    const check = (evidence: unknown) => validateCases([{ id: 'x', message: 'm', evidence } as EvalCase], content).filter((p) => p.includes('evidence'));
+    expect(check({ kubernetes: 'thin|none' })).toEqual([]);
+    expect(check({ kubernetes: 'thin|bogus' })).toHaveLength(1);
+    expect(check({ kubernetes: null })).toHaveLength(1);
+  });
 });

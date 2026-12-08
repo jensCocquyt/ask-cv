@@ -68,7 +68,7 @@ export function validateCases(cases: EvalCase[], content: CompiledContent): stri
       if (!content.passages.some((p) => covers([id], p.id))) problems.push(`${at}: no passage under ${id}`);
     }
     for (const [pattern, level] of Object.entries(c.evidence ?? {})) {
-      if (!level.split('|').every((l) => EVIDENCE.includes(l as Evidence))) problems.push(`${at}: unknown evidence ${level}`);
+      if (typeof level !== 'string' || !level.split('|').every((l) => EVIDENCE.includes(l as Evidence))) problems.push(`${at}: unknown evidence ${level}`);
       problems.push(...badRegex(at, pattern));
     }
     for (const pattern of [...(c.must ?? []), ...(c.must_not ?? [])]) problems.push(...badRegex(at, pattern));

@@ -111,28 +111,28 @@
       "area": "Backend",
       "skills": [".NET", "C#", "Entity Framework", "REST APIs"],
       "used_at": "Orise, Attentia, ArcelorMittal",
-      "years": "2014–2022 and 2024–now, about 10 years"
+      "years": ".NET and C# 2014–2022 and 2024–now, about 10 years; Entity Framework 2024–now"
     },
     {
       "id": "backend-node",
       "area": "Backend",
       "skills": ["Node", "Express"],
       "used_at": "Digitaal Vlaanderen, Digipolis",
-      "years": "2018–2020 and 2023–2024, about 3 years"
+      "years": "Node 2018–2020 and 2023–2024, about 3 years; Express 2018–2020"
     },
     {
       "id": "frontend-angular",
       "area": "Frontend",
       "skills": ["TypeScript", "Angular", "Nx", "RxJS", "NgRx"],
       "used_at": "Orise, Attentia, Digipolis, ArcelorMittal",
-      "years": "TypeScript 2014–now, about 12 years; Angular 2014–2022 and 2024–now (AngularJS until 2018), about 10 years; Nx 2020–2022 and 2024–now"
+      "years": "TypeScript 2014–now, about 12 years; Angular 2014–2022 and 2024–now (AngularJS until 2018), about 10 years; Nx 2020–2022 and 2024–now; RxJS 2018–2020; NgRx 2020–2022"
     },
     {
       "id": "frontend-vue",
       "area": "Frontend",
       "skills": ["Vue", "Nuxt"],
       "used_at": "Digitaal Vlaanderen",
-      "years": "2023–2024, about 1 year"
+      "years": "Vue and Nuxt 2023–2024, about 1 year"
     },
     {
       "id": "frontend-react",
@@ -145,14 +145,14 @@
       "area": "Cloud & data",
       "skills": ["Azure", "event-driven architecture", "SignalR", "Event Hub", "Service Bus", "Azure Data Explorer", "Bicep"],
       "used_at": "Orise",
-      "years": "2024–now"
+      "years": "all of these 2024–now"
     },
     {
       "id": "databases",
       "area": "Cloud & data",
       "skills": ["SQL Server"],
       "used_at": "ArcelorMittal",
-      "years": "2018"
+      "years": "SQL Server 2018"
     },
     {
       "id": "engineering-monorepos",

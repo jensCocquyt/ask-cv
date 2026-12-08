@@ -153,10 +153,7 @@
       "area": "AI",
       "skills": [
         "RAG",
-        "pgvector",
-        "embeddings",
         "tool calling",
-        "structured output",
         "LLM evals",
         "coding agents"
       ],

@@ -19,6 +19,8 @@ export interface SkillEntry {
   area: string;
   skills: string[];
   used_at: string;
+  /** For the assistant's job match; drafts never get here (build/cvContent.ts drops them). */
+  years?: string;
 }
 
 export interface Degree {

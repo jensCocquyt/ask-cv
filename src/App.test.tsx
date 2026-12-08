@@ -61,6 +61,12 @@ describe('App', () => {
     expect(document.getElementById('experience.codacious')).not.toHaveClass('client');
   });
 
+  it('leaves draft skills off the page', () => {
+    render(<App />);
+    expect(document.body).not.toHaveTextContent('Scrum');
+    expect(content.skills.map((s) => s.id)).not.toContain('engineering-delivery');
+  });
+
   it('puts the years first on a degree row', () => {
     render(<App />);
     const degree = content.education[0];

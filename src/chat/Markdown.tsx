@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { LINKS } from './copy';
+import { LINKS, LINK_TEXT } from './copy';
 
 // The small markdown subset the answer model may use: paragraphs, "- " or "1. " lists, **bold** and the links in copy.ts LINKS.
 // Everything else stays text. React escapes it, so the model's text can never become HTML.
@@ -44,7 +44,7 @@ function inline(text: string): ReactNode[] {
     return part.split(LINK).map((bit, j) =>
       j % 2 ? (
         <a key={`${i}.${j}`} href={bit} target="_blank" rel="noopener noreferrer">
-          {bit}
+          {LINK_TEXT[bit]}
           {' '}<span className="visually-hidden">(opens in a new tab)</span>
         </a>
       ) : (

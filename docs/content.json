@@ -109,7 +109,8 @@
     {
       "id": "backend-dotnet",
       "area": "Backend",
-      "skills": [".NET", "C#", "Entity Framework", "REST APIs"],
+      "skills": [".NET", "C#", "Entity Framework"],
+      "also_used": ["REST APIs"],
       "used_at": "Orise, Attentia, ArcelorMittal",
       "years": ".NET and C# 2014–2018, 2020–2022 and 2024–now, about 10 years; Entity Framework 2024–now"
     },

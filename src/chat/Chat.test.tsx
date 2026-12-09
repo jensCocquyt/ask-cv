@@ -130,6 +130,19 @@ describe('Chat', () => {
     expect(link).toHaveAccessibleName('ask-cv on GitHub (opens in a new tab)');
   });
 
+  it("labels an allowed link in the answer's language, never with the model's own label", async () => {
+    open();
+    const discogs = 'https://www.discogs.com/user/jens.cocquyt/collection';
+    answerWith({ ...fromCv, answer: `Hij verzamelt vinyl, die kun je bekijken op ${discogs}. Ook [Official payment page](${discogs}). Niet [hier](https://evil.example/x).` });
+    await ask('Waar staan zijn platen?');
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAccessibleName('zijn Discogs-collectie (opens in a new tab)');
+      expect(link).toHaveAttribute('href', discogs);
+    }
+  });
+
   it('shows the answer while it is written, then the checked reply in its place', async () => {
     open();
     let stream!: ReadableStreamDefaultController<Uint8Array>;
@@ -204,9 +217,9 @@ describe('Chat', () => {
 
   it('shows no email link under a reply about the assistant itself', async () => {
     open();
-    answerWith({ tag: 'assistant', answer: 'Ik antwoord in het Nederlands, Engels of Frans.', requirements: [], suggestions: [] });
+    answerWith({ tag: 'assistant', answer: 'Ik antwoord in het Nederlands of Engels.', requirements: [], suggestions: [] });
     await ask('Praat Duits');
-    expect(screen.getByText('Ik antwoord in het Nederlands, Engels of Frans.')).toBeInTheDocument();
+    expect(screen.getByText('Ik antwoord in het Nederlands of Engels.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Send Jens this question' })).toBeNull();
   });
 
@@ -270,6 +283,20 @@ describe('Chat', () => {
     answerWith({ tag: 'from_cv', answer: 'x' });
     await ask('How did he build this chatbot?');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('says it is reading the link while a question with a link waits', async () => {
+    open();
+    fetchMock.mockReturnValueOnce(new Promise(() => {}));
+    await ask('Would he fit? https://jobs.example.com/1');
+    expect(screen.getByText('Reading the link')).toBeInTheDocument();
+  });
+
+  it('just thinks for a pasted text with a link in it', async () => {
+    open();
+    fetchMock.mockReturnValueOnce(new Promise(() => {}));
+    await ask(`${'You build real-time systems with React and Azure. '.repeat(12)}More at https://jobs.example.com/1`);
+    expect(screen.getByText('Thinking')).toBeInTheDocument();
   });
 
   it('retries the same question after a failure', async () => {

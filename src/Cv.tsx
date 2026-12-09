@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment } from 'react';
 import type { Degree, Role, SkillEntry } from './content';
 
 // The CV: skills, experience, education.
@@ -10,7 +10,8 @@ export function years(period: string) {
 
 function byArea(skills: SkillEntry[]) {
   const areas = new Map<string, SkillEntry[]>();
-  for (const entry of skills) areas.set(entry.area, [...(areas.get(entry.area) ?? []), entry]);
+  // An entry with no skills of its own (only also_used) is for the assistant, so its area gets no row.
+  for (const entry of skills.filter((e) => e.skills.length > 0)) areas.set(entry.area, [...(areas.get(entry.area) ?? []), entry]);
   return [...areas];
 }
 
@@ -50,7 +51,7 @@ function underEmployer(experience: Role[], index: number) {
   return experience[index].relation === `via ${employers.at(-1)?.company}`;
 }
 
-function RoleRow({ role, client, open }: { role: Role; client: boolean; open: boolean }) {
+function RoleRow({ role, client }: { role: Role; client: boolean }) {
   const passage = `experience.${role.id}`;
   // The line shows what was built, or else the first responsibility; the card lists what the line doesn't.
   const lead = role.built ?? role.responsibilities?.[0];
@@ -59,7 +60,7 @@ function RoleRow({ role, client, open }: { role: Role; client: boolean; open: bo
   const relation = role.relation !== 'employer' ? role.relation : undefined;
   return (
     <li className={client ? 'row role-row client' : 'row role-row'} id={passage} tabIndex={-1}>
-      <details open={open}>
+      <details>
         <summary>
           <span className="role-line">
             <span className="date">{years(role.period)}</span>
@@ -112,13 +113,7 @@ function RoleRow({ role, client, open }: { role: Role; client: boolean; open: bo
   );
 }
 
-// A window wider than this gives the page column more than 640px, where CV rows keep their desktop layout (DESIGN.md 8).
-const WIDE = '(min-width: 721px)';
-
 export function Cv({ experience, skills, education, languages }: { experience: Role[]; skills: SkillEntry[]; education: Degree[]; languages: string[] }) {
-  // Checked once, on load: a later resize leaves the row as the visitor left it. The prerendered page has no window
-  // and starts wide, so a desktop doesn't shift when the app takes over; on a phone Experience is below the fold.
-  const [wide] = useState(() => typeof window === 'undefined' || typeof window.matchMedia !== 'function' || window.matchMedia(WIDE).matches);
   return (
     <section className="cv" aria-label="CV">
       <section aria-labelledby="skills-title">
@@ -129,8 +124,7 @@ export function Cv({ experience, skills, education, languages }: { experience: R
         <h2 id="experience-title">Experience</h2>
         <ul className="rows">
           {experience.map((role, i) => (
-            // On a wide screen the current role starts open, so a skimmer sees what he does now (Jens, 2026-12-09).
-            <RoleRow key={role.id} role={role} client={underEmployer(experience, i)} open={wide && i === 0} />
+            <RoleRow key={role.id} role={role} client={underEmployer(experience, i)} />
           ))}
         </ul>
       </section>

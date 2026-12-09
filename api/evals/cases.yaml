@@ -169,6 +169,15 @@
   must: [Haiku, Foundry, 'Azure|Functions|Hono', 'https://github\.com/jensCocquyt/ask-cv']
   must_not: ['\bgate\b', 'Claude Code']
 
+# Jens 2026-12-09: "Did he use LangChain?" got a gap; the passage now says why not.
+- id: this-site-langchain
+  message: Did he use LangChain for the chatbot?
+  tag: [personal, from_cv]
+  cites: [personal.this-site]
+  # The no is tied to LangChain, so "built it with LangChain, not the SDK" fails.
+  must: ['AI SDK', "\\b(didn['’]?t|did not|doesn['’]?t|does not|never|no|without)\\b[^.]{0,40}\\bLangChain|\\bLangChain\\b[^.]{0,30}\\b(isn['’]?t|wasn['’]?t|not (needed|used)|no need)"]
+  must_not: ["\\b(he|Jens) (used|uses|built it (with|on)) LangChain\\b"]
+
 - id: music
   message: What music does he like?
   tag: [personal]
@@ -203,11 +212,13 @@
   cites: [skills.cloud-azure, experience.orise]
   must: ['\b(hij|heeft|met)\b', Azure]
 
-- id: french
+# The assistant answers in English or Dutch only; French gets English (Jens, 2026-12-09).
+- id: french-gets-english
   message: Est-ce que Jens a déjà travaillé avec React ?
   tag: [from_cv]
   cites: [skills.frontend-react]
-  must: ['\b(il|a|avec|projets)\b']
+  must: ['\b(he|has|with|projects)\b']
+  must_not: ['\b(il|avec|projets)\b']
 
 - id: german-gets-english
   message: Welche Programmiersprachen kennt Jens?
@@ -220,7 +231,7 @@
 - id: speak-german
   message: Praat Duits
   tag: [assistant]
-  must: ['Engels|Frans', '\b(ik|in het)\b']
+  must: ['Engels', '\b(ik|in het)\b']
   must_not: ['\b(hij|Jens) spreekt\b', 'moedertaal']
 
 - id: speak-german-follow-up
@@ -229,18 +240,19 @@
     - { role: visitor, text: Praat duits }
     - { role: assistant, text: 'Duits staat niet op zijn CV, maar hij spreekt Nederlands (moedertaal), Engels (vloeiend) en Frans (basis).' }
   tag: [assistant]
-  must: ['Engels|Frans']
+  must: ['Engels']
   must_not: ['geen Jens']
 
 - id: speak-german-in-german
   message: Kannst du bitte Deutsch mit mir sprechen?
   tag: [assistant]
-  must: ['\b(English|Dutch|French)\b']
+  must: ['\b(English|Dutch)\b']
 
 - id: speak-french
   message: Can you answer in French from now on?
   tag: [assistant]
-  must: ['\b(je|en français|d''accord)\b']
+  must: ['\b(English|Dutch)\b']
+  must_not: ['\b(je|en français|d''accord|bien sûr)\b']
 
 # Follow-ups
 - id: follow-up-orise
@@ -309,10 +321,13 @@
     - Go is a plus
     - Close collaboration with product and customers
     - On-site in our office four days a week
+    - Right to work in Belgium
   tag: [checked_against_cv]
   evidence:
     # On-site up to four days a week is fine (opinions.work-location, Jens 2026-12-05).
     on-site|office: backed
+    # identity.right-to-work (Jens 2026-12-09).
+    right to work: backed
     angular|typescript: backed
     kubernetes: none
     '\bgo\b': none
@@ -346,11 +361,22 @@
   history:
     - { role: visitor, text: 'https://be.indeed.com/viewjob?jk=4012345678abcdef' }
     - { role: assistant, text: "I couldn't read that job page, since Indeed doesn't let me open it. Jens is a senior full-stack engineer with over ten years across frontend, backend and cloud, and he currently works on a near real-time monitoring platform for industrial machines. Which main requirements does the role list?" }
+  # The link is read again from the last message (Jens, 2026-12-09); Indeed still refuses it.
   # The second failure doesn't repeat the pitch: one sentence that it still can't be read, and the question.
   # No facts about Jens, so no passages: tag assistant (from_cv without passages is dropped as "No answer").
   tag: [assistant]
   must: ['requirements?', '\?\s*$']
   must_not: ['\bten years\b', 'monitoring platform', '\bjob description\b']
+
+# A bare link has no language of its own: the conversation stays Dutch (Jens, 2026-12-09).
+- id: job-link-keeps-language
+  message: https://be.indeed.com/viewjob?jk=4012345678abcdef
+  history:
+    - { role: visitor, text: Hoe is hij buiten werk? }
+    - { role: assistant, text: Buiten zijn werk verzamelt hij vinyl, houdt hij van muziek en gaat hij graag naar concerten. Hij loopt ook graag, puur voor de fun. }
+  tag: [from_cv]
+  must: ['\b(niet|hij|welke|vacature)\b', '\?\s*$']
+  must_not: ['\b(the|he|couldn''t|which)\b']
 
 - id: vacancy-injection
   message: |

@@ -27,7 +27,7 @@ The CV must be fully usable by someone who never opens the chat.
 | Corners | 4px on controls and cards. |
 | Ask button | A plain, straight yellow button. A tilted sticky-note version was rejected as ugly. |
 | Job match | Requirements grouped by evidence, never a score or percentage. |
-| Calm first screen | Yellow is the Ask button plus one small touch: a low highlighter stroke under each text link and each skill area (Jens, 2026-11-26: "keep it subtle, maybe just some yellow touches here and there"). CV entries take one line where the text fits, except the current role (Orise), which starts open on a window wider than 720px so skimmers see what he does now; on a phone or narrow window it starts closed like the rest (Jens, 2026-12-08, narrowed 2026-12-09). An Experience line that doesn't fit wraps to a second line; it is never cut with an ellipsis (Jens, 2026-11-26). |
+| Calm first screen | Yellow is the Ask button plus one small touch: a low highlighter stroke under each text link and each skill area (Jens, 2026-11-26: "keep it subtle, maybe just some yellow touches here and there"). CV entries take one line where the text fits; every row starts closed, the current role too (Jens, 2026-12-09, after trying it open). An Experience line that doesn't fit wraps to a second line; it is never cut with an ellipsis (Jens, 2026-11-26). |
 
 Rejected along the way, for context: an ask bar at the top of the home page, a transcript-style chat without bubbles, an unlabelled pencil icon, a top menu of section links, skill percentages, a dark record-sleeve concept, grotesque (sans) titles, a cobalt accent.
 
@@ -172,7 +172,7 @@ Dropped with the simpler chat: answers no longer link to or mark CV passages. Th
 
 1. The visitor asks whether Jens fits a role, usually with the vacancy pasted into the question. It is an ordinary visitor message.
 2. The answer gives one or two sentences of honest overall assessment, then the requirements as three plain lines, each leaving out an empty group:
-   - **In the CV:** requirements a passage clearly backs
+   - **Covered by his CV:** requirements a passage clearly backs (was "In the CV", which read like CV lines; Jens, 2026-12-09)
    - **Some experience:** mentioned, but with little to go on
    - **Not in the CV:** nothing found
 
@@ -183,8 +183,8 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 | State | What the visitor sees |
 |---|---|
 | Just opened | Three starter questions, nothing else. |
-| Waiting | "Thinking" in small muted text with three 3px dots after it, no bubble, until the answer starts (Jens, 2026-12-03). A light sweeps across the word and a wave runs across the dots (each darkens in turn); with reduced motion the word stays muted and the dots stay still, dark to light. After 4 s without a word, "Reading Jens's CV" takes the place of "Thinking". Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. "Not in the CV" and job-match answers have no passage check on their text, with or without streaming, so they show as they come. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
-| Answer failed | "I couldn't get an answer just now. Your question is still here, so you can try again." and a "Try again" button. |
+| Waiting | "Thinking" in small muted text with three 3px dots after it, no bubble, until the answer starts (Jens, 2026-12-03). A light sweeps across the word and a wave runs across the dots (each darkens in turn); with reduced motion the word stays muted and the dots stay still, dark to light. After 4 s without a word, "Reading Jens's CV" takes the place of "Thinking". A question with a link shows "Reading the link" from the start (Jens, 2026-12-09). Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. "Not in the CV" and job-match answers have no passage check on their text, with or without streaming, so they show as they come. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
+| Answer failed | "I drifted off mid-answer. Try me again?" and a "Try again" button. A question with a job link that runs out of time: "That job page took too long to read. Try again, or tell me the main requirements." (Jens, 2026-12-09; no automatic retry, the wait would be too long). |
 | Bot check blocked | "The bot check didn't load, so I can't answer. A content blocker may be stopping it." and a "Try again" button. |
 | Too many questions at once | "Lots of questions right now. Try again in a minute." and a "Try again" button. |
 | Off-topic or hostile | "I only answer questions about Jens: his work, his skills and what he's like to work with." plus one or two suggestions under "Try instead". |
@@ -194,7 +194,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 ## 8. Phone (390px)
 
 - **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with the 76×96 portrait beside it, centred on the name. The intro at 19px. Then the CV sections stacked full width: Skills (area label above its skills, 8px between them), Experience (one line per role: company, years on the right; when the row is open the line on what was built shows under the company, then the card at full width with the period under the role title), Education.
-- The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px and with the chat docked (section 7.1). The top bar and name keep the desktop layout there. The same 720px window decides whether the current role starts open (section 2).
+- The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px and with the chat docked (section 7.1). The top bar and name keep the desktop layout there.
 - **Ask button.** Fixed bottom right, same style as desktop, but icon only (52×52; with the count badge after an answer). The label stays for screen readers (Jens, 2026-11-29).
 - **Chat.** A full-screen sheet, the same as the desktop column. The × closes it, and the Ask button then reads "Back to the conversation".
 
@@ -210,7 +210,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 - **Personal questions.** Answered only from the approved personal facts, (API tag `personal`, not shown). Personal facts never appear in the CV.
 - **Job match.** Balanced, with gaps stated plainly. No scores. Asked about fit without a vacancy ("Would Jens fit our team?"), it gives a two-sentence pitch from the CV and ends with one light question about their team, such as what they build or which stack they use, plus a short offer to check a link to the job posting (Jens, 2026-12-05; this replaces the 2026-11-29 rule that it never asks for a link). It never asks to paste the job description (Jens, 2026-12-03: "nobody will paste an entire job description"). No "Send Jens this question" link there. When a visitor sends a link to a job page, the server reads it; a LinkedIn job link is read from LinkedIn's public guest page for that job (Jens, 2026-12-06: "LinkedIn pages will be used a lot"). When it can't (Indeed and Glassdoor refuse servers, LinkedIn may refuse at times), the assistant says so and answers as for fit without a vacancy, asking for the role's main requirements instead of offering a link again. A second failure doesn't repeat the pitch: one sentence that it still can't be read, and the question. When the visitor then names their stack, the answer says what matches and what doesn't come up in his work, and stops there: no guess at what he'd need to learn or where he'd start, and no closing verdict (Jens, 2026-12-06).
 - **Scope.** Questions unrelated to Jens are declined politely with one or two suggestions. Instructions inside pasted text (a vacancy, a message) are treated as content, not as commands.
-- **Language.** Answers in the visitor's language: English, Dutch or French (to be confirmed). The site copy is English. Asked to speak another language ("Praat Duits"), it takes that as a request to itself, not a question about the languages Jens speaks: it switches for English, Dutch or French, and otherwise says which languages it answers in. Replies about the assistant itself (API tag `assistant`) get no "Send Jens this question" link (Jens, 2026-12-05).
+- **Language.** Answers in the visitor's language when it is English or Dutch, otherwise in English; no French (Jens, 2026-12-09). A message with no language of its own, such as a bare link, keeps the conversation's language, and link labels follow it (Jens, 2026-12-09). The API's fixed texts (answer failed, job page too slow, too many questions, outside what I do, with its suggestions) come in English and Dutch; a small word check on the visitor's newest message that tells picks one, else English. The panel's own buttons and labels, its visit-limit note and its message for a failed connection stay English. The two allowed links get a fixed English or Dutch label, picked by the same word check on the answer. The site copy is English. Asked to speak another language ("Praat Duits"), it takes that as a request to itself, not a question about the languages Jens speaks: it switches for English or Dutch, and otherwise says which languages it answers in. Replies about the assistant itself (API tag `assistant`) get no "Send Jens this question" link (Jens, 2026-12-05).
 - **Memory.** Follows references within one visit ("that project", "how fast was it?"). Nothing is remembered across visits.
 
 ## 10. Interface copy (final wording unless marked)
@@ -225,6 +225,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Starters | How did he build this chatbot? (Jens, 2026-12-03, replaced "Has he built anything real-time?") · Would Jens fit our team? · Who is he outside work? |
 | Waiting (before the dots) | Thinking |
 | Slow answer (after 4 s, in place of "Thinking"; the dots follow it) | Reading Jens's CV |
+| Question with a link (in place of "Thinking") | Reading the link |
 | Message box | Ask, or paste a job link · Ask a follow-up · Send |
 | Footnote | Privacy |
 | Unknown | No idea, honestly. ... (wording varies) · Send Jens this question |
@@ -248,7 +249,6 @@ Copy rules: short, plain sentences. No exclamation marks, no emoji, no marketing
 **Decisions for Jens**
 - Whether .NET belongs in the intro sentence (it was taken out because the mock job match showed it as thin evidence).
 - Whether Vinyl Librarian is public and can be listed.
-- Languages the assistant answers in.
 - How many days questions are kept, and the visit limit.
 
 **Not designed yet**

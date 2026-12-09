@@ -19,8 +19,8 @@ export const TURNSTILE_PRIVACY = {
 /** Before the dots while the answer is on its way. */
 export const THINKING = 'Thinking';
 
-/** In place of THINKING while a question with a job link waits: reading the page is the slow part. */
-export const READING_JOB_PAGE = 'Reading the job page';
+/** In place of THINKING while a question with a link waits: reading the page is the slow part. */
+export const READING_LINK = 'Reading the link';
 
 /** Takes the place of THINKING when the answer takes longer than usual. The dots follow it on screen. */
 export const SLOW_WAIT = "Reading Jens's CV";
@@ -35,7 +35,7 @@ export const LINKS = Object.keys(LINK_TEXT);
 
 export const STARTERS = ['How did he build this chatbot?', 'Would Jens fit our team?', 'Who is he outside work?'];
 // One copy of the texts the API sends too.
-export { MAX_MESSAGE_CHARS, NO_ANSWER, PAGE_TIMED_OUT, limitText } from '@api/chat/copy';
+export { MAX_MESSAGE_CHARS, NO_ANSWER, limitText } from '@api/chat/copy';
 /** Shown instead of NO_ANSWER when the Cloudflare check can't run: trying again alone won't help. */
 export const BOT_CHECK_FAILED = "The bot check didn't load, so I can't answer. A content blocker may be stopping it.";
 

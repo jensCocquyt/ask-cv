@@ -1,7 +1,6 @@
 import { useEffect, useReducer, type Dispatch } from 'react';
 import type { ChatReply } from '@api/chat/types';
 import { isReply, noAnswer, postChat } from './api';
-import { NO_ANSWER, PAGE_TIMED_OUT } from './copy';
 
 export type VisitorMessage = { role: 'visitor'; text: string };
 export type Message = VisitorMessage | { role: 'assistant'; reply: ChatReply };
@@ -71,8 +70,6 @@ function reduce(visit: Visit, action: Action): Visit {
   }
 }
 
-const RETRIED = new Set([NO_ANSWER, PAGE_TIMED_OUT]);
-
 /** Sends a new question, or with no question retries the last one. */
 async function ask(visit: Visit, dispatch: Dispatch<Action>, question?: VisitorMessage) {
   if (visit.pending || visit.limited) return;
@@ -81,14 +78,7 @@ async function ask(visit: Visit, dispatch: Dispatch<Action>, question?: VisitorM
   if (last?.role !== 'visitor') return;
 
   dispatch({ type: 'ask', question });
-  const onText = (text: string) => dispatch({ type: 'text', text });
-  let reply = await postChat({ message: last.text, conversation: visit.conversation }, onText);
-  // A failed or timed-out answer is asked once more before the visitor sees it (Jens, 2026-12-09). Not "Lots of
-  // questions" or a blocked bot check: asking again at once won't help there.
-  if (RETRIED.has(reply.answer)) {
-    dispatch({ type: 'ask' });
-    reply = await postChat({ message: last.text, conversation: visit.conversation }, onText);
-  }
+  const reply = await postChat({ message: last.text, conversation: visit.conversation }, (text) => dispatch({ type: 'text', text }));
   dispatch({ type: 'reply', reply });
 }
 

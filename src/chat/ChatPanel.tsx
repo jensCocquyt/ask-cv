@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '@api/chat/types';
-import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY_BEFORE_LINK, PRIVACY_LINK, READING_JOB_PAGE, SLOW_WAIT, STARTERS, THINKING, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
+import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY_BEFORE_LINK, PRIVACY_LINK, READING_LINK, SLOW_WAIT, STARTERS, THINKING, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
 import { warmUp } from './api';
 import { Markdown } from './Markdown';
 import { questionsPerVisit } from './visit';
@@ -21,7 +21,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   const last = visit.messages.at(-1);
   const waiting = visit.pending && !visit.writing;
   const slow = useSlowWait(waiting);
-  const waitLabel = last?.role === 'visitor' && LINK.test(last.text) ? READING_JOB_PAGE : slow ? SLOW_WAIT : THINKING;
+  const waitLabel = last?.role === 'visitor' && LINK.test(last.text) ? READING_LINK : slow ? SLOW_WAIT : THINKING;
 
   useEffect(warmUp, []);
 

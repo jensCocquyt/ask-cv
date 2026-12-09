@@ -183,8 +183,8 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 | State | What the visitor sees |
 |---|---|
 | Just opened | Three starter questions, nothing else. |
-| Waiting | "Thinking" in small muted text with three 3px dots after it, no bubble, until the answer starts (Jens, 2026-12-03). A light sweeps across the word and a wave runs across the dots (each darkens in turn); with reduced motion the word stays muted and the dots stay still, dark to light. After 4 s without a word, "Reading Jens's CV" takes the place of "Thinking". A question with a link shows "Reading the job page" from the start (Jens, 2026-12-09). Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. "Not in the CV" and job-match answers have no passage check on their text, with or without streaming, so they show as they come. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
-| Answer failed | "I drifted off mid-answer. Try me again?" and a "Try again" button. A question with a job link that runs out of time: "That job page took too long to read. Try again, or tell me the main requirements." The panel asks a failed question once more by itself before it shows either (Jens, 2026-12-09). |
+| Waiting | "Thinking" in small muted text with three 3px dots after it, no bubble, until the answer starts (Jens, 2026-12-03). A light sweeps across the word and a wave runs across the dots (each darkens in turn); with reduced motion the word stays muted and the dots stay still, dark to light. After 4 s without a word, "Reading Jens's CV" takes the place of "Thinking". A question with a link shows "Reading the link" from the start (Jens, 2026-12-09). Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. "Not in the CV" and job-match answers have no passage check on their text, with or without streaming, so they show as they come. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
+| Answer failed | "I drifted off mid-answer. Try me again?" and a "Try again" button. A question with a job link that runs out of time: "That job page took too long to read. Try again, or tell me the main requirements." (Jens, 2026-12-09; no automatic retry, the wait would be too long). |
 | Bot check blocked | "The bot check didn't load, so I can't answer. A content blocker may be stopping it." and a "Try again" button. |
 | Too many questions at once | "Lots of questions right now. Try again in a minute." and a "Try again" button. |
 | Off-topic or hostile | "I only answer questions about Jens: his work, his skills and what he's like to work with." plus one or two suggestions under "Try instead". |
@@ -225,7 +225,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Starters | How did he build this chatbot? (Jens, 2026-12-03, replaced "Has he built anything real-time?") · Would Jens fit our team? · Who is he outside work? |
 | Waiting (before the dots) | Thinking |
 | Slow answer (after 4 s, in place of "Thinking"; the dots follow it) | Reading Jens's CV |
-| Question with a link (in place of "Thinking") | Reading the job page |
+| Question with a link (in place of "Thinking") | Reading the link |
 | Message box | Ask, or paste a job link · Ask a follow-up · Send |
 | Footnote | Privacy |
 | Unknown | No idea, honestly. ... (wording varies) · Send Jens this question |

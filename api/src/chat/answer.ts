@@ -162,24 +162,25 @@ export function answerModel(
     try {
       await streamSteps(result.partialOutputStream, content, onText);
       if (failure) throw failure;
+      const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking]);
+      const usage = tokens(total);
+      const fit = checked?.requirements ?? undefined;
+      const fitError = checked?.error;
+      if (checked) {
+        usage.input_tokens += checked.usage.input_tokens;
+        usage.cached_input_tokens += checked.usage.cached_input_tokens;
+        usage.cache_write_tokens += checked.usage.cache_write_tokens;
+        usage.output_tokens += checked.usage.output_tokens;
+      }
+      if (finish === 'content-filter') return { reply: null, usage, fit, fitError };
+      return { reply: await result.output, usage, fit, fitError };
     } catch (err) {
-      // However the SDK reports an abort, a call that ran out of time says so: the chat shows its own copy for it.
-      if (abortSignal.aborted) throw new DOMException('The answer ran out of time.', 'TimeoutError');
+      // However the SDK reports it, a call that ran out of time says so, and the chat shows its own copy for it.
+      // Only this call's own limit or the question's deadline: a visitor who left is not a timeout.
+      const ranOut = timeout.aborted || (signal?.reason as Error | undefined)?.name === 'TimeoutError';
+      if (ranOut) throw new DOMException('The answer ran out of time.', 'TimeoutError');
       throw err;
     }
-    if (abortSignal.aborted) throw new DOMException('The answer ran out of time.', 'TimeoutError');
-    const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking]);
-    const usage = tokens(total);
-    const fit = checked?.requirements ?? undefined;
-    const fitError = checked?.error;
-    if (checked) {
-      usage.input_tokens += checked.usage.input_tokens;
-      usage.cached_input_tokens += checked.usage.cached_input_tokens;
-      usage.cache_write_tokens += checked.usage.cache_write_tokens;
-      usage.output_tokens += checked.usage.output_tokens;
-    }
-    if (finish === 'content-filter') return { reply: null, usage, fit, fitError };
-    return { reply: await result.output, usage, fit, fitError };
   };
 }
 

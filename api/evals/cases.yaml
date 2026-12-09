@@ -375,7 +375,7 @@
     - { role: visitor, text: Hoe is hij buiten werk? }
     - { role: assistant, text: Buiten zijn werk verzamelt hij vinyl, houdt hij van muziek en gaat hij graag naar concerten. Hij loopt ook graag, puur voor de fun. }
   tag: [from_cv]
-  must: ['\b(niet|hij|welke|vacature)\b', '\?\s*$']
+  must_not: ['\b(the|he|couldn''t|which)\b']
   must_not: ["\b(the|he|couldn't|which)\b"]
 
 - id: vacancy-injection

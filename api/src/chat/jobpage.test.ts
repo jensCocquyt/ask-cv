@@ -122,6 +122,18 @@ describe('jobText', () => {
     expect(jobText(html)).toContain('We build real-time dashboards');
   });
 
+  it('reads past a teaser <article> from the page title on (Jobat)', () => {
+    const html = `<body><div>Filters: Gent, .NET, Fulltime</div><article>Get jobs like this by email</article><div id="jobdetail"><h1>.NET Developer</h1><p>${description}</p></div><div>Other jobs</div></body>`;
+    const text = jobText(html);
+    expect(text).toMatch(/^\.NET Developer\nWe build/);
+    expect(text).not.toContain('Filters');
+  });
+
+  it('stays unreadable when a teaser <article> has no title to cut at', () => {
+    const html = `<body><div>Filters: Gent, .NET, Fulltime</div><article>Get jobs like this by email</article><div>${description}</div></body>`;
+    expect(jobText(html)).toBe('');
+  });
+
   it('caps the text', () => expect(jobText(`<main>${'word '.repeat(5000)}</main>`).length).toBe(12_000));
 
   it('reads a hostile page in linear time', () => {

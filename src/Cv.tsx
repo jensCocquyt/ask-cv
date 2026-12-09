@@ -116,8 +116,9 @@ function RoleRow({ role, client, open }: { role: Role; client: boolean; open: bo
 const WIDE = '(min-width: 721px)';
 
 export function Cv({ experience, skills, education, languages }: { experience: Role[]; skills: SkillEntry[]; education: Degree[]; languages: string[] }) {
-  // Checked once, on load: a later resize leaves the row as the visitor left it.
-  const [wide] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(WIDE).matches);
+  // Checked once, on load: a later resize leaves the row as the visitor left it. The prerendered page has no window
+  // and starts wide, so a desktop doesn't shift when the app takes over; on a phone Experience is below the fold.
+  const [wide] = useState(() => typeof window === 'undefined' || typeof window.matchMedia !== 'function' || window.matchMedia(WIDE).matches);
   return (
     <section className="cv" aria-label="CV">
       <section aria-labelledby="skills-title">

@@ -288,6 +288,13 @@ describe('Chat', () => {
     expect(screen.getByText('Reading the link')).toBeInTheDocument();
   });
 
+  it('just thinks for a pasted text with a link in it', async () => {
+    open();
+    fetchMock.mockReturnValueOnce(new Promise(() => {}));
+    await ask(`${'You build real-time systems with React and Azure. '.repeat(12)}More at https://jobs.example.com/1`);
+    expect(screen.getByText('Thinking')).toBeInTheDocument();
+  });
+
   it('retries the same question after a failure', async () => {
     open();
     respond(503, { error: 'The chat is switched off.' });

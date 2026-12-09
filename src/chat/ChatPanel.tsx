@@ -21,7 +21,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   const last = visit.messages.at(-1);
   const waiting = visit.pending && !visit.writing;
   const slow = useSlowWait(waiting);
-  const waitLabel = last?.role === 'visitor' && LINK.test(last.text) ? READING_LINK : slow ? SLOW_WAIT : THINKING;
+  const waitLabel = last?.role === 'visitor' && isLinkQuestion(last.text) ? READING_LINK : slow ? SLOW_WAIT : THINKING;
 
   useEffect(warmUp, []);
 
@@ -123,8 +123,12 @@ function Waiting({ label }: { label: string }) {
   );
 }
 
-// A link in the question means the API reads a job page first.
-const LINK = /https:\/\/\S/;
+// The API reads a link only in a short message around it (isLinkMessage in api/src/chat/answer.ts): a longer one is
+// pasted text, and a link inside it isn't read.
+const LINKS_IN = /https:\/\/\S+/g;
+function isLinkQuestion(text: string) {
+  return /https:\/\/\S/.test(text) && text.replace(LINKS_IN, '').trim().length <= 500;
+}
 
 function waitingText(pending: boolean, writing: string, label: string) {
   if (!pending) return '';

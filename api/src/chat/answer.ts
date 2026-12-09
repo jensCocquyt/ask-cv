@@ -45,6 +45,9 @@ export interface Answer {
   timing?: Timing;
 }
 
+/** A failed answer, with how long the model took to start, if it started (null when it didn't). */
+export type TimedError = Error & { firstOutputMs?: number | null };
+
 /** Where an answer's time went, for the log. */
 export interface Timing {
   /** Per model step: until its first output (thinking included), so a slow or retried call shows here. */
@@ -123,6 +126,9 @@ export function answerModel(
     // streamText keeps API errors in the stream: kept here and thrown, so a failed call isn't a quiet "No output".
     let failure: unknown;
     const timeout = AbortSignal.timeout(ANSWER_MS);
+    const started = Date.now();
+    // Until the model's first output, thinking included: logged for a failed answer too (see TimedError).
+    let firstOutputMs: number | undefined;
     const abortSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
     async function checkJob(url: string | undefined, abortSignal?: AbortSignal): Promise<ToolResult> {
       const asked = url;
@@ -182,6 +188,7 @@ export function answerModel(
       maxRetries: 1,
       abortSignal,
       onError: ({ error }) => void (failure = error),
+      onChunk: () => void (firstOutputMs ??= Date.now() - started),
     });
     try {
       await streamSteps(result.partialOutputStream, content, onText);
@@ -202,8 +209,9 @@ export function answerModel(
       // However the SDK reports it, a call that ran out of time says so, and the chat shows its own copy for it.
       // Only this call's own limit or the question's deadline: a visitor who left is not a timeout.
       const ranOut = timeout.aborted || (signal?.reason as Error | undefined)?.name === 'TimeoutError';
-      if (ranOut) throw new DOMException('The answer ran out of time.', 'TimeoutError');
-      throw err;
+      const error = ranOut ? new DOMException('The answer ran out of time.', 'TimeoutError') : err;
+      if (error instanceof Error) (error as TimedError).firstOutputMs = firstOutputMs ?? null;
+      throw error;
     }
   };
 }

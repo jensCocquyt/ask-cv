@@ -292,7 +292,7 @@ describe('foundryAnswerModel', () => {
     const pieces: string[] = [];
     const call = model({ message: 'x', history: [] }, (text) => pieces.push(text) && controller.abort(new DOMException('The question ran out of time.', 'TimeoutError')), controller.signal);
     // Reported as running out of time, so the chat can say so.
-    await expect(call).rejects.toMatchObject({ name: 'TimeoutError' });
+    await expect(call).rejects.toMatchObject({ name: 'TimeoutError', firstOutputMs: expect.any(Number) });
     expect(pieces.length).toBeGreaterThan(0);
   });
 

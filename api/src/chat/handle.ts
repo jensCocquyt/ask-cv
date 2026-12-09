@@ -1,4 +1,4 @@
-import { groundReply, type AnswerModel } from './answer';
+import { groundReply, type TimedError, type AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import { FIXED, limitText } from './copy';
@@ -158,7 +158,7 @@ async function ask(question: Question, { config, content, answer, log }: ChatDep
     return { reply: grounded ? inLanguage(grounded.reply, lang) : noAnswer(lang), passages: grounded?.passages ?? [], cost };
   } catch (err) {
     const timedOut = deadline.aborted || (err as Error).name === 'TimeoutError';
-    log('answer failed', { error: (err as Error).message, timed_out: timedOut });
+    log('answer failed', { error: (err as Error).message, timed_out: timedOut, model_first_ms: (err as TimedError).firstOutputMs });
     // A job link is the slow case: the page, the fit check and two model steps.
     const pageTimedOut = timedOut && isLinkQuestion(question.message);
     return { reply: pageTimedOut ? reply('no_answer', FIXED[lang].pageTimedOut) : noAnswer(lang), passages: [] };

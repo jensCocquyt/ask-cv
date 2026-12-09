@@ -109,7 +109,8 @@ export function answerModel(
       let vacancy = question;
       if (url) {
         // "Try again" has no link of its own: the link is the one in one of the visitor's last two messages (a second try
-        // included), if that was short. An older link isn't picked up by a question that has moved on.
+        // included), if that was short. A link further back isn't read again. The prompt keeps this to retries; should the
+        // model call the tool for another short follow-up, it reads the visitor's own recent link, mostly from the page cache.
         const withLink = history.filter((t) => t.role === 'visitor').slice(-2).filter((t) => t.text.match(LINK)).at(-1)?.text ?? '';
         const source = !message.match(LINK) && isLinkMessage(message) ? withLink : message;
         // Only a link the visitor wrote: never one the model made up.

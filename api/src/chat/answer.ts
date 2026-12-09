@@ -306,7 +306,9 @@ export function answerFeed(content: CompiledContent, onText: (text: string) => v
     const ids = Array.isArray(part.passage_ids) ? part.passage_ids : [];
     // A tag we don't know has no kinds that fit, so it shows nothing.
     // An "assistant" reply that cites passages ends as "No answer" (groundReply), so none of it is shown.
-    usable ??= tag === 'assistant' ? !ids.length : !kinds || content.passages.some((p) => ids.includes(p.id) && kinds.includes(p.kind));
+    // "From the CV" may rest on personal passages too: groundReply shows it as "Personal".
+    const fits = tag === 'from_cv' ? [...(kinds ?? []), 'personal'] : kinds;
+    usable ??= tag === 'assistant' ? !ids.length : !fits || content.passages.some((p) => ids.includes(p.id) && fits.includes(p.kind));
     // Half an emoji: wait for the other half.
     const answer = part.answer.replace(/[\uD800-\uDBFF]$/, '');
     if (!usable || answer.length <= sent) return;
@@ -345,7 +347,10 @@ export function groundReply(reply: ModelReply, content: CompiledContent, fit?: F
     case 'from_cv':
     case 'personal': {
       const passages = validIds(reply.passage_ids, KINDS[reply.tag] ?? [], content);
-      return passages.length ? { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages } : null;
+      if (passages.length) return { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages };
+      // "From the CV" resting only on personal passages (the AI or this-site notes): shown as "Personal", which it is.
+      const personal = reply.tag === 'from_cv' ? validIds(reply.passage_ids, KINDS.personal ?? [], content) : [];
+      return personal.length ? { reply: { tag: 'personal', answer, requirements: [], suggestions: [] }, passages: personal } : null;
     }
     case 'checked_against_cv': {
       // The list from check_job_fit wins over one the model wrote itself, even an empty one ("No answer").

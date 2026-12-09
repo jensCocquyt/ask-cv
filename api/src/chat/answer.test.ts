@@ -45,7 +45,10 @@ describe('groundReply', () => {
   it('gives no answer for "From the CV" without a valid passage', () => {
     expect(groundReply(reply({ passage_ids: [] }), content)).toBeNull();
     expect(groundReply(reply({ passage_ids: ['made.up'] }), content)).toBeNull();
-    expect(groundReply(reply({ passage_ids: ['personal.music'] }), content)).toBeNull();
+  });
+
+  it('shows "From the CV" resting only on personal passages as "Personal"', () => {
+    expect(groundReply(reply({ passage_ids: ['personal.music'] }), content)).toMatchObject({ reply: { tag: 'personal' }, passages: ['personal.music'] });
   });
 
   it('needs a personal passage for a personal answer', () => {
@@ -132,7 +135,8 @@ describe('answerFeed', () => {
 
   it('shows nothing of a "From the CV" or "Personal" answer without a valid passage', async () => {
     expect(await text(JSON.stringify(reply({ passage_ids: ['made.up'] })))).toBe('');
-    expect(await text(JSON.stringify(reply({ passage_ids: ['personal.music'] })))).toBe('');
+    // Shown: groundReply keeps it as "Personal".
+    expect(await text(JSON.stringify(reply({ passage_ids: ['personal.music'] })))).toBe(reply({}).answer);
     expect(await text(JSON.stringify(reply({ tag: 'personal', passage_ids: [] })))).toBe('');
     expect(await text(JSON.stringify(reply({ tag: 'personal', passage_ids: ['personal.music'] })))).toBe(reply({}).answer);
   });
@@ -231,7 +235,7 @@ describe('foundryAnswerModel', () => {
     expect(body.model).toBe('my-haiku');
     expect(body.stream).toBe(true);
     expect(body.max_tokens).toBe(3000);
-    expect(body.output_config.effort).toBe('medium');
+    expect(body.output_config.effort).toBe('low');
     expect(body.output_config.format.type).toBe('json_schema');
     expect(JSON.stringify(body.system)).toContain('experience.orise.what-you-built');
     // Tools and system prompt are cached: the breakpoint sits at the end of the system prompt.

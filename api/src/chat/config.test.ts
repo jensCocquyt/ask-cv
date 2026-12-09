@@ -9,8 +9,8 @@ describe('config', () => {
     expect(readConfig({}).storage).toBeUndefined();
   });
 
-  it('effort: medium unless set, for the answer and the job-match step apart', () => {
-    expect(readConfig({}).answer).toMatchObject({ effort: 'medium', jobFitEffort: 'medium' });
+  it('effort: low for answers and medium for the job-match step unless set', () => {
+    expect(readConfig({}).answer).toMatchObject({ effort: 'low', jobFitEffort: 'medium' });
     expect(readConfig({ ANSWER_EFFORT: 'low', ANSWER_EFFORT_JOB_FIT: 'high' }).answer).toMatchObject({ effort: 'low', jobFitEffort: 'high' });
     expect(() => readConfig({ ANSWER_EFFORT_JOB_FIT: 'max' })).toThrow('ANSWER_EFFORT_JOB_FIT');
   });

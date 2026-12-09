@@ -16,8 +16,8 @@ function num(env: Env, key: string, fallback: number, { min = 1, max = Infinity,
   return value;
 }
 
-function effort(env: Env, key: string): 'low' | 'medium' | 'high' {
-  const value = env[key] || 'medium';
+function effort(env: Env, key: string, fallback: 'low' | 'medium'): 'low' | 'medium' | 'high' {
+  const value = env[key] || fallback;
   if (value !== 'low' && value !== 'medium' && value !== 'high') throw new Error(`App setting ${key} must be low, medium or high, got "${value}"`);
   return value;
 }
@@ -31,9 +31,10 @@ export function readConfig(env: Env = process.env) {
       baseURL: env.ANTHROPIC_FOUNDRY_BASE_URL || undefined,
       apiKey: env.ANTHROPIC_FOUNDRY_API_KEY || undefined,
       model: env.ANSWER_MODEL || 'claude-haiku-5-5',
-      effort: effort(env, 'ANSWER_EFFORT'),
+      // Low: answers in about 1.5 s instead of 3 s, same eval score (Jens, 2026-12-09).
+      effort: effort(env, 'ANSWER_EFFORT', 'low'),
       /** The step that writes a job match, after check_job_fit ran. */
-      jobFitEffort: effort(env, 'ANSWER_EFFORT_JOB_FIT'),
+      jobFitEffort: effort(env, 'ANSWER_EFFORT_JOB_FIT', 'medium'),
       // Room for a job match: a pasted vacancy's requirements, each with its evidence.
       maxTokens: num(env, 'ANSWER_MAX_TOKENS', 3000),
     },

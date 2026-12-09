@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AnswerModel } from './answer';
 import { readConfig } from './config';
 import type { CompiledContent } from './content';
-import { BUSY, NO_ANSWER, OUTSIDE, PAGE_TIMED_OUT } from './copy';
+import { BUSY, FIXED, NO_ANSWER, OUTSIDE, PAGE_TIMED_OUT } from './copy';
 import { BadRequest, answerQuestion, parseRequest, questionDeadline, type ChatDeps, type OnText } from './handle';
 import type { History } from './history';
 import { buildSystemPrompt } from './prompt';
@@ -79,6 +79,18 @@ describe('handleChat', () => {
     expect(out).toMatchObject({ tag: 'outside', answer: OUTSIDE });
     expect(out.suggestions.length).toBeGreaterThan(0);
     expect(onText).not.toHaveBeenCalled();
+  });
+
+  it('gives the fixed copy in the language the visitor writes in', async () => {
+    const outside = vi.fn<AnswerModel>(async () => ({ reply: { tag: 'outside', answer: 'x', passage_ids: [], requirements: [] }, usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 20 } }));
+    expect(await handleChat({ message: 'Wat is de hoofdstad van Frankrijk?' }, deps({ answer: outside }))).toMatchObject({ answer: FIXED.nl.outside, suggestions: FIXED.nl.tryInstead });
+    // A bare link keeps the language of the earlier turns.
+    const history: History = { read: vi.fn(async () => [{ role: 'visitor' as const, text: 'Hoe is hij buiten werk?' }, { role: 'assistant' as const, text: 'Hij verzamelt vinyl.' }]), add: vi.fn(async () => {}) };
+    const timedOut = async () => {
+      throw new DOMException('The answer ran out of time.', 'TimeoutError');
+    };
+    expect((await handleChat({ message: 'https://example.com/jobs/1' }, deps({ answer: timedOut, history }))).answer).toBe(FIXED.nl.pageTimedOut);
+    expect((await handleChat({ message: 'Comment a-t-il construit ce chatbot ?' }, deps({ answer: timedOut }))).answer).toBe(FIXED.fr.noAnswer);
   });
 
   it('takes earlier turns from the server, never from the request', async () => {

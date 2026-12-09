@@ -1,8 +1,9 @@
 import { groundReply, isLinkMessage, type AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
-import { BUSY, NO_ANSWER, PAGE_TIMED_OUT, limitText } from './copy';
+import { FIXED, limitText } from './copy';
 import type { History } from './history';
+import { guessLanguage, type Lang } from './language';
 import { buildSystemPrompt } from './prompt';
 import { answerCost, failedCost, worstCase, type Admission, type Quota } from './quota';
 import type { ChatReply, Question } from './types';
@@ -10,7 +11,7 @@ import type { ChatReply, Question } from './types';
 function reply(tag: ChatReply['tag'], answer: string, suggestions: string[] = []): ChatReply {
   return { tag, answer, requirements: [], suggestions };
 }
-export const noAnswer = () => reply('no_answer', NO_ANSWER);
+export const noAnswer = (lang: Lang = 'en') => reply('no_answer', FIXED[lang].noAnswer);
 
 export interface ChatDeps {
   config: ChatConfig;
@@ -74,6 +75,11 @@ export function questionDeadline(startedAt = Date.now()): AbortSignal {
   return left > 0 ? AbortSignal.timeout(left) : AbortSignal.abort(new DOMException('The question ran out of time.', 'TimeoutError'));
 }
 
+/** The fixed "Outside" copy in the visitor's language. The model's own answers keep theirs. */
+function inLanguage(r: ChatReply, lang: Lang): ChatReply {
+  return r.tag === 'outside' ? { ...r, answer: FIXED[lang].outside, suggestions: FIXED[lang].tryInstead } : r;
+}
+
 function hasLink(message: string) {
   return /https:\/\/\S/.test(message);
 }
@@ -83,10 +89,10 @@ function failed(log: ChatDeps['log'], what: string) {
   return (err: unknown) => log(what, { error: (err as Error).message });
 }
 
-function stoppedReply(admitted: Admission | void, config: ChatConfig): ChatReply {
+function stoppedReply(admitted: Admission | void, config: ChatConfig, lang: Lang): ChatReply {
   if (admitted === 'visit') return reply('limit', limitText(config.quota.perVisit));
-  if (admitted === 'busy') return reply('no_answer', BUSY);
-  return noAnswer();
+  if (admitted === 'busy') return reply('no_answer', FIXED[lang].busy);
+  return noAnswer(lang);
 }
 
 /**
@@ -107,13 +113,15 @@ export async function answerQuestion(
   if (admitted !== 'ok') {
     // Not logged as a question: it costs nothing, so logging it would let a visit write rows without limit.
     if (admitted) log('limit', { reason: admitted });
-    return { reply: stoppedReply(admitted, config), saved: Promise.resolve() };
+    // The earlier turns aren't read yet: the language comes from this message alone.
+    return { reply: stoppedReply(admitted, config, guessLanguage([message])), saved: Promise.resolve() };
   }
 
   // The earlier turns are read only once the limits let the question through. Without them it is answered without context.
   const turns = await history.read(conversation).catch(failed(log, 'reading the turns failed'));
   const question = { message, history: turns ?? [] };
-  const outcome = await ask(question, deps, deadline, onText);
+  const lang = guessLanguage([...question.history.filter((t) => t.role === 'visitor').map((t) => t.text), message]);
+  const outcome = await ask(question, deps, deadline, lang, onText);
   const sent = systemChars + message.length + question.history.reduce((chars, turn) => chars + turn.text.length, 0);
   const cost = outcome.cost ?? Math.min(reserved, failedCost(sent, config));
   const saved = Promise.all([
@@ -124,7 +132,7 @@ export async function answerQuestion(
   return { reply: outcome.reply, saved };
 }
 
-async function ask(question: Question, { config, content, answer, log }: ChatDeps, deadline: AbortSignal, onText?: OnText): Promise<Outcome> {
+async function ask(question: Question, { config, content, answer, log }: ChatDeps, deadline: AbortSignal, lang: Lang, onText?: OnText): Promise<Outcome> {
   try {
     const started = Date.now();
     let firstTextMs: number | undefined;
@@ -149,12 +157,12 @@ async function ask(question: Question, { config, content, answer, log }: ChatDep
       cache_write_tokens: usage.cache_write_tokens,
       output_tokens: usage.output_tokens,
     });
-    return { reply: grounded?.reply ?? noAnswer(), passages: grounded?.passages ?? [], cost };
+    return { reply: grounded ? inLanguage(grounded.reply, lang) : noAnswer(lang), passages: grounded?.passages ?? [], cost };
   } catch (err) {
     const timedOut = deadline.aborted || (err as Error).name === 'TimeoutError';
     log('answer failed', { error: (err as Error).message, timed_out: timedOut });
     // A job link is the slow case: the page, the fit check and two model steps.
     const pageTimedOut = timedOut && hasLink(question.message) && isLinkMessage(question.message);
-    return { reply: pageTimedOut ? reply('no_answer', PAGE_TIMED_OUT) : noAnswer(), passages: [] };
+    return { reply: pageTimedOut ? reply('no_answer', FIXED[lang].pageTimedOut) : noAnswer(lang), passages: [] };
   }
 }

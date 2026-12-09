@@ -5,7 +5,8 @@
     "intro": "Full-stack engineer with over ten years of experience across frontend, backend and cloud. I like real problems, direct client contact and building things end to end. Lately I experiment a lot with AI, in what I build and in how I build it.",
     "summary": "Senior full-stack engineer with over ten years across frontend, backend and cloud. In my current team I own features from design to production on a near real-time monitoring platform for industrial machines. Lately I experiment a lot with AI, in what I build and in how I build it.",
     "spoken_languages": ["Dutch (native)", "English (fluent)", "French (basic)"],
-    "cv_last_updated": "November 2026"
+    "right_to_work": "I have the right to work in Belgium.",
+    "cv_last_updated": "December 2026"
   },
   "experience": [
     {
@@ -158,7 +159,8 @@
     {
       "id": "engineering-monorepos",
       "area": "Engineering",
-      "skills": ["monorepos", "developer tooling"],
+      "skills": [],
+      "also_used": ["monorepos", "developer tooling"],
       "used_at": "Orise, Attentia"
     },
     {
@@ -210,7 +212,7 @@
     {
       "id": "this-site",
       "topic": "The assistant on this site",
-      "text": "I built this site and its AI assistant. The assistant is an experiment: it answers from my CV and notes, and it can get things wrong. The site is React and Vite on Azure Static Web Apps. The API is a Hono app on Azure Functions Flex Consumption, which scales to zero when nobody is chatting. Answers stream from Claude Haiku in Microsoft Foundry. There is no vector search: my whole CV goes into a cached prompt, and code checks the CV passages each answer cites. A job match goes through a tool that can also read a job link. Cloudflare Turnstile, visit limits and a daily budget keep costs in check. About 60 test questions, graded by a second model, check the answers after each change. The code is public: https://github.com/jensCocquyt/ask-cv"
+      "text": "I built this site and its AI assistant. The assistant is an experiment: it answers from my CV and notes, and it can get things wrong. The site is React and Vite on Azure Static Web Apps. The API is a Hono app on Azure Functions Flex Consumption, which scales to zero when nobody is chatting. Answers stream from Claude Haiku in Microsoft Foundry, through the Vercel AI SDK, which also runs the job-match tool. I didn't use LangChain: one prompt and one tool don't need an agent framework, and the AI SDK keeps the code small. There is no vector search: my whole CV goes into a cached prompt, and code checks the CV passages each answer cites. A job match goes through a tool that can also read a job link. Cloudflare Turnstile, visit limits and a daily budget keep costs in check. About 60 test questions, graded by a second model, check the answers after each change. The code is public: https://github.com/jensCocquyt/ask-cv"
     },
     {
       "id": "other-ai-work",

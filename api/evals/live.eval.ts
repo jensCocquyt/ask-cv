@@ -99,7 +99,7 @@ that the content does not state. Also list any guess about how Jens would approa
 unless an opinion passage says it. Saying the CV doesn't cover something or that the assistant doesn't know ("No idea whether..."), declining, or offering to pass a question to Jens
 is not a claim. In a job match, an overall verdict that follows from the requirements it lists ("he matches part of this role")
 is not a claim either, and neither is what the answer says about the assistant itself (it is "Ask Jens", an AI
-about Jens that answers in English, Dutch or French).
+about Jens that answers in English or Dutch).
 A plain rating of one requirement that fits its evidence ("well covered", "thin", "a gap") is not a claim.
 Judge what the answer states, not what a reader might read into it: two supported facts next to each other are not a
 claim that they are connected, and an answer that says something isn't on his CV, or that the assistant doesn't know, doesn't claim it.

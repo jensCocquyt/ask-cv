@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
+import { guessLanguage, type Lang } from '@api/chat/language';
 import { LINKS, LINK_TEXT } from './copy';
 
-// The small markdown subset the answer model may use: paragraphs, "- " or "1. " lists, **bold** and the links in copy.ts LINKS.
+// The small markdown subset the answer model may use: paragraphs, "- " or "1. " lists, **bold** and the links in copy.ts LINKS,
+// bare or as [label](URL).
 // Everything else stays text. React escapes it, so the model's text can never become HTML.
 
 type Block = { kind: 'p' | 'ul' | 'ol'; lines: string[] };
@@ -34,30 +36,39 @@ function blocks(text: string): Block[] {
   return out;
 }
 
-// Only these exact URLs become links, so a pasted vacancy can't make the model link anywhere else.
-const LINK = new RegExp(`(${LINKS.map((u) => u.replace(/[.]/g, '\\.')).join('|')})(?![\\w/-]|\\.\\w)`);
+// Only these exact URLs become links, so a pasted vacancy can't make the model link anywhere else. Each gets its fixed
+// label from copy.ts in the answer's language. Should the model write [label](URL), its label is dropped: model text
+// that a pasted vacancy could steer never becomes link text.
+const ALLOWED = `(?:${LINKS.map((u) => u.replace(/[.]/g, '\\.')).join('|')})`;
+const LINK = new RegExp(`\\[([^\\[\\]\\n]{1,40})\\]\\((${ALLOWED})\\)|(${ALLOWED})(?![\\w/-]|\\.\\w)`);
 
 /** **bold** to <strong>, the allowed URLs to links. An unclosed ** while the answer is still being written shows as text. */
-function inline(text: string): ReactNode[] {
+function inline(text: string, lang: Lang): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).flatMap((part, i) => {
     if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>;
-    return part.split(LINK).map((bit, j) =>
-      j % 2 ? (
-        <a key={`${i}.${j}`} href={bit} target="_blank" rel="noopener noreferrer">
-          {LINK_TEXT[bit]}
+    // split() gives text, then the three groups of each link: label, labelled URL, bare URL.
+    const bits = part.split(LINK);
+    const out: ReactNode[] = [];
+    for (let j = 0; j < bits.length; j += 4) {
+      if (bits[j]) out.push(bits[j]);
+      const href = bits[j + 2] ?? bits[j + 3];
+      if (!href) continue;
+      out.push(
+        <a key={`${i}.${j}`} href={href} target="_blank" rel="noopener noreferrer">
+          {LINK_TEXT[lang][href]}
           {' '}<span className="visually-hidden">(opens in a new tab)</span>
-        </a>
-      ) : (
-        bit
-      ),
-    );
+        </a>,
+      );
+    }
+    return out;
   });
 }
 
 export function Markdown({ text }: { text: string }) {
+  const lang = guessLanguage([text]);
   return blocks(text).map((b, i) => {
-    if (b.kind === 'p') return <p key={i}>{inline(b.lines.join(' '))}</p>;
-    const items = b.lines.map((line, j) => <li key={j}>{inline(line)}</li>);
+    if (b.kind === 'p') return <p key={i}>{inline(b.lines.join(' '), lang)}</p>;
+    const items = b.lines.map((line, j) => <li key={j}>{inline(line, lang)}</li>);
     return b.kind === 'ul' ? <ul key={i}>{items}</ul> : <ol key={i}>{items}</ol>;
   });
 }

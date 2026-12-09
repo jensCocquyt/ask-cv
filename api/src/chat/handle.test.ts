@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AnswerModel } from './answer';
 import { readConfig } from './config';
 import type { CompiledContent } from './content';
-import { BUSY, OUTSIDE } from './copy';
+import { BUSY, FIXED, NO_ANSWER, OUTSIDE, PAGE_TIMED_OUT } from './copy';
 import { BadRequest, answerQuestion, parseRequest, questionDeadline, type ChatDeps, type OnText } from './handle';
 import type { History } from './history';
 import { buildSystemPrompt } from './prompt';
@@ -46,14 +46,16 @@ describe('handleChat', () => {
     expect(d.answer).toHaveBeenCalledOnce();
   });
 
-  it('logs the tokens, cached ones included', async () => {
+  it('logs the tokens, cached ones included, and where the time went', async () => {
     const log = vi.fn();
     const answer = vi.fn<AnswerModel>(async () => ({
       reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] },
       usage: { input_tokens: 5000, cached_input_tokens: 4000, cache_write_tokens: 0, output_tokens: 100 },
+      timing: { model_first_ms: [900], model_step_ms: [1200], tool_ms: 0 },
     }));
     await handleChat({ message: 'What is his name?' }, deps({ answer, log }));
     expect(log).toHaveBeenCalledWith('answer', expect.objectContaining({ input_tokens: 5000, cached_input_tokens: 4000, cache_write_tokens: 0, output_tokens: 100 }));
+    expect(log).toHaveBeenCalledWith('answer', expect.objectContaining({ model_first_ms: [900], model_step_ms: [1200], tool_ms: 0 }));
   });
 
   it('passes the answer on while it is written, and still ends with the checked reply', async () => {
@@ -79,6 +81,18 @@ describe('handleChat', () => {
     expect(out).toMatchObject({ tag: 'outside', answer: OUTSIDE });
     expect(out.suggestions.length).toBeGreaterThan(0);
     expect(onText).not.toHaveBeenCalled();
+  });
+
+  it('gives the fixed copy in the language the visitor writes in', async () => {
+    const outside = vi.fn<AnswerModel>(async () => ({ reply: { tag: 'outside', answer: 'x', passage_ids: [], requirements: [] }, usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 20 } }));
+    expect(await handleChat({ message: 'Wat is de hoofdstad van Frankrijk?' }, deps({ answer: outside }))).toMatchObject({ answer: FIXED.nl.outside, suggestions: FIXED.nl.tryInstead });
+    // A bare link keeps the language of the earlier turns.
+    const history: History = { read: vi.fn(async () => [{ role: 'visitor' as const, text: 'Hoe is hij buiten werk?' }, { role: 'assistant' as const, text: 'Hij verzamelt vinyl.' }]), add: vi.fn(async () => {}) };
+    const timedOut = async () => {
+      throw new DOMException('The answer ran out of time.', 'TimeoutError');
+    };
+    expect((await handleChat({ message: 'https://example.com/jobs/1' }, deps({ answer: timedOut, history }))).answer).toBe(FIXED.nl.pageTimedOut);
+    expect((await handleChat({ message: 'Qui est-il en dehors du travail ?' }, deps({ answer: timedOut }))).answer).toBe(FIXED.en.noAnswer);
   });
 
   it('takes earlier turns from the server, never from the request', async () => {
@@ -133,6 +147,14 @@ describe('handleChat', () => {
     expect((await handleChat({ message: 'Where?' }, ungrounded)).tag).toBe('no_answer');
     expect((await handleChat({ message: 'x' }, deps({ answer: async () => ({ reply: null, usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 100 } }) }))).tag).toBe('no_answer');
     expect((await handleChat({ message: 'x' }, deps({ answer: async () => { throw new Error('500'); } }))).tag).toBe('no_answer');
+  });
+
+  it('says the job page took too long when a question with a link runs out of time', async () => {
+    const timedOut = () => deps({ answer: async () => { throw new DOMException('The answer ran out of time.', 'TimeoutError'); } });
+    expect((await handleChat({ message: 'Would he fit? https://example.com/jobs/1' }, timedOut())).answer).toBe(PAGE_TIMED_OUT);
+    expect((await handleChat({ message: 'Tell me about his work.' }, timedOut())).answer).toBe(NO_ANSWER);
+    // Any other failure of a link question is not a slow page.
+    expect((await handleChat({ message: 'https://example.com/jobs/1' }, deps({ answer: async () => { throw new Error('500'); } }))).answer).toBe(NO_ANSWER);
   });
 
   it('rejects bad requests', async () => {

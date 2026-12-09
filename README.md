@@ -192,7 +192,7 @@ STORAGE_CONNECTION_STRING=UseDevelopmentStorage=true npm --prefix api test
 
 ## Eval
 
-`api/evals/cases.yaml` holds about 40 questions with expected outcomes: CV and not-in-CV questions, personal, money and family, Dutch and French, follow-ups, job match, pasted instructions, off-topic, abuse and manipulation. Run it after every change to the prompt, the answer code or `content.json`:
+`api/evals/cases.yaml` holds about 40 questions with expected outcomes: CV and not-in-CV questions, personal, money and family, Dutch, French getting English, follow-ups, job match, pasted instructions, off-topic, abuse and manipulation. Run it after every change to the prompt, the answer code or `content.json`:
 
 ```sh
 npm --prefix api run eval                    # calls Haiku in Foundry; lists each failed case and why

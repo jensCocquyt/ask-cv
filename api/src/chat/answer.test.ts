@@ -4,10 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 // A new token on every call, as the managed identity hands out once the last one expires.
 let tokens = 0;
 vi.mock('./identity', () => ({ foundryToken: () => async () => `entra-token-${++tokens}` }));
-import { isLinkIn, isLinkMessage, answerFeed, answerModel, foundryAnswerModel, foundryModel, groundReply, type ModelReply, type ReadJobPage } from './answer';
+import { isLinkIn, visitorLink, answerFeed, answerModel, foundryAnswerModel, foundryModel, groundReply, type ModelReply, type ReadJobPage } from './answer';
 import { jobFitCheck } from './jobfit';
 import { readConfig } from './config';
 import { OUTSIDE, TRY_INSTEAD } from './copy';
+import { isLinkMessage } from './links';
 import type { CompiledContent } from './content';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
 
@@ -58,8 +59,8 @@ describe('groundReply', () => {
   });
 
   it('keeps an answer about the assistant itself as written, without passages', () => {
-    const out = groundReply(reply({ tag: 'assistant', answer: 'Ik antwoord in het Nederlands, Engels of Frans.', passage_ids: [] }), content);
-    expect(out).toMatchObject({ reply: { tag: 'assistant', answer: 'Ik antwoord in het Nederlands, Engels of Frans.' }, passages: [] });
+    const out = groundReply(reply({ tag: 'assistant', answer: 'Ik antwoord in het Nederlands of Engels.', passage_ids: [] }), content);
+    expect(out).toMatchObject({ reply: { tag: 'assistant', answer: 'Ik antwoord in het Nederlands of Engels.' }, passages: [] });
   });
 
   it('drops an answer about the assistant that cites passages', () => {
@@ -272,7 +273,7 @@ describe('foundryAnswerModel', () => {
     }
   });
 
-  it('fails when the call is ended halfway, instead of answering nothing', async () => {
+  it('fails as a timeout when the call is ended halfway, instead of answering nothing', async () => {
     const controller = new AbortController();
     const json = JSON.stringify(reply({ tag: 'not_in_cv', passage_ids: [] }));
     // The reply's first half, then a stream that stays open until the call is ended.
@@ -289,8 +290,9 @@ describe('foundryAnswerModel', () => {
     });
     const model = foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch);
     const pieces: string[] = [];
-    const call = model({ message: 'x', history: [] }, (text) => pieces.push(text) && controller.abort(), controller.signal);
-    await expect(call).rejects.toThrow();
+    const call = model({ message: 'x', history: [] }, (text) => pieces.push(text) && controller.abort(new DOMException('The question ran out of time.', 'TimeoutError')), controller.signal);
+    // Reported as running out of time, so the chat can say so.
+    await expect(call).rejects.toMatchObject({ name: 'TimeoutError' });
     expect(pieces.length).toBeGreaterThan(0);
   });
 
@@ -487,6 +489,33 @@ describe('check_job_fit', () => {
       expect(read).toHaveBeenCalledOnce();
     });
 
+    it("reads the visitor's own link when the model copies a long one wrong", async () => {
+      const long = 'https://www.linkedin.com/jobs/view/4488952030/?refId=DZp1T%2BYUvU%3D%3D&trackingId=b9hn%3D%3D';
+      const read = vi.fn<ReadJobPage>(async (url) => ({ ok: true, url, text: 'We need Kubernetes in production.' }));
+      const decoded = jobMatchFetch(1, { input: { url: decodeURIComponent(long) } });
+      await withPage(read, decoded)({ message: long, history: [] });
+      expect(read).toHaveBeenCalledWith(long, expect.anything());
+    });
+
+    it('reads the link from the last message again for "Try again"', async () => {
+      const read = vi.fn<ReadJobPage>(async (url) => ({ ok: true, url, text: 'We need Kubernetes in production.' }));
+      const fetchFn = jobMatchFetch(1, { input: { url: link } });
+      const history = [
+        { role: 'visitor' as const, text: link },
+        { role: 'assistant' as const, text: "I couldn't read that job page. Which main requirements does the role have?" },
+      ];
+      await withPage(read, fetchFn)({ message: 'Try again', history });
+      expect(read).toHaveBeenCalledWith(link, expect.anything());
+      // A second "Try again" still finds it.
+      const again = [...history, { role: 'visitor' as const, text: 'Try again' }, { role: 'assistant' as const, text: 'That page still won’t load.' }];
+      await withPage(read, jobMatchFetch(1, { input: { url: link } }))({ message: 'Try again', history: again });
+      expect(read).toHaveBeenCalledTimes(2);
+      // A link from further back is not read again.
+      const later = [...again, { role: 'visitor' as const, text: 'Who is he outside work?' }, { role: 'assistant' as const, text: 'He collects vinyl.' }];
+      await withPage(read, jobMatchFetch(1, { input: { url: link } }))({ message: 'Would he fit?', history: [...later, { role: 'visitor' as const, text: 'Ok' }, { role: 'assistant' as const, text: 'Sure.' }] });
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+
     it('refuses a lookalike of the link the visitor wrote', async () => {
       const read = vi.fn<ReadJobPage>();
       const lookalike = jobMatchFetch(1, { input: { url: 'https://jobs.example.com' } });
@@ -504,6 +533,16 @@ describe('check_job_fit', () => {
       const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
       expect(JSON.stringify(replyStep.messages)).toContain('was not read');
     });
+  });
+});
+
+describe('visitorLink', () => {
+  it("falls back to the visitor's one link only on the same host", () => {
+    expect(visitorLink('Fit? https://a.example/job?id=1%2B2.', 'https://a.example/job?id=1+2')).toBe('https://a.example/job?id=1%2B2');
+    expect(visitorLink('Fit? https://a.example/job', 'https://evil.example/job')).toBeNull();
+    expect(visitorLink('https://a.example/1 or https://a.example/2', 'https://a.example/3')).toBeNull();
+    // A link the model copied right is used as written, brackets in its path included.
+    expect(visitorLink('Fit? https://b.example/Engineer_(m/f)', 'https://b.example/Engineer_(m/f)')).toBe('https://b.example/Engineer_(m/f)');
   });
 });
 

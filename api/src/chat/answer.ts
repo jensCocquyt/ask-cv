@@ -8,6 +8,7 @@ import { OUTSIDE, TRY_INSTEAD } from './copy';
 import { foundryToken } from './identity';
 import { jobFitCheck, type FitRequirement, type JobFitCheck } from './jobfit';
 import { cachedJobText, type JobPage } from './jobpage';
+import { LINK, isLinkMessage } from './links';
 import { buildSystemPrompt, buildUserMessage, escapeTags } from './prompt';
 import type { ChatReply, Question } from './types';
 
@@ -121,14 +122,22 @@ export function answerModel(
     let checking: ReturnType<JobFitCheck> | undefined;
     // streamText keeps API errors in the stream: kept here and thrown, so a failed call isn't a quiet "No output".
     let failure: unknown;
+    const timeout = AbortSignal.timeout(ANSWER_MS);
+    const abortSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
     async function checkJob(url: string | undefined, abortSignal?: AbortSignal): Promise<ToolResult> {
       const asked = url;
       let vacancy = question;
       if (url) {
-        // Only a link the visitor wrote, exactly: never one the model made up or changed.
-        if (!isLinkIn(message, url)) return { error: PAGE_ERRORS.not_allowed };
+        // "Try again" has no link of its own: the link is the one in one of the visitor's last two messages (a second try
+        // included), if that was short. A link further back isn't read again. The prompt keeps this to retries; should the
+        // model call the tool for another short follow-up, it reads the visitor's own recent link, mostly from the page cache.
+        const withLink = history.filter((t) => t.role === 'visitor').slice(-2).filter((t) => t.text.match(LINK)).at(-1)?.text ?? '';
+        const source = !message.match(LINK) && isLinkMessage(message) ? withLink : message;
+        // Only a link the visitor wrote: never one the model made up.
+        const link = visitorLink(source, url);
+        if (!link) return { error: PAGE_ERRORS.not_allowed };
         // A link inside a pasted text could come from anyone, and the text is there to check: the link isn't read.
-        if (!isLinkMessage(message)) url = undefined;
+        url = isLinkMessage(source) ? link : undefined;
       }
       if (url) {
         const page = await readJobPage(url, abortSignal);
@@ -152,7 +161,8 @@ export function answerModel(
           description:
             "Lists the main requirements of a vacancy, each with its evidence in the CV. Call it once, only for a job match against a vacancy. " +
             "For a vacancy pasted into the visitor's message (or an earlier turn), pass nothing: it reads the text itself. " +
-            "For a link to a job page in the visitor's message, pass that link as url, exactly as written.",
+            "For a link to a job page in the visitor's message, pass that link as url, exactly as written. " +
+            "When they ask to try again after a page couldn't be read, pass the link from their last message.",
           inputSchema: z.object({
             url: z.string().optional().describe("A link to a job page, copied exactly from the visitor's message."),
           }),
@@ -170,23 +180,31 @@ export function answerModel(
       output: Output.object({ schema: ModelReply }),
       providerOptions: options(config.effort),
       maxRetries: 1,
-      abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(ANSWER_MS)]) : AbortSignal.timeout(ANSWER_MS),
+      abortSignal,
       onError: ({ error }) => void (failure = error),
     });
-    await streamSteps(result.partialOutputStream, content, onText);
-    if (failure) throw failure;
-    const [finish, total, checked, steps] = await Promise.all([result.finishReason, result.totalUsage, checking, result.steps]);
-    const usage = tokens(total);
-    const fit = checked?.requirements ?? undefined;
-    const fitError = checked?.error;
-    if (checked) {
-      usage.input_tokens += checked.usage.input_tokens;
-      usage.cached_input_tokens += checked.usage.cached_input_tokens;
-      usage.cache_write_tokens += checked.usage.cache_write_tokens;
-      usage.output_tokens += checked.usage.output_tokens;
+    try {
+      await streamSteps(result.partialOutputStream, content, onText);
+      if (failure) throw failure;
+      const [finish, total, checked, steps] = await Promise.all([result.finishReason, result.totalUsage, checking, result.steps]);
+      const usage = tokens(total);
+      const fit = checked?.requirements ?? undefined;
+      const fitError = checked?.error;
+      if (checked) {
+        usage.input_tokens += checked.usage.input_tokens;
+        usage.cached_input_tokens += checked.usage.cached_input_tokens;
+        usage.cache_write_tokens += checked.usage.cache_write_tokens;
+        usage.output_tokens += checked.usage.output_tokens;
+      }
+      if (finish === 'content-filter') return { reply: null, usage, fit, fitError, timing: timing(steps) };
+      return { reply: await result.output, usage, fit, fitError, timing: timing(steps) };
+    } catch (err) {
+      // However the SDK reports it, a call that ran out of time says so, and the chat shows its own copy for it.
+      // Only this call's own limit or the question's deadline: a visitor who left is not a timeout.
+      const ranOut = timeout.aborted || (signal?.reason as Error | undefined)?.name === 'TimeoutError';
+      if (ranOut) throw new DOMException('The answer ran out of time.', 'TimeoutError');
+      throw err;
     }
-    if (finish === 'content-filter') return { reply: null, usage, fit, fitError, timing: timing(steps) };
-    return { reply: await result.output, usage, fit, fitError, timing: timing(steps) };
   };
 }
 
@@ -194,9 +212,6 @@ function options(effort: ChatConfig['answer']['effort']) {
   return { anthropic: { effort, structuredOutputMode: 'outputFormat' as const } };
 }
 
-const LINK = /https:\/\/[^\s<>"'`]+/g;
-/** Room for a question around a link ("Would Jens fit this job?"): a longer message is a pasted text. */
-const MAX_LINK_MESSAGE = 500;
 
 /** True when the visitor wrote this exact link: as matched, or without punctuation after it that ends a sentence. */
 export function isLinkIn(text: string, url: string): boolean {
@@ -208,10 +223,26 @@ export function isLinkIn(text: string, url: string): boolean {
   });
 }
 
-/** A short message around a link, so the link is the visitor's own. */
-export function isLinkMessage(message: string): boolean {
-  return message.replace(LINK, '').trim().length <= MAX_LINK_MESSAGE;
+/**
+ * The link to read: the model's copy when the visitor wrote it exactly. Else, when the visitor wrote one link on the same
+ * host, theirs: a long link (LinkedIn's tracking query) is easy to copy wrong, by a decoded %2B or a dropped part.
+ */
+export function visitorLink(text: string, url: string): string | null {
+  if (isLinkIn(text, url)) return url;
+  const links = text.match(LINK) ?? [];
+  if (links.length !== 1) return null;
+  const own = links[0].replace(/[.,;:!?)\]]+$/, '');
+  return hostOf(own) !== null && hostOf(own) === hostOf(url) ? own : null;
 }
+
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}
+
 
 const LINK_NOT_READ = 'The link inside the pasted text was not read: these requirements come from the text itself.';
 

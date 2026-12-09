@@ -30,12 +30,12 @@ export function tokens(usage: LanguageModelUsage): Usage {
   };
 }
 
-/** Logs a model call that didn't succeed: the AI SDK retries a 429 or 529 without saying so. */
+/** Logs a model call that didn't succeed: the AI SDK retries a 429 or 529 without saying so. headers_ms is the time to its headers. */
 export function loggedFetch(warn: (message: string, data: Record<string, unknown>) => void, fetchFn: typeof fetch = fetch): typeof fetch {
   return async function (input, init) {
     const started = Date.now();
     const res = await fetchFn(input, init);
-    if (!res.ok) warn('model call failed', { status: res.status, ms: Date.now() - started, retry_after: res.headers.get('retry-after') });
+    if (!res.ok) warn('model call failed', { status: res.status, headers_ms: Date.now() - started, retry_after: res.headers.get('retry-after') });
     return res;
   };
 }

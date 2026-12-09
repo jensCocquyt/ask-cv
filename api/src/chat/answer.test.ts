@@ -139,6 +139,8 @@ describe('answerFeed', () => {
     expect(await text(JSON.stringify(reply({ passage_ids: ['personal.music'] })))).toBe(reply({}).answer);
     expect(await text(JSON.stringify(reply({ tag: 'personal', passage_ids: [] })))).toBe('');
     expect(await text(JSON.stringify(reply({ tag: 'personal', passage_ids: ['personal.music'] })))).toBe(reply({}).answer);
+    // CV and personal passages together: shown, and groundReply keeps it as "From the CV".
+    expect(await text(JSON.stringify(reply({ passage_ids: ['experience.orise.what-you-built', 'personal.music'] })))).toBe(reply({}).answer);
   });
 
   it('shows the whole answer however the model output is cut into pieces', async () => {

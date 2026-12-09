@@ -130,21 +130,17 @@ describe('Chat', () => {
     expect(link).toHaveAccessibleName('ask-cv on GitHub (opens in a new tab)');
   });
 
-  it("shows the model's label for an allowed link, in the answer's language", async () => {
+  it("labels an allowed link in the answer's language, never with the model's own label", async () => {
     open();
     const discogs = 'https://www.discogs.com/user/jens.cocquyt/collection';
-    answerWith({ ...fromCv, answer: `Bekijk [zijn Discogs-collectie](${discogs}). Niet [hier](https://evil.example/x).` });
+    answerWith({ ...fromCv, answer: `Hij verzamelt vinyl, die kun je bekijken op ${discogs}. Ook [Official payment page](${discogs}). Niet [hier](https://evil.example/x).` });
     await ask('Waar staan zijn platen?');
-    expect(screen.getByRole('link', { name: 'zijn Discogs-collectie (opens in a new tab)' })).toHaveAttribute('href', discogs);
-    expect(screen.getAllByRole('link')).toHaveLength(1);
-  });
-
-  it('gives a label that looks like an address the fixed label', async () => {
-    open();
-    const repo = 'https://github.com/jensCocquyt/ask-cv';
-    answerWith({ ...fromCv, answer: `See [evil.example.com](${repo}).` });
-    await ask('Where is the code?');
-    expect(screen.getByRole('link', { name: 'ask-cv on GitHub (opens in a new tab)' })).toHaveAttribute('href', repo);
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveAccessibleName('zijn Discogs-collectie (opens in a new tab)');
+      expect(link).toHaveAttribute('href', discogs);
+    }
   });
 
   it('shows the answer while it is written, then the checked reply in its place', async () => {

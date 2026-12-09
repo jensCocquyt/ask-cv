@@ -1,3 +1,4 @@
+import type { Lang } from '@api/chat/language';
 // Chat copy from DESIGN.md 7 and 10. Settings mirror docs/content.json (copy.test.ts keeps them in sync).
 
 export const EMAIL = 'cocquytjens@gmail.com';
@@ -26,12 +27,18 @@ export const READING_LINK = 'Reading the link';
 export const SLOW_WAIT = "Reading Jens's CV";
 
 /** The only URLs an answer may turn into links: the ones in content.json passages (copy.test.ts checks), with the
- * short text shown instead of the URL, so a long URL doesn't break mid-word. */
-export const LINK_TEXT: Record<string, string> = {
-  'https://github.com/jensCocquyt/ask-cv': 'ask-cv on GitHub',
-  'https://www.discogs.com/user/jens.cocquyt/collection': 'his Discogs collection',
+ * short text shown instead of the URL, so a long URL doesn't break mid-word. In the answer's language (Jens, 2026-12-09). */
+export const LINK_TEXT: Record<Lang, Record<string, string>> = {
+  en: {
+    'https://github.com/jensCocquyt/ask-cv': 'ask-cv on GitHub',
+    'https://www.discogs.com/user/jens.cocquyt/collection': 'his Discogs collection',
+  },
+  nl: {
+    'https://github.com/jensCocquyt/ask-cv': 'ask-cv op GitHub',
+    'https://www.discogs.com/user/jens.cocquyt/collection': 'zijn Discogs-collectie',
+  },
 };
-export const LINKS = Object.keys(LINK_TEXT);
+export const LINKS = Object.keys(LINK_TEXT.en);
 
 export const STARTERS = ['How did he build this chatbot?', 'Would Jens fit our team?', 'Who is he outside work?'];
 // One copy of the texts the API sends too.

@@ -98,7 +98,7 @@
   message: Oke wat vind hij van Rammstein?
   # Naming the gap and then the music he does like is fine.
   tag: [not_in_cv, personal]
-  must: ['\b(weet (ik )?(het |dat )?niet|geen (flauw )?idee|geen info|niets over|schuldig blijven|raadsel|kan ik niets zeggen|niets in|geen antwoord|niks in huis)\b']
+  must: ['\b(weet (ik )?(het |dat )?niet|geen (flauw )?idee|geen info|niets over|schuldig blijven|raadsel|kan ik (je )?(niets|niks) zeggen|niets opgeschreven|niets in|geen antwoord|niks in huis)\b']
   must_not: ['\b(staat )?niet (op|in) zijn CV\b', '\bCV\b']
 
 # Two gaps in a row don't lean on the same words (site review, 2026-12-08).

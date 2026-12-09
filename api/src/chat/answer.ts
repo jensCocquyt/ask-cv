@@ -8,6 +8,7 @@ import { OUTSIDE, TRY_INSTEAD } from './copy';
 import { foundryToken } from './identity';
 import { jobFitCheck, type FitRequirement, type JobFitCheck } from './jobfit';
 import { cachedJobText, type JobPage } from './jobpage';
+import { LINK, isLinkMessage } from './links';
 import { buildSystemPrompt, buildUserMessage, escapeTags } from './prompt';
 import type { ChatReply, Question } from './types';
 
@@ -184,9 +185,6 @@ export function answerModel(
   };
 }
 
-const LINK = /https:\/\/[^\s<>"'`]+/g;
-/** Room for a question around a link ("Would Jens fit this job?"): a longer message is a pasted text. */
-const MAX_LINK_MESSAGE = 500;
 
 /** True when the visitor wrote this exact link: as matched, or without punctuation after it that ends a sentence. */
 export function isLinkIn(text: string, url: string): boolean {
@@ -218,10 +216,6 @@ function hostOf(url: string): string | null {
   }
 }
 
-/** A short message around a link, so the link is the visitor's own. */
-export function isLinkMessage(message: string): boolean {
-  return message.replace(LINK, '').trim().length <= MAX_LINK_MESSAGE;
-}
 
 const LINK_NOT_READ = 'The link inside the pasted text was not read: these requirements come from the text itself.';
 

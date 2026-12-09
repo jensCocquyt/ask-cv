@@ -1,9 +1,10 @@
-import { groundReply, isLinkMessage, type AnswerModel } from './answer';
+import { groundReply, type AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import { FIXED, limitText } from './copy';
 import type { History } from './history';
 import { guessLanguage, type Lang } from './language';
+import { isLinkQuestion } from './links';
 import { buildSystemPrompt } from './prompt';
 import { answerCost, failedCost, worstCase, type Admission, type Quota } from './quota';
 import type { ChatReply, Question } from './types';
@@ -78,10 +79,6 @@ export function questionDeadline(startedAt = Date.now()): AbortSignal {
 /** The fixed "Outside" copy in the visitor's language. The model's own answers keep theirs. */
 function inLanguage(r: ChatReply, lang: Lang): ChatReply {
   return r.tag === 'outside' ? { ...r, answer: FIXED[lang].outside, suggestions: FIXED[lang].tryInstead } : r;
-}
-
-function hasLink(message: string) {
-  return /https:\/\/\S/.test(message);
 }
 
 /** For .catch(): logs why a step failed and carries on without it. */
@@ -162,7 +159,7 @@ async function ask(question: Question, { config, content, answer, log }: ChatDep
     const timedOut = deadline.aborted || (err as Error).name === 'TimeoutError';
     log('answer failed', { error: (err as Error).message, timed_out: timedOut });
     // A job link is the slow case: the page, the fit check and two model steps.
-    const pageTimedOut = timedOut && hasLink(question.message) && isLinkMessage(question.message);
+    const pageTimedOut = timedOut && isLinkQuestion(question.message);
     return { reply: pageTimedOut ? reply('no_answer', FIXED[lang].pageTimedOut) : noAnswer(lang), passages: [] };
   }
 }

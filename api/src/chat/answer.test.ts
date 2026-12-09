@@ -4,10 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 // A new token on every call, as the managed identity hands out once the last one expires.
 let tokens = 0;
 vi.mock('./identity', () => ({ foundryToken: () => async () => `entra-token-${++tokens}` }));
-import { isLinkIn, isLinkMessage, visitorLink, answerFeed, answerModel, foundryAnswerModel, foundryModel, groundReply, type ModelReply, type ReadJobPage } from './answer';
+import { isLinkIn, visitorLink, answerFeed, answerModel, foundryAnswerModel, foundryModel, groundReply, type ModelReply, type ReadJobPage } from './answer';
 import { jobFitCheck } from './jobfit';
 import { readConfig } from './config';
 import { OUTSIDE, TRY_INSTEAD } from './copy';
+import { isLinkMessage } from './links';
 import type { CompiledContent } from './content';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
 

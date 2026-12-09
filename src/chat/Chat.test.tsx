@@ -139,6 +139,14 @@ describe('Chat', () => {
     expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
+  it('gives a label that looks like an address the fixed label', async () => {
+    open();
+    const repo = 'https://github.com/jensCocquyt/ask-cv';
+    answerWith({ ...fromCv, answer: `See [evil.example.com](${repo}).` });
+    await ask('Where is the code?');
+    expect(screen.getByRole('link', { name: 'ask-cv on GitHub (opens in a new tab)' })).toHaveAttribute('href', repo);
+  });
+
   it('shows the answer while it is written, then the checked reply in its place', async () => {
     open();
     let stream!: ReadableStreamDefaultController<Uint8Array>;

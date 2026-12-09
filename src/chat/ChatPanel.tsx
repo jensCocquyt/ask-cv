@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '@api/chat/types';
 import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY_BEFORE_LINK, PRIVACY_LINK, READING_LINK, SLOW_WAIT, STARTERS, THINKING, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
+import { isLinkQuestion } from '@api/chat/links';
 import { warmUp } from './api';
 import { Markdown } from './Markdown';
 import { questionsPerVisit } from './visit';
@@ -121,13 +122,6 @@ function Waiting({ label }: { label: string }) {
       </span>
     </div>
   );
-}
-
-// The API reads a link only in a short message around it (isLinkMessage in api/src/chat/answer.ts): a longer one is
-// pasted text, and a link inside it isn't read.
-const LINKS_IN = /https:\/\/\S+/g;
-function isLinkQuestion(text: string) {
-  return /https:\/\/\S/.test(text) && text.replace(LINKS_IN, '').trim().length <= 500;
 }
 
 function waitingText(pending: boolean, writing: string, label: string) {

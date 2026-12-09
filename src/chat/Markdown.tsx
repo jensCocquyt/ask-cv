@@ -37,8 +37,10 @@ function blocks(text: string): Block[] {
 
 // Only these exact URLs become links, so a pasted vacancy can't make the model link anywhere else. The model writes
 // [label](URL), with the label in the answer's language; a bare URL gets its English label from copy.ts.
-const URL = `(?:${LINKS.map((u) => u.replace(/[.]/g, '\\.')).join('|')})`;
-const LINK = new RegExp(`\\[([^\\[\\]\\n]{1,40})\\]\\((${URL})\\)|(${URL})(?![\\w/-]|\\.\\w)`);
+const ALLOWED = `(?:${LINKS.map((u) => u.replace(/[.]/g, '\\.')).join('|')})`;
+const LINK = new RegExp(`\\[([^\\[\\]\\n]{1,40})\\]\\((${ALLOWED})\\)|(${ALLOWED})(?![\\w/-]|\\.\\w)`);
+// A label that looks like an address could pass a link off as going elsewhere: it gets the fixed label.
+const ADDRESS = /:\/\/|www\.|\.(com|net|org|be|dev|io)\b/i;
 
 /** **bold** to <strong>, the allowed URLs to links. An unclosed ** while the answer is still being written shows as text. */
 function inline(text: string): ReactNode[] {
@@ -53,7 +55,7 @@ function inline(text: string): ReactNode[] {
       if (!href) continue;
       out.push(
         <a key={`${i}.${j}`} href={href} target="_blank" rel="noopener noreferrer">
-          {bits[j + 1] ?? LINK_TEXT[href]}
+          {bits[j + 1] && !ADDRESS.test(bits[j + 1]) ? bits[j + 1] : LINK_TEXT[href]}
           {' '}<span className="visually-hidden">(opens in a new tab)</span>
         </a>,
       );

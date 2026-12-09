@@ -21,6 +21,13 @@ describe('cvContent', () => {
     }
   });
 
+  it('keeps skill years and assistant-only skills out of the browser bundle', () => {
+    const { skills } = cvContent(content) as { skills: object[] };
+    for (const entry of skills) expect(entry).not.toHaveProperty('years');
+    const cv = JSON.stringify(cvContent(content));
+    for (const assistantOnly of ['also_used', 'REST APIs', 'about 10 years']) expect(cv).not.toContain(assistantOnly);
+  });
+
   it('ships the spoken languages for the Languages section', () => {
     const { identity } = cvContent(content) as { identity: { spoken_languages: string[] } };
     expect(identity.spoken_languages).toEqual(content.identity.spoken_languages);

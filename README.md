@@ -2,7 +2,7 @@
 
 My portfolio and CV site, with an AI assistant that answers visitors' questions about my work, using only what is in my CV.
 
-**Live:** https://lemon-bush-0577d5b0f.3.azurestaticapps.net
+**Live:** https://jenscocquyt.dev
 
 ![The CV page with the chat open, answering "Has he built anything real-time?"](docs/images/screenshot.png)
 

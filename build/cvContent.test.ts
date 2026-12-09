@@ -16,9 +16,14 @@ describe('cvContent', () => {
 
   it('keeps personal facts, opinions and settings out of the browser bundle', () => {
     const cv = JSON.stringify(cvContent(content));
-    for (const assistantOnly of ['Rosalía', 'vinyl', 'accelerator', 'question_retention_days', 'off_limits', 'summary', 'spoken_languages']) {
+    for (const assistantOnly of ['Rosalía', 'vinyl', 'accelerator', 'question_retention_days', 'off_limits', 'summary']) {
       expect(cv).not.toContain(assistantOnly);
     }
+  });
+
+  it('ships the spoken languages for the Languages section', () => {
+    const { identity } = cvContent(content) as { identity: { spoken_languages: string[] } };
+    expect(identity.spoken_languages).toEqual(content.identity.spoken_languages);
   });
 
   it('exposes no contact field beyond email, LinkedIn and GitHub', () => {

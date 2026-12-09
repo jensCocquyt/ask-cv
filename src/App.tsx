@@ -29,7 +29,7 @@ export function App() {
             </p>
             <img className="portrait" src="/portrait.jpg" alt={`Portrait of ${identity.name}`} />
           </div>
-          <Cv experience={content.experience} skills={content.skills} education={content.education} />
+          <Cv experience={content.experience} skills={content.skills} education={content.education} languages={identity.spoken_languages} />
         </main>
         <footer className="footer">
           <ul className="contact-links">

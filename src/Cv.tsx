@@ -50,15 +50,16 @@ function underEmployer(experience: Role[], index: number) {
   return experience[index].relation === `via ${employers.at(-1)?.company}`;
 }
 
-function RoleRow({ role, client }: { role: Role; client: boolean }) {
+function RoleRow({ role, client, open }: { role: Role; client: boolean; open: boolean }) {
   const passage = `experience.${role.id}`;
   // The line shows what was built, or else the first responsibility; the card lists what the line doesn't.
   const lead = role.built ?? role.responsibilities?.[0];
   const rest = role.built ? role.responsibilities : role.responsibilities?.slice(1);
-  const viaEmployer = role.relation?.startsWith('via');
+  // "via Codacious" or "freelance"; an employer needs no label.
+  const relation = role.relation !== 'employer' ? role.relation : undefined;
   return (
     <li className={client ? 'row role-row client' : 'row role-row'} id={passage} tabIndex={-1}>
-      <details>
+      <details open={open}>
         <summary>
           <span className="role-line">
             <span className="date">{years(role.period)}</span>
@@ -73,10 +74,10 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
           <p className="role-head">
             <span>
               <strong>{role.role}</strong>
-              {viaEmployer && (
+              {relation && (
                 <span className="meta">
                   {' · '}
-                  {role.relation}
+                  {relation}
                 </span>
               )}
             </span>
@@ -111,7 +112,7 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
   );
 }
 
-export function Cv({ experience, skills, education }: { experience: Role[]; skills: SkillEntry[]; education: Degree[] }) {
+export function Cv({ experience, skills, education, languages }: { experience: Role[]; skills: SkillEntry[]; education: Degree[]; languages: string[] }) {
   return (
     <section className="cv" aria-label="CV">
       <section aria-labelledby="skills-title">
@@ -122,7 +123,8 @@ export function Cv({ experience, skills, education }: { experience: Role[]; skil
         <h2 id="experience-title">Experience</h2>
         <ul className="rows">
           {experience.map((role, i) => (
-            <RoleRow key={role.id} role={role} client={underEmployer(experience, i)} />
+            // The current role starts open, so a skimmer sees what he does now (Jens, 2026-12-08).
+            <RoleRow key={role.id} role={role} client={underEmployer(experience, i)} open={i === 0} />
           ))}
         </ul>
       </section>
@@ -136,6 +138,14 @@ export function Cv({ experience, skills, education }: { experience: Role[]; skil
               <span className="meta">{degree.school}</span>
             </li>
           ))}
+        </ul>
+      </section>
+      <section aria-labelledby="languages-title">
+        <h2 id="languages-title">Languages</h2>
+        <ul className="rows">
+          <li className="row language-row" id="identity.spoken-languages" tabIndex={-1}>
+            {languages.join(' · ')}
+          </li>
         </ul>
       </section>
     </section>

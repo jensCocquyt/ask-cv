@@ -120,14 +120,14 @@ describe('Chat', () => {
     answerWith({ ...fromCv, answer: `The code is at https://github.com/jensCocquyt/ask-cv. Records: https://www.discogs.com/user/jens.cocquyt/collection. Not ${others}.` });
     await ask('Where is the code?');
 
-    const links = screen.getAllByRole('link', { name: /github|discogs/ });
+    const links = screen.getAllByRole('link', { name: /github|discogs/i });
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       'https://github.com/jensCocquyt/ask-cv',
       'https://www.discogs.com/user/jens.cocquyt/collection',
     ]);
     const link = links[0];
     expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveAccessibleName('https://github.com/jensCocquyt/ask-cv (opens in a new tab)');
+    expect(link).toHaveAccessibleName('ask-cv on GitHub (opens in a new tab)');
   });
 
   it('shows the answer while it is written, then the checked reply in its place', async () => {

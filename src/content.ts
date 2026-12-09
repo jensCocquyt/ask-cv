@@ -31,7 +31,7 @@ export interface Degree {
 }
 
 export interface Content {
-  identity: { name: string; eyebrow: string; intro: string; cv_last_updated: string };
+  identity: { name: string; eyebrow: string; intro: string; spoken_languages: string[]; cv_last_updated: string };
   experience: Role[];
   skills: SkillEntry[];
   education: Degree[];

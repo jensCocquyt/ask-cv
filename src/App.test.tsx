@@ -27,7 +27,7 @@ describe('App', () => {
   it('puts skills first and shows what was built on each role line', () => {
     render(<App />);
     const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(titles).toEqual(['Skills', 'Experience', 'Education']);
+    expect(titles).toEqual(['Skills', 'Experience', 'Education', 'Languages']);
     const orise = content.experience[0];
     expect(document.getElementById(`experience.${orise.id}`)!.querySelector('summary')).toHaveTextContent(orise.built!);
     // No `built`: the first responsibility is on the line and the card lists the rest.
@@ -65,6 +65,21 @@ describe('App', () => {
     render(<App />);
     expect(document.body).not.toHaveTextContent('Scrum');
     expect(content.skills.map((s) => s.id)).not.toContain('engineering-delivery');
+  });
+
+  it('opens the current role and labels it freelance', () => {
+    render(<App />);
+    const [current, ...rest] = content.experience;
+    const row = document.getElementById(`experience.${current.id}`)!;
+    expect(row.querySelector('details')).toHaveAttribute('open');
+    expect(row.querySelector('.role-head')).toHaveTextContent(`${current.role} · freelance`);
+    for (const role of rest) expect(document.getElementById(`experience.${role.id}`)!.querySelector('details')).not.toHaveAttribute('open');
+    expect(document.getElementById('experience.codacious')!.querySelector('.role-head')).not.toHaveTextContent('employer');
+  });
+
+  it('lists the spoken languages', () => {
+    render(<App />);
+    expect(document.getElementById('identity.spoken-languages')).toHaveTextContent(content.identity.spoken_languages.join(' · '));
   });
 
   it('puts the years first on a degree row', () => {

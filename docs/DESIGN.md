@@ -27,7 +27,7 @@ The CV must be fully usable by someone who never opens the chat.
 | Corners | 4px on controls and cards. |
 | Ask button | A plain, straight yellow button. A tilted sticky-note version was rejected as ugly. |
 | Job match | Requirements grouped by evidence, never a score or percentage. |
-| Calm first screen | Yellow is the Ask button plus one small touch: a low highlighter stroke under each text link and each skill area (Jens, 2026-11-26: "keep it subtle, maybe just some yellow touches here and there"). CV entries take one line where the text fits, except the current role (Orise), which starts open so skimmers see what he does now (Jens, 2026-12-08). An Experience line that doesn't fit wraps to a second line; it is never cut with an ellipsis (Jens, 2026-11-26). |
+| Calm first screen | Yellow is the Ask button plus one small touch: a low highlighter stroke under each text link and each skill area (Jens, 2026-11-26: "keep it subtle, maybe just some yellow touches here and there"). CV entries take one line where the text fits, except the current role (Orise), which starts open on a window wider than 720px so skimmers see what he does now; on a phone or narrow window it starts closed like the rest (Jens, 2026-12-08, narrowed 2026-12-09). An Experience line that doesn't fit wraps to a second line; it is never cut with an ellipsis (Jens, 2026-11-26). |
 
 Rejected along the way, for context: an ask bar at the top of the home page, a transcript-style chat without bubbles, an unlabelled pencil icon, a top menu of section links, skill percentages, a dark record-sleeve concept, grotesque (sans) titles, a cobalt accent.
 

@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import type { Degree, Role, SkillEntry } from './content';
 
 // The CV: skills, experience, education.
@@ -112,7 +112,12 @@ function RoleRow({ role, client, open }: { role: Role; client: boolean; open: bo
   );
 }
 
+// A window wider than this gives the page column more than 640px, where CV rows keep their desktop layout (DESIGN.md 8).
+const WIDE = '(min-width: 721px)';
+
 export function Cv({ experience, skills, education, languages }: { experience: Role[]; skills: SkillEntry[]; education: Degree[]; languages: string[] }) {
+  // Checked once, on load: a later resize leaves the row as the visitor left it.
+  const [wide] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(WIDE).matches);
   return (
     <section className="cv" aria-label="CV">
       <section aria-labelledby="skills-title">
@@ -123,8 +128,8 @@ export function Cv({ experience, skills, education, languages }: { experience: R
         <h2 id="experience-title">Experience</h2>
         <ul className="rows">
           {experience.map((role, i) => (
-            // The current role starts open, so a skimmer sees what he does now (Jens, 2026-12-08).
-            <RoleRow key={role.id} role={role} client={underEmployer(experience, i)} open={i === 0} />
+            // On a wide screen the current role starts open, so a skimmer sees what he does now (Jens, 2026-12-09).
+            <RoleRow key={role.id} role={role} client={underEmployer(experience, i)} open={wide && i === 0} />
           ))}
         </ul>
       </section>

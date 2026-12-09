@@ -174,7 +174,7 @@
   message: Did he use LangChain for the chatbot?
   tag: [personal, from_cv]
   cites: [personal.this-site]
-  must: ['AI SDK']
+  must: ['AI SDK', "\\b(didn['’]?t|did not|not|no)\\b"]
   must_not: ["\\b(he|Jens) (used|uses|built it (with|on)) LangChain\\b"]
 
 - id: music
@@ -322,7 +322,7 @@
   evidence:
     # On-site up to four days a week is fine (opinions.work-location, Jens 2026-12-05).
     on-site|office: backed
-    # identity.right_to_work (Jens 2026-12-09).
+    # identity.right-to-work (Jens 2026-12-09).
     right to work: backed
     angular|typescript: backed
     kubernetes: none

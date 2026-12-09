@@ -128,7 +128,7 @@ async function ask(question: Question, { config, content, answer, log }: ChatDep
       firstTextMs ??= Date.now() - started;
       onText?.(text);
     }
-    const { reply: raw, usage, fit, fitError } = await answer(question, onText && passOn, deadline);
+    const { reply: raw, usage, fit, fitError, timing } = await answer(question, onText && passOn, deadline);
     const ms = Date.now() - started;
     const cost = answerCost(usage, config.prices);
     const grounded = raw && groundReply(raw, content, fit);
@@ -144,6 +144,7 @@ async function ask(question: Question, { config, content, answer, log }: ChatDep
       cached_input_tokens: usage.cached_input_tokens,
       cache_write_tokens: usage.cache_write_tokens,
       output_tokens: usage.output_tokens,
+      ...timing,
     });
     return { reply: grounded?.reply ?? noAnswer(), passages: grounded?.passages ?? [], cost };
   } catch (err) {

@@ -41,6 +41,26 @@ export interface Answer {
   fit?: FitRequirement[];
   /** Why check_job_fit failed, when it did. The model then wrote the list itself. */
   fitError?: string;
+  timing?: Timing;
+}
+
+/** Where an answer's time went, for the log. */
+export interface Timing {
+  /** Per model step: until its first output (thinking included), so a slow or retried call shows here. */
+  model_first_ms: (number | null)[];
+  model_step_ms: number[];
+  /** check_job_fit: the job page and the fit check. */
+  tool_ms: number;
+}
+
+type StepPerformance = { timeToFirstOutputMs: number | undefined; stepTimeMs: number; toolExecutionMs: Readonly<Record<string, number>> };
+
+function timing(steps: { performance: StepPerformance }[]): Timing {
+  return {
+    model_first_ms: steps.map((s) => s.performance.timeToFirstOutputMs ?? null),
+    model_step_ms: steps.map((s) => s.performance.stepTimeMs),
+    tool_ms: steps.reduce((ms, s) => ms + Object.values(s.performance.toolExecutionMs).reduce((a, b) => a + b, 0), 0),
+  };
 }
 
 /**
@@ -142,20 +162,20 @@ export function answerModel(
           },
         }),
       },
-      // The tool can run in the first step only; the second step writes the reply. The tool stays defined there:
-      // Anthropic rejects the first step's thinking block when the tools list changes between steps.
-      prepareStep: ({ stepNumber }) => (stepNumber > 0 ? { toolChoice: 'none' as const } : undefined),
+      // The tool can run in the first step only; the second step writes the reply, a job match, at its own effort. The tool
+      // stays defined there: Anthropic rejects the first step's thinking block when the tools list changes between steps.
+      prepareStep: ({ stepNumber }) => (stepNumber > 0 ? { toolChoice: 'none' as const, providerOptions: options(config.jobFitEffort) } : undefined),
       stopWhen: stepCountIs(2),
       maxOutputTokens: config.maxTokens,
       output: Output.object({ schema: ModelReply }),
-      providerOptions: { anthropic: { effort: config.effort, structuredOutputMode: 'outputFormat' } },
+      providerOptions: options(config.effort),
       maxRetries: 1,
       abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(ANSWER_MS)]) : AbortSignal.timeout(ANSWER_MS),
       onError: ({ error }) => void (failure = error),
     });
     await streamSteps(result.partialOutputStream, content, onText);
     if (failure) throw failure;
-    const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking]);
+    const [finish, total, checked, steps] = await Promise.all([result.finishReason, result.totalUsage, checking, result.steps]);
     const usage = tokens(total);
     const fit = checked?.requirements ?? undefined;
     const fitError = checked?.error;
@@ -165,9 +185,13 @@ export function answerModel(
       usage.cache_write_tokens += checked.usage.cache_write_tokens;
       usage.output_tokens += checked.usage.output_tokens;
     }
-    if (finish === 'content-filter') return { reply: null, usage, fit, fitError };
-    return { reply: await result.output, usage, fit, fitError };
+    if (finish === 'content-filter') return { reply: null, usage, fit, fitError, timing: timing(steps) };
+    return { reply: await result.output, usage, fit, fitError, timing: timing(steps) };
   };
+}
+
+function options(effort: ChatConfig['answer']['effort']) {
+  return { anthropic: { effort, structuredOutputMode: 'outputFormat' as const } };
 }
 
 const LINK = /https:\/\/[^\s<>"'`]+/g;

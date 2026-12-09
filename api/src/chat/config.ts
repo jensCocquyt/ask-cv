@@ -16,13 +16,14 @@ function num(env: Env, key: string, fallback: number, { min = 1, max = Infinity,
   return value;
 }
 
+function effort(env: Env, key: string): 'low' | 'medium' | 'high' {
+  const value = env[key] || 'medium';
+  if (value !== 'low' && value !== 'medium' && value !== 'high') throw new Error(`App setting ${key} must be low, medium or high, got "${value}"`);
+  return value;
+}
+
 export function readConfig(env: Env = process.env) {
   const dollars = (key: string, fallback: number) => num(env, key, fallback, { min: 0, whole: false });
-
-  const effort = env.ANSWER_EFFORT || 'medium';
-  if (effort !== 'low' && effort !== 'medium' && effort !== 'high') {
-    throw new Error(`App setting ANSWER_EFFORT must be low, medium or high, got "${effort}"`);
-  }
 
   return {
     answer: {
@@ -30,7 +31,9 @@ export function readConfig(env: Env = process.env) {
       baseURL: env.ANTHROPIC_FOUNDRY_BASE_URL || undefined,
       apiKey: env.ANTHROPIC_FOUNDRY_API_KEY || undefined,
       model: env.ANSWER_MODEL || 'claude-haiku-5-5',
-      effort: effort as 'low' | 'medium' | 'high',
+      effort: effort(env, 'ANSWER_EFFORT'),
+      /** The step that writes a job match, after check_job_fit ran. */
+      jobFitEffort: effort(env, 'ANSWER_EFFORT_JOB_FIT'),
       // Room for a job match: a pasted vacancy's requirements, each with its evidence.
       maxTokens: num(env, 'ANSWER_MAX_TOKENS', 3000),
     },

@@ -29,3 +29,13 @@ export function tokens(usage: LanguageModelUsage): Usage {
     output_tokens: usage.outputTokens ?? 0,
   };
 }
+
+/** Logs a model call that didn't succeed: the AI SDK retries a 429 or 529 without saying so. */
+export function loggedFetch(warn: (message: string, data: Record<string, unknown>) => void, fetchFn: typeof fetch = fetch): typeof fetch {
+  return async function (input, init) {
+    const started = Date.now();
+    const res = await fetchFn(input, init);
+    if (!res.ok) warn('model call failed', { status: res.status, ms: Date.now() - started, retry_after: res.headers.get('retry-after') });
+    return res;
+  };
+}

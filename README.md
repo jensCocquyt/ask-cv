@@ -140,6 +140,7 @@ Settings (app settings of the Function App, or `api/.env` locally):
 | `ANTHROPIC_FOUNDRY_API_KEY` | | Foundry key for the answer model. Without it the API signs in with its managed identity (or `az login` locally) |
 | `ANSWER_MODEL` | `claude-haiku-5-5` | Deployment name of the answer model |
 | `ANSWER_EFFORT` | `medium` | `low`, `medium` or `high` |
+| `ANSWER_EFFORT_JOB_FIT` | `medium` | Effort for the step that writes a job match, after `check_job_fit` |
 | `ANSWER_MAX_TOKENS` | `3000` | Answer length cap, with room for a job match |
 | `MAX_MESSAGE_CHARS` | `12000` | Longest message, with room for a pasted vacancy |
 | `MAX_HISTORY_TURNS` | `6` | Earlier turns the model gets with each question |

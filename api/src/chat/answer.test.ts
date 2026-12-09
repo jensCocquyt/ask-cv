@@ -392,6 +392,18 @@ describe('check_job_fit', () => {
     expect(fetchFn.mock.calls.filter((call) => !JSON.parse((call[1] as RequestInit).body as string).stream)).toHaveLength(1);
   });
 
+  it('writes the job match at its own effort and times each step', async () => {
+    const fetchFn = jobMatchFetch();
+    const low = { ...config, effort: 'low' as const, jobFitEffort: 'medium' as const };
+    const out = await foundryAnswerModel(low, content, fetchFn as unknown as typeof fetch)({ message: 'Fit for this role?', history: [] });
+    const steps = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream);
+    expect(steps.map((b) => b.output_config.effort)).toEqual(['low', 'medium']);
+    expect(steps.at(-1).output_config.format.type).toBe('json_schema');
+    expect(out.timing?.model_step_ms).toHaveLength(2);
+    expect(out.timing?.model_first_ms).toHaveLength(2);
+    expect(out.timing?.tool_ms).toBeGreaterThanOrEqual(0);
+  });
+
   it('answers without the list when the check fails', async () => {
     const fetchFn = jobMatchFetch(1, { checkFails: true });
     const out = await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: 'Fit for this role?', history: [] });

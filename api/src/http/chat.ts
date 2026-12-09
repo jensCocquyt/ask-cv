@@ -1,5 +1,6 @@
 import { PassThrough, type Readable } from 'node:stream';
 import { foundryAnswerModel } from '../chat/answer';
+import { loggedFetch } from '../chat/calls';
 import { readConfig } from '../chat/config';
 import { loadContent } from '../chat/content';
 import { BadRequest, answerQuestion, noAnswer, parseRequest, questionDeadline, type Answered, type Asked, type ChatDeps, type OnText } from '../chat/handle';
@@ -33,7 +34,7 @@ async function build(): Promise<Ready> {
   return {
     config,
     content,
-    answer: foundryAnswerModel(config.answer, content),
+    answer: foundryAnswerModel(config.answer, content, loggedFetch((message, data) => console.warn(JSON.stringify({ level: 'warn', message, data })))),
     counters: tableCounters(counters),
     questions,
     turns,

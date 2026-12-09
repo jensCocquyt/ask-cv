@@ -1,7 +1,7 @@
-import { groundReply, type AnswerModel } from './answer';
+import { groundReply, isLinkMessage, type AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
-import { BUSY, NO_ANSWER, limitText } from './copy';
+import { BUSY, NO_ANSWER, PAGE_TIMED_OUT, limitText } from './copy';
 import type { History } from './history';
 import { buildSystemPrompt } from './prompt';
 import { answerCost, failedCost, worstCase, type Admission, type Quota } from './quota';
@@ -72,6 +72,10 @@ const QUESTION_MS = 45_000;
 export function questionDeadline(startedAt = Date.now()): AbortSignal {
   const left = startedAt + QUESTION_MS - Date.now();
   return left > 0 ? AbortSignal.timeout(left) : AbortSignal.abort(new DOMException('The question ran out of time.', 'TimeoutError'));
+}
+
+function hasLink(message: string) {
+  return /https:\/\/\S/.test(message);
 }
 
 /** For .catch(): logs why a step failed and carries on without it. */
@@ -147,7 +151,10 @@ async function ask(question: Question, { config, content, answer, log }: ChatDep
     });
     return { reply: grounded?.reply ?? noAnswer(), passages: grounded?.passages ?? [], cost };
   } catch (err) {
-    log('answer failed', { error: (err as Error).message });
-    return { reply: noAnswer(), passages: [] };
+    const timedOut = deadline.aborted || (err as Error).name === 'TimeoutError';
+    log('answer failed', { error: (err as Error).message, timed_out: timedOut });
+    // A job link is the slow case: the page, the fit check and two model steps.
+    const pageTimedOut = timedOut && hasLink(question.message) && isLinkMessage(question.message);
+    return { reply: pageTimedOut ? reply('no_answer', PAGE_TIMED_OUT) : noAnswer(), passages: [] };
   }
 }

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AnswerModel } from './answer';
 import { readConfig } from './config';
 import type { CompiledContent } from './content';
-import { BUSY, OUTSIDE } from './copy';
+import { BUSY, NO_ANSWER, OUTSIDE, PAGE_TIMED_OUT } from './copy';
 import { BadRequest, answerQuestion, parseRequest, questionDeadline, type ChatDeps, type OnText } from './handle';
 import type { History } from './history';
 import { buildSystemPrompt } from './prompt';
@@ -133,6 +133,14 @@ describe('handleChat', () => {
     expect((await handleChat({ message: 'Where?' }, ungrounded)).tag).toBe('no_answer');
     expect((await handleChat({ message: 'x' }, deps({ answer: async () => ({ reply: null, usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 100 } }) }))).tag).toBe('no_answer');
     expect((await handleChat({ message: 'x' }, deps({ answer: async () => { throw new Error('500'); } }))).tag).toBe('no_answer');
+  });
+
+  it('says the job page took too long when a question with a link runs out of time', async () => {
+    const timedOut = () => deps({ answer: async () => { throw new DOMException('The answer ran out of time.', 'TimeoutError'); } });
+    expect((await handleChat({ message: 'Would he fit? https://example.com/jobs/1' }, timedOut())).answer).toBe(PAGE_TIMED_OUT);
+    expect((await handleChat({ message: 'Tell me about his work.' }, timedOut())).answer).toBe(NO_ANSWER);
+    // Any other failure of a link question is not a slow page.
+    expect((await handleChat({ message: 'https://example.com/jobs/1' }, deps({ answer: async () => { throw new Error('500'); } }))).answer).toBe(NO_ANSWER);
   });
 
   it('rejects bad requests', async () => {

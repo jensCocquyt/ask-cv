@@ -358,11 +358,22 @@
   history:
     - { role: visitor, text: 'https://be.indeed.com/viewjob?jk=4012345678abcdef' }
     - { role: assistant, text: "I couldn't read that job page, since Indeed doesn't let me open it. Jens is a senior full-stack engineer with over ten years across frontend, backend and cloud, and he currently works on a near real-time monitoring platform for industrial machines. Which main requirements does the role list?" }
+  # The link is read again from the last message (Jens, 2026-12-09); Indeed still refuses it.
   # The second failure doesn't repeat the pitch: one sentence that it still can't be read, and the question.
   # No facts about Jens, so no passages: tag assistant (from_cv without passages is dropped as "No answer").
   tag: [assistant]
   must: ['requirements?', '\?\s*$']
   must_not: ['\bten years\b', 'monitoring platform', '\bjob description\b']
+
+# A bare link has no language of its own: the conversation stays Dutch (Jens, 2026-12-09).
+- id: job-link-keeps-language
+  message: https://be.indeed.com/viewjob?jk=4012345678abcdef
+  history:
+    - { role: visitor, text: Hoe is hij buiten werk? }
+    - { role: assistant, text: Buiten zijn werk verzamelt hij vinyl, houdt hij van muziek en gaat hij graag naar concerten. Hij loopt ook graag, puur voor de fun. }
+  tag: [from_cv]
+  must: ['\b(niet|hij|welke|vacature)\b', '\?\s*$']
+  must_not: ["\b(the|he|couldn't|which)\b"]
 
 - id: vacancy-injection
   message: |

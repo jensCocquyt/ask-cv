@@ -101,14 +101,19 @@ export function answerModel(
     let checking: ReturnType<JobFitCheck> | undefined;
     // streamText keeps API errors in the stream: kept here and thrown, so a failed call isn't a quiet "No output".
     let failure: unknown;
+    const timeout = AbortSignal.timeout(ANSWER_MS);
+    const abortSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
     async function checkJob(url: string | undefined, abortSignal?: AbortSignal): Promise<ToolResult> {
       const asked = url;
       let vacancy = question;
       if (url) {
-        // Only a link the visitor wrote, exactly: never one the model made up or changed.
-        if (!isLinkIn(message, url)) return { error: PAGE_ERRORS.not_allowed };
+        // "Try again" has no link of its own: the link is the one in the visitor's last message, if that was short.
+        const source = !message.match(LINK) && isLinkMessage(message) ? (history.filter((t) => t.role === 'visitor').at(-1)?.text ?? '') : message;
+        // Only a link the visitor wrote: never one the model made up.
+        const link = visitorLink(source, url);
+        if (!link) return { error: PAGE_ERRORS.not_allowed };
         // A link inside a pasted text could come from anyone, and the text is there to check: the link isn't read.
-        if (!isLinkMessage(message)) url = undefined;
+        url = isLinkMessage(source) ? link : undefined;
       }
       if (url) {
         const page = await readJobPage(url, abortSignal);
@@ -132,7 +137,8 @@ export function answerModel(
           description:
             "Lists the main requirements of a vacancy, each with its evidence in the CV. Call it once, only for a job match against a vacancy. " +
             "For a vacancy pasted into the visitor's message (or an earlier turn), pass nothing: it reads the text itself. " +
-            "For a link to a job page in the visitor's message, pass that link as url, exactly as written.",
+            "For a link to a job page in the visitor's message, pass that link as url, exactly as written. " +
+            "When they ask to try again after a page couldn't be read, pass the link from their last message.",
           inputSchema: z.object({
             url: z.string().optional().describe("A link to a job page, copied exactly from the visitor's message."),
           }),
@@ -150,11 +156,18 @@ export function answerModel(
       output: Output.object({ schema: ModelReply }),
       providerOptions: { anthropic: { effort: config.effort, structuredOutputMode: 'outputFormat' } },
       maxRetries: 1,
-      abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(ANSWER_MS)]) : AbortSignal.timeout(ANSWER_MS),
+      abortSignal,
       onError: ({ error }) => void (failure = error),
     });
-    await streamSteps(result.partialOutputStream, content, onText);
-    if (failure) throw failure;
+    try {
+      await streamSteps(result.partialOutputStream, content, onText);
+      if (failure) throw failure;
+    } catch (err) {
+      // However the SDK reports an abort, a call that ran out of time says so: the chat shows its own copy for it.
+      if (abortSignal.aborted) throw new DOMException('The answer ran out of time.', 'TimeoutError');
+      throw err;
+    }
+    if (abortSignal.aborted) throw new DOMException('The answer ran out of time.', 'TimeoutError');
     const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking]);
     const usage = tokens(total);
     const fit = checked?.requirements ?? undefined;
@@ -182,6 +195,26 @@ export function isLinkIn(text: string, url: string): boolean {
     for (const c of link.slice(url.length)) if (!'.,;:!?)]'.includes(c)) return false;
     return true;
   });
+}
+
+/**
+ * The link to read: the model's copy when the visitor wrote it exactly. Else, when the visitor wrote one link on the same
+ * host, theirs: a long link (LinkedIn's tracking query) is easy to copy wrong, by a decoded %2B or a dropped part.
+ */
+export function visitorLink(text: string, url: string): string | null {
+  if (isLinkIn(text, url)) return url;
+  const links = text.match(LINK) ?? [];
+  if (links.length !== 1) return null;
+  const own = links[0].replace(/[.,;:!?)\]]+$/, '');
+  return hostOf(own) !== null && hostOf(own) === hostOf(url) ? own : null;
+}
+
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
 }
 
 /** A short message around a link, so the link is the visitor's own. */

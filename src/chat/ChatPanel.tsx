@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '@api/chat/types';
-import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY_BEFORE_LINK, PRIVACY_LINK, SLOW_WAIT, STARTERS, THINKING, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
+import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY_BEFORE_LINK, PRIVACY_LINK, READING_JOB_PAGE, SLOW_WAIT, STARTERS, THINKING, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
 import { warmUp } from './api';
 import { Markdown } from './Markdown';
 import { questionsPerVisit } from './visit';
@@ -21,6 +21,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   const last = visit.messages.at(-1);
   const waiting = visit.pending && !visit.writing;
   const slow = useSlowWait(waiting);
+  const waitLabel = last?.role === 'visitor' && LINK.test(last.text) ? READING_JOB_PAGE : slow ? SLOW_WAIT : THINKING;
 
   useEffect(warmUp, []);
 
@@ -69,7 +70,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
           ),
         )}
 
-        {waiting && <Waiting slow={slow} />}
+        {waiting && <Waiting label={waitLabel} />}
         {/* Hidden from screen readers while it grows: the status below says it is being written, then they hear the finished answer once. */}
         {visit.pending && visit.writing && (
           <div className="bubble bubble--ai bubble--writing" aria-hidden="true">
@@ -85,7 +86,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
       </div>
       {/* Always mounted: a live region is only announced reliably when its text changes. */}
       <p className="visually-hidden" role="status">
-        {waitingText(visit.pending, visit.writing, slow)}
+        {waitingText(visit.pending, visit.writing, waitLabel)}
       </p>
 
       <Composer limited={limited} busy={visit.pending} followUp={visit.messages.length > 0} onSend={send} />
@@ -110,11 +111,11 @@ function useSlowWait(waiting: boolean) {
   return slow;
 }
 
-/** "Thinking" and the dots while the answer is on its way. */
-function Waiting({ slow }: { slow: boolean }) {
+/** "Thinking" (or what it is waiting on) and the dots while the answer is on its way. */
+function Waiting({ label }: { label: string }) {
   return (
     <div className="waiting" aria-hidden="true">
-      <span className="waiting__text">{slow ? SLOW_WAIT : THINKING}</span>
+      <span className="waiting__text">{label}</span>
       <span className="dots">
         <i /> <i /> <i />
       </span>
@@ -122,10 +123,13 @@ function Waiting({ slow }: { slow: boolean }) {
   );
 }
 
-function waitingText(pending: boolean, writing: string, slow: boolean) {
+// A link in the question means the API reads a job page first.
+const LINK = /https:\/\/\S/;
+
+function waitingText(pending: boolean, writing: string, label: string) {
   if (!pending) return '';
   if (writing) return 'Writing the answer';
-  return slow ? `${SLOW_WAIT}…` : 'Waiting for the answer';
+  return label === THINKING ? 'Waiting for the answer' : `${label}…`;
 }
 
 function questionBefore(messages: Message[], index: number) {

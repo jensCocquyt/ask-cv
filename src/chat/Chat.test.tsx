@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatReply } from '@api/chat/types';
 import { Chat } from './Chat';
 import { loadVisit } from './useChat';
+import { BUSY, NO_ANSWER } from '@api/chat/copy';
 
 const fromCv: ChatReply = {
   tag: 'from_cv',
@@ -128,6 +129,15 @@ describe('Chat', () => {
     const link = links[0];
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAccessibleName('ask-cv on GitHub (opens in a new tab)');
+  });
+
+  it("shows the model's label for an allowed link, in the answer's language", async () => {
+    open();
+    const discogs = 'https://www.discogs.com/user/jens.cocquyt/collection';
+    answerWith({ ...fromCv, answer: `Bekijk [zijn Discogs-collectie](${discogs}). Niet [hier](https://evil.example/x).` });
+    await ask('Waar staan zijn platen?');
+    expect(screen.getByRole('link', { name: 'zijn Discogs-collectie (opens in a new tab)' })).toHaveAttribute('href', discogs);
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
   it('shows the answer while it is written, then the checked reply in its place', async () => {
@@ -267,18 +277,46 @@ describe('Chat', () => {
 
   it('offers "Try again" for a malformed reply', async () => {
     open();
+    // Asked twice: the failure is retried once by itself.
+    answerWith({ tag: 'from_cv', answer: 'x' });
     answerWith({ tag: 'from_cv', answer: 'x' });
     await ask('How did he build this chatbot?');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('asks a failed question once more before showing "No answer"', async () => {
+    open();
+    answerWith({ tag: 'no_answer', answer: NO_ANSWER, requirements: [], suggestions: [] });
+    answerWith(fromCv);
+    await ask('How did he build this chatbot?');
+    expect(await screen.findByText(fromCv.answer)).toBeInTheDocument();
+    expect(sentBody(1).message).toBe('How did he build this chatbot?');
+    expect(screen.queryByText(NO_ANSWER)).not.toBeInTheDocument();
+  });
+
+  it('does not ask again at once when there are too many questions', async () => {
+    open();
+    answerWith({ tag: 'no_answer', answer: BUSY, requirements: [], suggestions: [] });
+    await ask('How did he build this chatbot?');
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('says it is reading the job page while a question with a link waits', async () => {
+    open();
+    fetchMock.mockReturnValueOnce(new Promise(() => {}));
+    await ask('Would he fit? https://jobs.example.com/1');
+    expect(screen.getByText('Reading the job page')).toBeInTheDocument();
   });
 
   it('retries the same question after a failure', async () => {
     open();
     respond(503, { error: 'The chat is switched off.' });
+    respond(503, { error: 'The chat is switched off.' });
     await ask('How did he build this chatbot?');
     answerWith(fromCv);
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })));
-    expect(sentBody(1).message).toBe('How did he build this chatbot?');
+    expect(sentBody(2).message).toBe('How did he build this chatbot?');
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
     expect(screen.getAllByText('How did he build this chatbot?')).toHaveLength(1);
   });

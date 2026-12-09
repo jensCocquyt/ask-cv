@@ -33,6 +33,11 @@ describe('cvContent', () => {
     expect(identity.spoken_languages).toEqual(content.identity.spoken_languages);
   });
 
+  it('keeps the right to work for the assistant only', () => {
+    const { identity } = cvContent(content) as { identity: object };
+    expect(identity).not.toHaveProperty('right_to_work');
+  });
+
   it('exposes no contact field beyond email, LinkedIn and GitHub', () => {
     const { contact } = cvContent(content) as { contact: object };
     expect(Object.keys(contact).sort()).toEqual(['call_to_action', 'email', 'github', 'linkedin']);

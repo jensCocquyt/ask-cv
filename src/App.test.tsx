@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { content } from './content';
 
 describe('App', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('shows the name and intro from content.json', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1, name: content.identity.name })).toBeInTheDocument();
@@ -69,7 +71,8 @@ describe('App', () => {
     expect(content.skills.map((s) => s.id)).not.toContain('engineering-delivery');
   });
 
-  it('opens the current role and labels it freelance', () => {
+  it('opens the current role on a wide screen and labels it freelance', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(min-width: 721px)' }));
     render(<App />);
     const [current, ...rest] = content.experience;
     const row = document.getElementById(`experience.${current.id}`)!;
@@ -77,6 +80,12 @@ describe('App', () => {
     expect(row.querySelector('.role-head')).toHaveTextContent(`${current.role} · freelance`);
     for (const role of rest) expect(document.getElementById(`experience.${role.id}`)!.querySelector('details')).not.toHaveAttribute('open');
     expect(document.getElementById('experience.codacious')!.querySelector('.role-head')).not.toHaveTextContent('employer');
+  });
+
+  it('keeps every role closed on a narrow screen', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    render(<App />);
+    expect(document.querySelectorAll('.rows details[open]')).toHaveLength(0);
   });
 
   it('lists the spoken languages', () => {

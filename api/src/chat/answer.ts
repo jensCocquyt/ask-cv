@@ -108,8 +108,9 @@ export function answerModel(
       const asked = url;
       let vacancy = question;
       if (url) {
-        // "Try again" has no link of its own: the link is the one in the visitor's newest message with a link, if that was short.
-        const withLink = history.filter((t) => t.role === 'visitor' && t.text.match(LINK)).at(-1)?.text ?? '';
+        // "Try again" has no link of its own: the link is the one in one of the visitor's last two messages (a second try
+        // included), if that was short. An older link isn't picked up by a question that has moved on.
+        const withLink = history.filter((t) => t.role === 'visitor').slice(-2).filter((t) => t.text.match(LINK)).at(-1)?.text ?? '';
         const source = !message.match(LINK) && isLinkMessage(message) ? withLink : message;
         // Only a link the visitor wrote: never one the model made up.
         const link = visitorLink(source, url);

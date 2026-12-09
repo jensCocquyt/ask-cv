@@ -498,6 +498,10 @@ describe('check_job_fit', () => {
       const again = [...history, { role: 'visitor' as const, text: 'Try again' }, { role: 'assistant' as const, text: 'That page still won’t load.' }];
       await withPage(read, jobMatchFetch(1, { input: { url: link } }))({ message: 'Try again', history: again });
       expect(read).toHaveBeenCalledTimes(2);
+      // A link from further back is not read again.
+      const later = [...again, { role: 'visitor' as const, text: 'Who is he outside work?' }, { role: 'assistant' as const, text: 'He collects vinyl.' }];
+      await withPage(read, jobMatchFetch(1, { input: { url: link } }))({ message: 'Would he fit?', history: [...later, { role: 'visitor' as const, text: 'Ok' }, { role: 'assistant' as const, text: 'Sure.' }] });
+      expect(read).toHaveBeenCalledTimes(2);
     });
 
     it('refuses a lookalike of the link the visitor wrote', async () => {

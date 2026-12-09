@@ -58,6 +58,15 @@ describe('handleChat', () => {
     expect(log).toHaveBeenCalledWith('answer', expect.objectContaining({ model_first_ms: [900], model_step_ms: [1200], tool_ms: 0 }));
   });
 
+  it('logs how long the model took to start when an answer fails', async () => {
+    const log = vi.fn();
+    const answer = vi.fn<AnswerModel>(async () => {
+      throw Object.assign(new Error('x'), { firstOutputMs: 900 });
+    });
+    await handleChat({ message: 'What is his name?' }, deps({ answer, log }));
+    expect(log).toHaveBeenCalledWith('answer failed', expect.objectContaining({ error: 'x', timed_out: false, model_first_ms: 900 }));
+  });
+
   it('passes the answer on while it is written, and still ends with the checked reply', async () => {
     const answer = vi.fn<AnswerModel>(async (_question, onText) => {
       onText?.('His name ');

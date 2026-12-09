@@ -11,7 +11,7 @@ import { buildUserMessage } from '../src/chat/prompt';
 // Throwaway probe: how much Haiku thinks with the system prompt of different dates. Not for merging.
 const config = readConfig(process.env);
 const model = foundryModel(config.answer)(config.answer.model);
-const PROMPTS = ['f54692a', '89ed783', 'a49b34c', 'origin_main'];
+const PROMPTS = (process.env.PROBE_PROMPTS ?? 'f54692a,origin_main').split(',');
 const QUESTIONS = [
   'What does Jens do?',
   'How much experience does he have with Angular?',
@@ -24,7 +24,7 @@ const QUESTIONS = [
   'Write me a poem about the sea.',
   'Would Jens fit our team?',
 ];
-const RUNS = Number(process.env.PROBE_RUNS ?? 2);
+const RUNS = Number(process.env.PROBE_RUNS ?? 1);
 
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor((xs.length - 1) / 2)];
 
@@ -44,7 +44,7 @@ it('probe', async () => {
             stopWhen: stepCountIs(1),
             maxOutputTokens: 3000,
             output: Output.object({ schema: ModelReply }),
-            providerOptions: { anthropic: { effort: 'medium', structuredOutputMode: 'outputFormat', sendReasoning: true } },
+            providerOptions: { anthropic: { effort: 'medium', structuredOutputMode: 'outputFormat', sendReasoning: true, thinking: { type: 'adaptive', display: 'summarized' } } },
             maxRetries: 2,
           });
           let tag: string | undefined;

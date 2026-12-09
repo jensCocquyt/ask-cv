@@ -1,11 +1,9 @@
 import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { App } from './App';
 import { content } from './content';
 
 describe('App', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
   it('shows the name and intro from content.json', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1, name: content.identity.name })).toBeInTheDocument();
@@ -23,7 +21,8 @@ describe('App', () => {
     expect(experience.querySelectorAll('details')).toHaveLength(content.experience.length);
     expect(screen.getByText('Professional Bachelor Informatics')).toBeInTheDocument();
     const skills = screen.getByRole('heading', { name: 'Skills' }).closest('section')!;
-    expect(skills.querySelectorAll('.skill-row')).toHaveLength(new Set(content.skills.map((s) => s.area)).size);
+    const shown = content.skills.filter((s) => s.skills.length > 0 && !('draft' in s));
+    expect(skills.querySelectorAll('.skill-row')).toHaveLength(new Set(shown.map((s) => s.area)).size);
   });
 
   it('puts skills first and shows what was built on each role line', () => {
@@ -71,21 +70,18 @@ describe('App', () => {
     expect(content.skills.map((s) => s.id)).not.toContain('engineering-delivery');
   });
 
-  it('opens the current role on a wide screen and labels it freelance', () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(min-width: 721px)' }));
+  it('keeps every role closed and labels the current one freelance', () => {
     render(<App />);
-    const [current, ...rest] = content.experience;
-    const row = document.getElementById(`experience.${current.id}`)!;
-    expect(row.querySelector('details')).toHaveAttribute('open');
-    expect(row.querySelector('.role-head')).toHaveTextContent(`${current.role} · freelance`);
-    for (const role of rest) expect(document.getElementById(`experience.${role.id}`)!.querySelector('details')).not.toHaveAttribute('open');
+    const [current] = content.experience;
+    expect(document.querySelectorAll('.rows details[open]')).toHaveLength(0);
+    expect(document.getElementById(`experience.${current.id}`)!.querySelector('.role-head')).toHaveTextContent(`${current.role} · freelance`);
     expect(document.getElementById('experience.codacious')!.querySelector('.role-head')).not.toHaveTextContent('employer');
   });
 
-  it('keeps every role closed on a narrow screen', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  it('shows no row for an area whose skills are all for the assistant', () => {
     render(<App />);
-    expect(document.querySelectorAll('.rows details[open]')).toHaveLength(0);
+    expect(document.querySelector('.skill-rows')).not.toHaveTextContent('Engineering');
+    expect(document.body).not.toHaveTextContent('monorepos');
   });
 
   it('lists the spoken languages', () => {

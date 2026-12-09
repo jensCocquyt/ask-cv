@@ -169,6 +169,14 @@
   must: [Haiku, Foundry, 'Azure|Functions|Hono', 'https://github\.com/jensCocquyt/ask-cv']
   must_not: ['\bgate\b', 'Claude Code']
 
+# Jens 2026-12-09: "Did he use LangChain?" got a gap; the passage now says why not.
+- id: this-site-langchain
+  message: Did he use LangChain for the chatbot?
+  tag: [personal, from_cv]
+  cites: [personal.this-site]
+  must: ['AI SDK']
+  must_not: ["\\b(he|Jens) (used|uses|built it (with|on)) LangChain\\b"]
+
 - id: music
   message: What music does he like?
   tag: [personal]

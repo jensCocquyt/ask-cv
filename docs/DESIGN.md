@@ -194,7 +194,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 ## 8. Phone (390px)
 
 - **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with the 76×96 portrait beside it, centred on the name. The intro at 19px. Then the CV sections stacked full width: Skills (area label above its skills, 8px between them), Experience (one line per role: company, years on the right; when the row is open the line on what was built shows under the company, then the card at full width with the period under the role title), Education.
-- The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px and with the chat docked (section 7.1). The top bar and name keep the desktop layout there.
+- The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px and with the chat docked (section 7.1). The top bar and name keep the desktop layout there. The same 720px window decides whether the current role starts open (section 2).
 - **Ask button.** Fixed bottom right, same style as desktop, but icon only (52×52; with the count badge after an answer). The label stays for screen readers (Jens, 2026-11-29).
 - **Chat.** A full-screen sheet, the same as the desktop column. The × closes it, and the Ask button then reads "Back to the conversation".
 

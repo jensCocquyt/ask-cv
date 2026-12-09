@@ -317,10 +317,13 @@
     - Go is a plus
     - Close collaboration with product and customers
     - On-site in our office four days a week
+    - Right to work in Belgium
   tag: [checked_against_cv]
   evidence:
     # On-site up to four days a week is fine (opinions.work-location, Jens 2026-12-05).
     on-site|office: backed
+    # identity.right_to_work (Jens 2026-12-09).
+    right to work: backed
     angular|typescript: backed
     kubernetes: none
     '\bgo\b': none

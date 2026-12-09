@@ -9,7 +9,7 @@ import type { Message, useChat } from './useChat';
 type ChatState = ReturnType<typeof useChat>;
 
 const GROUPS: [Evidence, string][] = [
-  ['backed', 'In the CV'],
+  ['backed', 'Covered by his CV'],
   ['thin', 'Some experience'],
   ['none', 'Not in the CV'],
 ];

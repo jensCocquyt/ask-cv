@@ -172,7 +172,7 @@ Dropped with the simpler chat: answers no longer link to or mark CV passages. Th
 
 1. The visitor asks whether Jens fits a role, usually with the vacancy pasted into the question. It is an ordinary visitor message.
 2. The answer gives one or two sentences of honest overall assessment, then the requirements as three plain lines, each leaving out an empty group:
-   - **In the CV:** requirements a passage clearly backs
+   - **Covered by his CV:** requirements a passage clearly backs (was "In the CV", which read like CV lines; Jens, 2026-12-09)
    - **Some experience:** mentioned, but with little to go on
    - **Not in the CV:** nothing found
 

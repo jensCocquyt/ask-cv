@@ -108,8 +108,9 @@ export function answerModel(
       const asked = url;
       let vacancy = question;
       if (url) {
-        // "Try again" has no link of its own: the link is the one in the visitor's last message, if that was short.
-        const source = !message.match(LINK) && isLinkMessage(message) ? (history.filter((t) => t.role === 'visitor').at(-1)?.text ?? '') : message;
+        // "Try again" has no link of its own: the link is the one in the visitor's newest message with a link, if that was short.
+        const withLink = history.filter((t) => t.role === 'visitor' && t.text.match(LINK)).at(-1)?.text ?? '';
+        const source = !message.match(LINK) && isLinkMessage(message) ? withLink : message;
         // Only a link the visitor wrote: never one the model made up.
         const link = visitorLink(source, url);
         if (!link) return { error: PAGE_ERRORS.not_allowed };

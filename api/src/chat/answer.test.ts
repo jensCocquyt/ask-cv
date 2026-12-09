@@ -494,6 +494,10 @@ describe('check_job_fit', () => {
       ];
       await withPage(read, fetchFn)({ message: 'Try again', history });
       expect(read).toHaveBeenCalledWith(link, expect.anything());
+      // A second "Try again" still finds it.
+      const again = [...history, { role: 'visitor' as const, text: 'Try again' }, { role: 'assistant' as const, text: 'That page still won’t load.' }];
+      await withPage(read, jobMatchFetch(1, { input: { url: link } }))({ message: 'Try again', history: again });
+      expect(read).toHaveBeenCalledTimes(2);
     });
 
     it('refuses a lookalike of the link the visitor wrote', async () => {

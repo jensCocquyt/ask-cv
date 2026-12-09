@@ -19,13 +19,6 @@ export const FIXED: Record<Lang, { noAnswer: string; pageTimedOut: string; busy:
     outside: 'Ik beantwoord alleen vragen over Jens: zijn werk, zijn skills en hoe het is om met hem samen te werken.',
     tryInstead: ['Heeft hij al iets real-time gebouwd?', 'Hoe is hij buiten werk?'],
   },
-  fr: {
-    noAnswer: "J'ai perdu le fil en cours de réponse. Vous réessayez ?",
-    pageTimedOut: "La lecture de cette offre a pris trop de temps. Réessayez, ou donnez-moi les principales exigences.",
-    busy: 'Beaucoup de questions en ce moment. Réessayez dans une minute.',
-    outside: "Je réponds uniquement aux questions sur Jens : son travail, ses compétences et comment c'est de travailler avec lui.",
-    tryInstead: ['A-t-il déjà construit quelque chose en temps réel ?', 'Qui est-il en dehors du travail ?'],
-  },
 };
 
 // The English texts, which the chat panel shows for its own failures too.

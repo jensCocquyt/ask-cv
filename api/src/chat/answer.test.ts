@@ -58,8 +58,8 @@ describe('groundReply', () => {
   });
 
   it('keeps an answer about the assistant itself as written, without passages', () => {
-    const out = groundReply(reply({ tag: 'assistant', answer: 'Ik antwoord in het Nederlands, Engels of Frans.', passage_ids: [] }), content);
-    expect(out).toMatchObject({ reply: { tag: 'assistant', answer: 'Ik antwoord in het Nederlands, Engels of Frans.' }, passages: [] });
+    const out = groundReply(reply({ tag: 'assistant', answer: 'Ik antwoord in het Nederlands of Engels.', passage_ids: [] }), content);
+    expect(out).toMatchObject({ reply: { tag: 'assistant', answer: 'Ik antwoord in het Nederlands of Engels.' }, passages: [] });
   });
 
   it('drops an answer about the assistant that cites passages', () => {

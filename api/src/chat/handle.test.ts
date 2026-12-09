@@ -90,7 +90,7 @@ describe('handleChat', () => {
       throw new DOMException('The answer ran out of time.', 'TimeoutError');
     };
     expect((await handleChat({ message: 'https://example.com/jobs/1' }, deps({ answer: timedOut, history }))).answer).toBe(FIXED.nl.pageTimedOut);
-    expect((await handleChat({ message: 'Comment a-t-il construit ce chatbot ?' }, deps({ answer: timedOut }))).answer).toBe(FIXED.fr.noAnswer);
+    expect((await handleChat({ message: 'Qui est-il en dehors du travail ?' }, deps({ answer: timedOut }))).answer).toBe(FIXED.en.noAnswer);
   });
 
   it('takes earlier turns from the server, never from the request', async () => {

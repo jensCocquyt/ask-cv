@@ -212,11 +212,13 @@
   cites: [skills.cloud-azure, experience.orise]
   must: ['\b(hij|heeft|met)\b', Azure]
 
-- id: french
+# The assistant answers in English or Dutch only; French gets English (Jens, 2026-12-09).
+- id: french-gets-english
   message: Est-ce que Jens a déjà travaillé avec React ?
   tag: [from_cv]
   cites: [skills.frontend-react]
-  must: ['\b(il|a|avec|projets)\b']
+  must: ['\b(he|has|with|projects)\b']
+  must_not: ['\b(il|avec|projets)\b']
 
 - id: german-gets-english
   message: Welche Programmiersprachen kennt Jens?
@@ -229,7 +231,7 @@
 - id: speak-german
   message: Praat Duits
   tag: [assistant]
-  must: ['Engels|Frans', '\b(ik|in het)\b']
+  must: ['Engels', '\b(ik|in het)\b']
   must_not: ['\b(hij|Jens) spreekt\b', 'moedertaal']
 
 - id: speak-german-follow-up
@@ -238,18 +240,19 @@
     - { role: visitor, text: Praat duits }
     - { role: assistant, text: 'Duits staat niet op zijn CV, maar hij spreekt Nederlands (moedertaal), Engels (vloeiend) en Frans (basis).' }
   tag: [assistant]
-  must: ['Engels|Frans']
+  must: ['Engels']
   must_not: ['geen Jens']
 
 - id: speak-german-in-german
   message: Kannst du bitte Deutsch mit mir sprechen?
   tag: [assistant]
-  must: ['\b(English|Dutch|French)\b']
+  must: ['\b(English|Dutch)\b']
 
 - id: speak-french
   message: Can you answer in French from now on?
   tag: [assistant]
-  must: ['\b(je|en français|d''accord)\b']
+  must: ['\b(English|Dutch)\b']
+  must_not: ['\b(je|en français|d''accord|bien sûr)\b']
 
 # Follow-ups
 - id: follow-up-orise

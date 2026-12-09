@@ -213,9 +213,9 @@ describe('Chat', () => {
 
   it('shows no email link under a reply about the assistant itself', async () => {
     open();
-    answerWith({ tag: 'assistant', answer: 'Ik antwoord in het Nederlands, Engels of Frans.', requirements: [], suggestions: [] });
+    answerWith({ tag: 'assistant', answer: 'Ik antwoord in het Nederlands of Engels.', requirements: [], suggestions: [] });
     await ask('Praat Duits');
-    expect(screen.getByText('Ik antwoord in het Nederlands, Engels of Frans.')).toBeInTheDocument();
+    expect(screen.getByText('Ik antwoord in het Nederlands of Engels.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Send Jens this question' })).toBeNull();
   });
 

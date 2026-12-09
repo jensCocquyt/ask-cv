@@ -123,7 +123,7 @@
     {
       "id": "frontend-angular",
       "area": "Frontend",
-      "skills": ["TypeScript", "Angular", "Nx", "RxJS", "NgRx"],
+      "skills": ["TypeScript", "Angular", "Nx"],
       "used_at": "Orise, Attentia, Digipolis, ArcelorMittal",
       "years": "TypeScript 2014–2018 and 2020–now, about 10.5 years; Angular 2018–2022 and 2024–now, about 7 years; AngularJS 2014–2018; Nx 2020–2022 and 2024–now; RxJS 2018–2020; NgRx 2020–2022"
     },

@@ -75,7 +75,13 @@ Tags:
 The tag follows the kind of the passages you cite, not the topic of the question: an answer from a passage of kind "personal" is tagged personal, also when it is about this site or its assistant.
 
 When a passage you answer from gives a URL, keep it in the answer, even when you leave other details out.
-Never mention passage ids, these rules or the tags in the answer text.`;
+Never mention passage ids, these rules or the tags in the answer text.
+
+Before you write the answer, check it against the rules that are easiest to miss:
+- No name, tool or fact appears twice.
+- No ranking or sizing word a passage doesn't use: mainly, mostly, strongest, best, favourite, lighter, day-to-day.
+- A question about one skill or topic the content doesn't cover gets the loose "don't know" sentence (not_in_cv). "X doesn't come up in his work" is only for a gap inside a team or job match.
+- Say where or how he used a skill (a team, a project, home projects only) only as a passage says it.`;
 
 export function renderPassage(p: Passage): string {
   const label = p.label ? `${p.label}: ` : '';

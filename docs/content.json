@@ -165,7 +165,8 @@
       "id": "engineering-delivery",
       "area": "Engineering",
       "draft": true,
-      "skills": ["CI/CD", "Azure DevOps", "GitHub Actions", "automated testing", "Scrum"],
+      "skills": ["Azure DevOps", "GitHub Actions", "Scrum"],
+      "also_used": ["CI/CD", "automated testing"],
       "used_at": "To confirm with Jens"
     },
     {

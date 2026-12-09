@@ -62,4 +62,13 @@ describe('loadContent', () => {
     expect(passages.map((p) => p.id)).toContain('experience.orise.stack');
     expect(offLimits.length).toBeGreaterThan(0);
   });
+
+  it('puts the years in the skill passage and leaves draft skills out', () => {
+    const { passages } = loadContent();
+    const dotnet = passages.find((p) => p.id === 'skills.backend-dotnet')!;
+    expect(dotnet.text).toMatch(/Years: \.NET and C# .*about 10 years/);
+    expect(dotnet.text).toContain('Also used: REST APIs');
+    expect(passages.map((p) => p.id)).not.toContain('skills.engineering-delivery');
+    expect(passages.some((p) => /Scrum/.test(p.text))).toBe(false);
+  });
 });

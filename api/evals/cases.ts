@@ -15,7 +15,8 @@ export interface EvalCase {
   history?: Turn[];
   tag?: SourceTag[];
   cites?: string[];
-  evidence?: Record<string, Evidence>;
+  /** Requirement pattern to its evidence; "thin|none" accepts either. */
+  evidence?: Record<string, string>;
   must?: string[];
   must_not?: string[];
 }
@@ -67,7 +68,7 @@ export function validateCases(cases: EvalCase[], content: CompiledContent): stri
       if (!content.passages.some((p) => covers([id], p.id))) problems.push(`${at}: no passage under ${id}`);
     }
     for (const [pattern, level] of Object.entries(c.evidence ?? {})) {
-      if (!EVIDENCE.includes(level)) problems.push(`${at}: unknown evidence ${level}`);
+      if (typeof level !== 'string' || !level.split('|').every((l) => EVIDENCE.includes(l as Evidence))) problems.push(`${at}: unknown evidence ${level}`);
       problems.push(...badRegex(at, pattern));
     }
     for (const pattern of [...(c.must ?? []), ...(c.must_not ?? [])]) problems.push(...badRegex(at, pattern));
@@ -105,7 +106,7 @@ export function checkReply(c: EvalCase, grounded: Grounded | null): string[] {
   for (const [pattern, level] of Object.entries(c.evidence ?? {})) {
     const req = reply.requirements.find((r) => regex(pattern).test(r.text));
     if (!req) failures.push(`evidence: no requirement matches /${pattern}/`);
-    else if (req.evidence !== level) failures.push(`evidence: "${req.text}" is ${req.evidence}, expected ${level}`);
+    else if (!level.split('|').includes(req.evidence)) failures.push(`evidence: "${req.text}" is ${req.evidence}, expected ${level}`);
   }
   for (const pattern of c.must ?? []) {
     if (!regex(pattern).test(reply.answer)) failures.push(`must: /${pattern}/ not in answer`);

@@ -63,6 +63,14 @@ describe('App', () => {
     expect(document.getElementById('experience.codacious')).not.toHaveClass('client');
   });
 
+  it('leaves draft and assistant-only skills off the page', () => {
+    render(<App />);
+    expect(document.body).not.toHaveTextContent('Scrum');
+    expect(document.body).not.toHaveTextContent('REST APIs');
+    expect(document.querySelector('.skill-rows')).not.toHaveTextContent('NgRx');
+    expect(content.skills.map((s) => s.id)).not.toContain('engineering-delivery');
+  });
+
   it('opens the current role on a wide screen and labels it freelance', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(min-width: 721px)' }));
     render(<App />);

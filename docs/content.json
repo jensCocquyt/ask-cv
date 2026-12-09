@@ -110,25 +110,30 @@
       "id": "backend-dotnet",
       "area": "Backend",
       "skills": [".NET", "C#", "Entity Framework"],
-      "used_at": "Orise, Attentia, ArcelorMittal"
+      "also_used": ["REST APIs"],
+      "used_at": "Orise, Attentia, ArcelorMittal",
+      "years": ".NET and C# 2014–2018, 2020–2022 and 2024–now, about 10 years; Entity Framework 2024–now"
     },
     {
       "id": "backend-node",
       "area": "Backend",
       "skills": ["Node", "Express"],
-      "used_at": "Digitaal Vlaanderen, Digipolis"
+      "used_at": "Digitaal Vlaanderen, Digipolis",
+      "years": "Node 2018–2020 and 2023–2024, about 2.5 years; Express 2018–2020"
     },
     {
       "id": "frontend-angular",
       "area": "Frontend",
       "skills": ["TypeScript", "Angular", "Nx"],
-      "used_at": "Orise, Attentia, Digipolis, ArcelorMittal"
+      "used_at": "Orise, Attentia, Digipolis, ArcelorMittal",
+      "years": "TypeScript 2014–2018 and 2020–now, about 11 years; Angular 2018–2022 and 2024–now, about 7.5 years; AngularJS 2014–2018; Nx 2020–2022 and 2024–now; RxJS 2018–2020; NgRx 2020–2022"
     },
     {
       "id": "frontend-vue",
       "area": "Frontend",
       "skills": ["Vue", "Nuxt"],
-      "used_at": "Digitaal Vlaanderen"
+      "used_at": "Digitaal Vlaanderen",
+      "years": "Vue and Nuxt 2023–2024, about 1 year"
     },
     {
       "id": "frontend-react",
@@ -139,14 +144,30 @@
     {
       "id": "cloud-azure",
       "area": "Cloud & data",
-      "skills": ["Azure", "SignalR", "Event Hub", "Service Bus", "Azure Data Explorer", "Bicep"],
-      "used_at": "Orise"
+      "skills": ["Azure", "event-driven architecture", "SignalR", "Event Hub", "Service Bus", "Azure Data Explorer", "Bicep"],
+      "used_at": "Orise",
+      "years": "Azure, SignalR, Event Hub and Azure Data Explorer 2024–now, at Orise"
     },
     {
       "id": "databases",
       "area": "Cloud & data",
       "skills": ["SQL Server"],
-      "used_at": "ArcelorMittal"
+      "used_at": "ArcelorMittal",
+      "years": "SQL Server 2018"
+    },
+    {
+      "id": "engineering-monorepos",
+      "area": "Engineering",
+      "skills": ["monorepos", "developer tooling"],
+      "used_at": "Orise, Attentia"
+    },
+    {
+      "id": "engineering-delivery",
+      "area": "Engineering",
+      "draft": true,
+      "skills": ["Azure DevOps", "GitHub Actions", "Scrum"],
+      "also_used": ["CI/CD", "automated testing"],
+      "used_at": "To confirm with Jens"
     },
     {
       "id": "ai",
@@ -169,7 +190,7 @@
     },
     {
       "id": "graphical-digital-media",
-      "degree": "Professional Bachelor Graphical and digital media",
+      "degree": "Professional Bachelor Graphic and Digital Media",
       "school": "Artevelde Hogeschool",
       "period": "2006 – 2010"
     }

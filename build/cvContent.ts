@@ -24,7 +24,14 @@ const FIELDS: Record<string, string[]> = {
   contact: ['email', 'linkedin', 'github', 'call_to_action'],
 };
 
+// Fields of a list entry that only the assistant reads: the years behind a skill, skills not shown on the page.
+const ASSISTANT_ONLY: Record<string, string[]> = { skills: ['years', 'also_used'] };
+
 function pick(section: string, value: unknown) {
+  const hidden = ASSISTANT_ONLY[section];
+  if (hidden && Array.isArray(value)) {
+    return value.map((entry) => Object.fromEntries(Object.entries(entry as object).filter(([key]) => !hidden.includes(key))));
+  }
   const fields = FIELDS[section];
   if (!fields || !value) return value;
   const entry = value as Record<string, unknown>;

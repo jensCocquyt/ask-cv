@@ -4,7 +4,7 @@ import { parse } from 'yaml';
 import { readConfig } from '../src/chat/config';
 import { compileContent, type CompiledContent } from '../src/chat/content';
 import { parseRequest } from '../src/chat/handle';
-import type { Grounded } from '../src/chat/answer';
+import type { Grounded } from '../src/chat/ground';
 import type { Evidence, SourceTag, Turn } from '../src/chat/types';
 
 // Loads evals/cases.yaml and checks a reply against a case. No model calls here.

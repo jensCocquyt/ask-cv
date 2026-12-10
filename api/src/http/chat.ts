@@ -3,7 +3,8 @@ import { foundryAnswerModel } from '../chat/answer';
 import { loggedFetch } from '../chat/calls';
 import { readConfig } from '../chat/config';
 import { loadContent } from '../chat/content';
-import { BadRequest, answerQuestion, noAnswer, parseRequest, questionDeadline, type Answered, type Asked, type ChatDeps, type OnText } from '../chat/handle';
+import { buildSystemPrompt } from '../chat/prompt';
+import { answerQuestion, noAnswer, parseRequest, questionDeadline, type Answered, type Asked, type ChatDeps, type OnText } from '../chat/handle';
 import { tableHistory } from '../chat/history';
 import { questionLog } from '../chat/questions';
 import { quota } from '../chat/quota';
@@ -34,6 +35,7 @@ async function build(): Promise<Ready> {
   return {
     config,
     content,
+    systemChars: buildSystemPrompt(content).length,
     answer: foundryAnswerModel(config.answer, content, loggedFetch((message, data) => console.warn(JSON.stringify({ level: 'warn', message, data })))),
     counters: tableCounters(counters),
     questions,
@@ -47,8 +49,7 @@ async function answer({ body, visit, ip, ready, log, startedAt }: Call<Ready>): 
   try {
     request = parseRequest(body, ready.config.limits);
   } catch (err) {
-    if (err instanceof BadRequest) return [400, { error: err.message }];
-    throw err;
+    return [400, { error: (err as Error).message }];
   }
 
   const visitor = { visit, ipHash: ip && hashIp(ip, ready.secret) };

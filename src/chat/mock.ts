@@ -3,7 +3,7 @@
 import content from '../../docs/content.json';
 import type { ChatReply } from '@api/chat/types';
 import { noAnswer, type Question } from './api';
-import { OUTSIDE, TRY_INSTEAD } from '@api/chat/copy';
+import { FIXED } from '@api/chat/copy';
 import { QUESTIONS_PER_VISIT, limitText } from './copy';
 
 const hobbies = content.personal.find((p) => p.id === 'hobbies')!;
@@ -30,7 +30,7 @@ function answerFor({ message }: Question): ChatReply {
   }
   if (/outside|hobb/i.test(message)) return reply('personal', `In his words: "${hobbies.text}"`);
   if (/fail/i.test(message)) return noAnswer;
-  if (/weather/i.test(message)) return reply('outside', OUTSIDE, { suggestions: TRY_INSTEAD });
+  if (/weather/i.test(message)) return reply('outside', FIXED.en.outside, { suggestions: FIXED.en.tryInstead });
   if (/limit/i.test(message)) return reply('limit', limitText(QUESTIONS_PER_VISIT));
   if (/^praat|can you (speak|answer) in/i.test(message)) return reply('assistant', 'I answer in English or Dutch.');
   return reply('not_in_cv', 'No idea, honestly.');

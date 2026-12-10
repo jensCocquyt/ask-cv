@@ -7,7 +7,7 @@ export type Lang = 'en' | 'nl';
 const WORDS: Record<Lang | 'fr', Set<string>> = {
   en: new Set('the a an and of i you he his him what how where who which with for on that this it does do did can has have about work would fit'.split(' ')),
   nl: new Set('het een van ik je jij hij zijn niet wat hoe waar wie welke met voor op dat die er ook maar nog kan heeft wel naar bij uit over werk zou past hem'.split(' ')),
-  // Only so French ("je", "a") isn't taken for Dutch: French gets English (Jens, 2026-12-09).
+  // Only so French ("je", "a") isn't taken for Dutch: French gets English.
   fr: new Set('le la les un une et est du des tu il vous pas que qui quoi comment où avec pour sur ce cette son ses travail a-t-il serait'.split(' ')),
 };
 

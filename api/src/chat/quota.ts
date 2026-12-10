@@ -1,4 +1,4 @@
-import type { Usage } from './answer';
+import type { Usage } from './calls';
 import type { ChatConfig } from './config';
 import type { Counters } from './store';
 
@@ -14,22 +14,29 @@ export interface Quota {
   spend(delta: number): Promise<void>;
 }
 
-type Step = [Admission, string, string, number, number];
+/** One counter to add to, and the limit that turns the question away with `reason`. */
+interface Step {
+  reason: Admission;
+  partition: string;
+  row: string;
+  amount: number;
+  max: number;
+}
 
 /** A refund that fails leaves the counter too high, which is the safe side, so it doesn't stop the others. */
 async function refund(counters: Counters, steps: Step[]) {
-  await Promise.all(steps.map(([, partition, row, amount]) => counters.add(partition, row, -amount).catch(() => false)));
+  await Promise.all(steps.map((s) => counters.add(s.partition, s.row, -s.amount).catch(() => false)));
 }
 
 /** Adds all steps at once. When one fails or throws, the others are given back. */
 async function admitAll(counters: Counters, steps: Step[]): Promise<Admission> {
-  const results = await Promise.allSettled(steps.map(([, partition, row, amount, max]) => counters.add(partition, row, amount, max)));
-  const counted = steps.filter((_, i) => results[i].status === 'fulfilled' && (results[i] as PromiseFulfilledResult<boolean>).value);
+  const results = await Promise.allSettled(steps.map((s) => counters.add(s.partition, s.row, s.amount, s.max)));
+  const counted = steps.filter((_, i) => results[i].status === 'fulfilled' && results[i].value);
   if (counted.length === steps.length) return 'ok';
   await refund(counters, counted);
   const failed = results.find((r) => r.status === 'rejected');
-  if (failed) throw (failed as PromiseRejectedResult).reason;
-  return steps[results.findIndex((r) => r.status === 'fulfilled' && !r.value)][0];
+  if (failed) throw failed.reason;
+  return steps[results.findIndex((r) => r.status === 'fulfilled' && !r.value)].reason;
 }
 
 export function quota(counters: Counters, config: ChatConfig['quota'], visitor: { visit: string; ipHash?: string }, now = new Date()): Quota {
@@ -41,12 +48,17 @@ export function quota(counters: Counters, config: ChatConfig['quota'], visitor: 
       const ip = visitor.ipHash;
       // Without a client IP only the other limits apply, so unknown visitors don't share one bucket.
       const steps: Step[] = [
-        ['visit', 'visit', visitor.visit, 1, config.perVisit],
-        ...(ip ? ([['ip', `ip-${hour}`, ip, 1, config.perIpHour], ['ip', `ip-${day}`, ip, 1, config.perIpDay]] as Step[]) : []),
+        { reason: 'visit', partition: 'visit', row: visitor.visit, amount: 1, max: config.perVisit },
+        ...(ip
+          ? [
+              { reason: 'ip', partition: `ip-${hour}`, row: ip, amount: 1, max: config.perIpHour },
+              { reason: 'ip', partition: `ip-${day}`, row: ip, amount: 1, max: config.perIpDay },
+            ] satisfies Step[]
+          : []),
         // Foundry caps input tokens per minute, so a burst is turned away here rather than failing there.
-        ['busy', `site-${minute}`, 'questions', 1, config.perMinute],
-        ['site', `site-${day}`, 'questions', 1, config.perDay],
-        ['budget', `site-${day}`, 'spend', reserve, config.dailyBudget],
+        { reason: 'busy', partition: `site-${minute}`, row: 'questions', amount: 1, max: config.perMinute },
+        { reason: 'site', partition: `site-${day}`, row: 'questions', amount: 1, max: config.perDay },
+        { reason: 'budget', partition: `site-${day}`, row: 'spend', amount: reserve, max: config.dailyBudget },
       ];
       // The visit first: it's the limit a visitor hits, so a limited visit never touches the shared counters.
       // The rest at once: each is a storage round trip, and in a row they made the chat feel slow.

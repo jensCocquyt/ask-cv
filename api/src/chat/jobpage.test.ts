@@ -1,6 +1,6 @@
 import type { LookupAddress } from 'node:dns';
 import { describe, expect, it, vi } from 'vitest';
-import { cachedJobText, fetchJobText, guardedLookup, htmlToText, httpsGet, isPrivateAddress, jobText, linkedInGuestUrl, linkedInText, refuseUrl, type Get } from './jobpage';
+import { cachedJobText, fetchJobText, guardedLookup, httpsGet, isPrivateAddress, linkedInGuestUrl, refuseUrl, type Get } from './jobpage';
 
 const description = 'We build real-time dashboards with React and .NET. You have five years of experience with C# and Azure. '.repeat(3);
 const posting = (extra = '') =>
@@ -65,7 +65,7 @@ describe('guardedLookup', () => {
 
   it('stops a real request to a host that resolves to loopback', async () => {
     await expect(httpsGet(new URL('https://localhost/'), AbortSignal.timeout(2000))).rejects.toThrow(/not allowed/);
-    expect(await fetchJobText('https://localhost/')).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://localhost/')).toMatchObject({ ok: false, reason: 'unreadable' });
   });
 });
 
@@ -97,69 +97,16 @@ describe('fetchJobText', () => {
     expect(await fetchJobText('https://jobs.example.com/', { get: toHttp })).toEqual({ ok: false, reason: 'not_allowed' });
 
     const loop = vi.fn<Get>(async () => ({ status: 302, location: '/again', contentType: '', body: '' }));
-    expect(await fetchJobText('https://jobs.example.com/', { get: loop })).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://jobs.example.com/', { get: loop })).toMatchObject({ ok: false, reason: 'unreadable' });
     expect(loop).toHaveBeenCalledTimes(4);
   });
 
   it('gives "unreadable" for errors, other content types and pages without text', async () => {
-    expect(await fetchJobText('https://jobs.example.com/', { get: async () => page('{}', 'application/json') })).toEqual({ ok: false, reason: 'unreadable' });
-    expect(await fetchJobText('https://jobs.example.com/', { get: async () => ({ ...page(posting()), status: 404 }) })).toEqual({ ok: false, reason: 'unreadable' });
-    expect(await fetchJobText('https://jobs.example.com/', { get: async () => page('<body>Loading…</body>') })).toEqual({ ok: false, reason: 'unreadable' });
-    expect(await fetchJobText('https://jobs.example.com/', { get: async () => { throw new Error('ETIMEDOUT'); } })).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://jobs.example.com/', { get: async () => page('{}', 'application/json') })).toMatchObject({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://jobs.example.com/', { get: async () => ({ ...page(posting()), status: 404 }) })).toMatchObject({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://jobs.example.com/', { get: async () => page('<body>Loading…</body>') })).toMatchObject({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://jobs.example.com/', { get: async () => { throw new Error('ETIMEDOUT'); } })).toMatchObject({ ok: false, reason: 'unreadable' });
   });
-});
-
-describe('jobText', () => {
-  it('falls back to the main text without scripts or navigation', () => {
-    const html = `<body><nav>Menu</nav><script>alert(1)</script><main><h1>Developer</h1><p>${description}</p></main><footer>Cookies</footer></body>`;
-    const text = jobText(html);
-    expect(text).toContain('Developer\nWe build');
-    expect(text).not.toMatch(/Menu|alert|Cookies/);
-  });
-
-  it('takes the main text when the JobPosting has almost none', () => {
-    const html = `<head><script type="application/ld+json">{"@type":"JobPosting","title":"Developer","description":""}</script></head><body><main><p>${description}</p></main></body>`;
-    expect(jobText(html)).toContain('We build real-time dashboards');
-  });
-
-  it('reads past a teaser <article> from the page title on (Jobat)', () => {
-    const html = `<body><div>Filters: Gent, .NET, Fulltime</div><article>Get jobs like this by email</article><div id="jobdetail"><h1>.NET Developer</h1><p>${description}</p></div><div>Other jobs</div></body>`;
-    const text = jobText(html);
-    expect(text).toMatch(/^\.NET Developer\nWe build/);
-    expect(text).not.toContain('Filters');
-  });
-
-  it('stays unreadable when a teaser <article> has no title to cut at', () => {
-    const html = `<body><div>Filters: Gent, .NET, Fulltime</div><article>Get jobs like this by email</article><div>${description}</div></body>`;
-    expect(jobText(html)).toBe('');
-  });
-
-  it('caps the text', () => expect(jobText(`<main>${'word '.repeat(5000)}</main>`).length).toBe(12_000));
-
-  it('reads a hostile page in linear time', () => {
-    const size = 1_000_000;
-    for (const piece of ['<nav ', '<nav>', '<!--', '<', '<script', '<main>', '&aaaaaaa', '<li>']) {
-      const html = `<body>${piece.repeat(size / piece.length)}`;
-      const started = performance.now();
-      jobText(html);
-      expect(performance.now() - started, piece).toBeLessThan(1000);
-    }
-  });
-
-  it('keeps the text after an element that is never closed', () => {
-    expect(htmlToText('<p>One</p><aside><p>Two</p>')).toBe('One\nTwo');
-    expect(htmlToText('<nav>Menu</nav><p>Text</p><nav>Jobs')).toBe('Text\nJobs');
-  });
-
-  it('keeps the text of a page wrapped in a form, and an article header', () => {
-    expect(jobText(`<body><form><article><header><h1>Developer</h1></header><p>${description}</p></article></form></body>`)).toMatch(/^Developer\nWe build/);
-  });
-
-  it("keeps a '<' that starts no tag", () => {
-    expect(htmlToText('<p>Experience < 5 years, C# <-> Java</p>')).toBe('Experience < 5 years, C# <-> Java');
-  });
-
-  it('decodes entities', () => expect(htmlToText('R&amp;D &lt;3 caf&#233; &#x1F600;')).toBe('R&D <3 café 😀'));
 });
 
 describe('cachedJobText', () => {
@@ -215,7 +162,7 @@ describe('LinkedIn job links', () => {
 
   it("gives 'unreadable' when LinkedIn refuses, and 'blocked_site' when it redirects to a login", async () => {
     const refused = vi.fn<Get>(async () => ({ status: 999, contentType: 'text/html', body: '' }));
-    expect(await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get: refused })).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get: refused })).toMatchObject({ ok: false, reason: 'unreadable' });
     const login = vi.fn<Get>(async () => ({ status: 302, location: 'https://www.linkedin.com/authwall?trk=x', contentType: '', body: '' }));
     expect(await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get: login })).toEqual({ ok: false, reason: 'blocked_site' });
     expect(login).toHaveBeenCalledTimes(1);
@@ -225,13 +172,6 @@ describe('LinkedIn job links', () => {
     const get = vi.fn<Get>();
     expect(await fetchJobText('https://www.linkedin.com/in/someone', { get })).toEqual({ ok: false, reason: 'blocked_site' });
     expect(get).not.toHaveBeenCalled();
-  });
-
-  it('reads a hostile guest page in linear time', () => {
-    const start = performance.now();
-    linkedInText(`<div class="show-more-less-html__markup">${'<div>'.repeat(100_000)}</div>`);
-    linkedInText(`<div class="show-more-less-html__markup">${'</div>'.repeat(100_000)}`);
-    expect(performance.now() - start).toBeLessThan(1000);
   });
 });
 

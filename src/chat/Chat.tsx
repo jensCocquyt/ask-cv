@@ -1,11 +1,7 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChatPanel } from './ChatPanel';
 import { useChat } from './useChat';
 import './chat.css';
-
-/** Opens the chat and asks a question: for the "Ask about this" links on the CV (DESIGN.md 7.1). */
-const AskContext = createContext<(question: string) => void>(() => {});
-export const useAsk = () => useContext(AskContext);
 
 /** The page with the Ask button, and the chat docked on the right when it's open. */
 export function Chat({ children }: { children: ReactNode }) {
@@ -21,26 +17,19 @@ export function Chat({ children }: { children: ReactNode }) {
     wasOpen.current = open;
   }, [open]);
 
-  function askAbout(question: string) {
-    setOpen(true);
-    chat.send(question);
-  }
-
   return (
-    <AskContext value={askAbout}>
-      <div className="layout" data-chat={open ? 'open' : 'closed'}>
-        <div className="layout__page">{children}</div>
-        {open && <ChatPanel chat={chat} onClose={() => setOpen(false)} />}
-        {/* Outside the panel, so it exists even when "Ask about this" sends before the panel renders.
-            Not id="turnstile": the browser would expose the div as window.turnstile and the script would never load. */}
-        <div id="turnstile-box" className="turnstile" />
-        <button ref={askButton} type="button" className="ask-button ask-dock" hidden={open} onClick={() => setOpen(true)}>
-          <BubbleIcon />
-          <span className="ask-dock__label">{answers ? 'Back to the conversation' : 'Ask my assistant'}</span>
-          {answers > 0 && <span className="ask-dock__count" aria-label={`${answers} answers`}>{answers}</span>}
-        </button>
-      </div>
-    </AskContext>
+    <div className="layout" data-chat={open ? 'open' : 'closed'}>
+      <div className="layout__page">{children}</div>
+      {open && <ChatPanel chat={chat} onClose={() => setOpen(false)} />}
+      {/* Outside the panel, so closing the panel during the bot check doesn't remove it.
+          Not id="turnstile": the browser would expose the div as window.turnstile and the script would never load. */}
+      <div id="turnstile-box" className="turnstile" />
+      <button ref={askButton} type="button" className="ask-button ask-dock" hidden={open} onClick={() => setOpen(true)}>
+        <BubbleIcon />
+        <span className="ask-dock__label">{answers ? 'Back to the conversation' : 'Ask my assistant'}</span>
+        {answers > 0 && <span className="ask-dock__count" aria-label={`${answers} answers`}>{answers}</span>}
+      </button>
+    </div>
   );
 }
 

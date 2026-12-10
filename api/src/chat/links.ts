@@ -13,3 +13,33 @@ export function isLinkMessage(message: string): boolean {
 export function isLinkQuestion(message: string): boolean {
   return (message.match(LINK) ?? []).length > 0 && isLinkMessage(message);
 }
+
+/** True when the visitor wrote this exact link: as matched, or without punctuation after it that ends a sentence. */
+export function isLinkIn(text: string, url: string): boolean {
+  return (text.match(LINK) ?? []).some((link) => {
+    if (link === url) return true;
+    if (!link.startsWith(url)) return false;
+    for (const c of link.slice(url.length)) if (!'.,;:!?)]'.includes(c)) return false;
+    return true;
+  });
+}
+
+/**
+ * The link to read: the model's copy when the visitor wrote it exactly. Else, when the visitor wrote one link on the same
+ * host, theirs: a long link (LinkedIn's tracking query) is easy to copy wrong, by a decoded %2B or a dropped part.
+ */
+export function visitorLink(text: string, url: string): string | null {
+  if (isLinkIn(text, url)) return url;
+  const links = text.match(LINK) ?? [];
+  if (links.length !== 1) return null;
+  const own = links[0].replace(/[.,;:!?)\]]+$/, '');
+  return hostOf(own) !== null && hostOf(own) === hostOf(url) ? own : null;
+}
+
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}

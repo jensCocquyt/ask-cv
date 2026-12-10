@@ -1,11 +1,11 @@
-import { groundReply, type TimedError, type AnswerModel } from './answer';
+import type { TimedError, AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import { FIXED, limitText } from './copy';
 import type { History } from './history';
 import { guessLanguage, type Lang } from './language';
 import { isLinkQuestion } from './links';
-import { buildSystemPrompt } from './prompt';
+import { groundReply } from './ground';
 import { answerCost, failedCost, worstCase, type Admission, type Quota } from './quota';
 import type { ChatReply, Question } from './types';
 
@@ -25,9 +25,9 @@ export interface ChatDeps {
   /** Earlier turns of this visit. */
   history: History;
   log: (message: string, data?: Record<string, unknown>) => void;
+  /** The system prompt's length, for the cost estimates. */
+  systemChars: number;
 }
-
-export class BadRequest extends Error {}
 
 const MAX_CONVERSATION = 1_000_000;
 
@@ -37,13 +37,13 @@ export interface Asked {
   conversation: number;
 }
 
-/** Validates the body. Earlier turns are never taken from it. */
+/** Validates the body, and throws with the reason a 400 gives. Earlier turns are never taken from it. */
 export function parseRequest(body: unknown, limits: ChatConfig['limits']): Asked {
   const { message, conversation = 0 } = (body ?? {}) as Record<string, unknown>;
-  if (typeof message !== 'string' || !message.trim()) throw new BadRequest('"message" must be a non-empty string.');
-  if (message.length > limits.messageChars) throw new BadRequest(`"message" is longer than ${limits.messageChars} characters.`);
+  if (typeof message !== 'string' || !message.trim()) throw new Error('"message" must be a non-empty string.');
+  if (message.length > limits.messageChars) throw new Error(`"message" is longer than ${limits.messageChars} characters.`);
   if (!Number.isInteger(conversation) || (conversation as number) < 0 || (conversation as number) > MAX_CONVERSATION) {
-    throw new BadRequest(`"conversation" must be a whole number from 0 to ${MAX_CONVERSATION}.`);
+    throw new Error(`"conversation" must be a whole number from 0 to ${MAX_CONVERSATION}.`);
   }
   return { message: message.trim(), conversation: conversation as number };
 }
@@ -76,11 +76,6 @@ export function questionDeadline(startedAt = Date.now()): AbortSignal {
   return left > 0 ? AbortSignal.timeout(left) : AbortSignal.abort(new DOMException('The question ran out of time.', 'TimeoutError'));
 }
 
-/** The fixed "Outside" copy in the visitor's language. The model's own answers keep theirs. */
-function inLanguage(r: ChatReply, lang: Lang): ChatReply {
-  return r.tag === 'outside' ? { ...r, answer: FIXED[lang].outside, suggestions: FIXED[lang].tryInstead } : r;
-}
-
 /** For .catch(): logs why a step failed and carries on without it. */
 function failed(log: ChatDeps['log'], what: string) {
   return (err: unknown) => log(what, { error: (err as Error).message });
@@ -102,8 +97,7 @@ export async function answerQuestion(
   onText?: OnText,
   deadline = questionDeadline(),
 ): Promise<Answered> {
-  const { config, content, quota, history, log } = deps;
-  const systemChars = buildSystemPrompt(content).length;
+  const { config, quota, history, log, systemChars } = deps;
   const reserved = worstCase(message, systemChars, config);
   // Storage trouble fails closed, but as "No answer" rather than a 500.
   const admitted = await quota.admit(reserved).catch(failed(log, 'limits not checked'));
@@ -137,25 +131,23 @@ async function ask(question: Question, { config, content, answer, log }: ChatDep
       firstTextMs ??= Date.now() - started;
       onText?.(text);
     }
-    const { reply: raw, usage, fit, fitError, timing } = await answer(question, onText && passOn, deadline);
+    const { reply: raw, usage, fit, fitError, pageError, timing } = await answer(question, onText && passOn, deadline);
     const ms = Date.now() - started;
     const cost = answerCost(usage, config.prices);
-    const grounded = raw && groundReply(raw, content, fit);
+    const grounded = raw && groundReply(raw, content, fit, lang);
     log(grounded ? 'answer' : 'answer not usable', {
       tag: raw?.tag,
       passage_ids: raw?.passage_ids,
       job_fit_checked: Boolean(fit),
       job_fit_error: fitError,
+      job_page_error: pageError,
       cost,
       ms,
       first_text_ms: firstTextMs,
-      input_tokens: usage.input_tokens,
-      cached_input_tokens: usage.cached_input_tokens,
-      cache_write_tokens: usage.cache_write_tokens,
-      output_tokens: usage.output_tokens,
+      ...usage,
       ...timing,
     });
-    return { reply: grounded ? inLanguage(grounded.reply, lang) : noAnswer(lang), passages: grounded?.passages ?? [], cost };
+    return { reply: grounded?.reply ?? noAnswer(lang), passages: grounded?.passages ?? [], cost };
   } catch (err) {
     const timedOut = deadline.aborted || (err as Error).name === 'TimeoutError';
     log('answer failed', { error: (err as Error).message, timed_out: timedOut, model_first_ms: (err as TimedError).firstOutputMs });

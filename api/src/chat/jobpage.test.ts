@@ -160,6 +160,15 @@ describe('LinkedIn job links', () => {
     expect(out.ok && out.url).toBe(guest);
   });
 
+  it('asks once more, a second later, when LinkedIn turns the server away', async () => {
+    const get = vi.fn<Get>()
+      .mockResolvedValueOnce({ status: 429, contentType: 'text/html', body: '' })
+      .mockResolvedValueOnce({ status: 200, contentType: 'text/html; charset=utf-8', body: linkedInPage() });
+    const out = await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get });
+    expect(out.ok).toBe(true);
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
   it("gives 'unreadable' when LinkedIn refuses, and 'blocked_site' when it redirects to a login", async () => {
     const refused = vi.fn<Get>(async () => ({ status: 999, contentType: 'text/html', body: '' }));
     expect(await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get: refused })).toEqual({ ok: false, reason: 'unreadable' });

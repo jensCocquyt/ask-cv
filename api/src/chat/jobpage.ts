@@ -1,6 +1,7 @@
 import { lookup as dnsLookup, type LookupAddress } from 'node:dns';
 import { request } from 'node:https';
 import { BlockList, isIP } from 'node:net';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { jobText, linkedInText } from './html';
 
 // Fetches a job page from a link the visitor pasted (the text is taken out by html.ts). The server fetches a URL that a visitor chose,
@@ -13,6 +14,7 @@ import { jobText, linkedInText } from './html';
 const MAX_BYTES = 1_000_000;
 const TIMEOUT_MS = 5000;
 const MAX_REDIRECTS = 3;
+const RETRY_MS = 1000;
 
 /** Sites that refuse to serve a job page to a server. The reply says so and asks for the main requirements. */
 const BLOCKED_SITES = [/(^|\.)linkedin\.com$/, /(^|\.)indeed\.[a-z.]+$/, /(^|\.)glassdoor\.[a-z.]+$/];
@@ -172,7 +174,12 @@ export async function fetchJobText(raw: string, { get = httpsGet, signal }: { ge
       url = linkedInGuestUrl(url) ?? url;
       const refused = refuseUrl(url);
       if (refused) return refused;
-      const res = await get(new URL(url), deadline);
+      let res = await get(new URL(url), deadline);
+      // LinkedIn turns a server away now and then (429, or its own 999) and serves the same page a moment later.
+      if (res.status === 429 || res.status === 999) {
+        await sleep(RETRY_MS, undefined, { signal: deadline });
+        res = await get(new URL(url), deadline);
+      }
       if (res.location && res.status >= 300 && res.status < 400) {
         url = new URL(res.location, url).toString();
         continue;

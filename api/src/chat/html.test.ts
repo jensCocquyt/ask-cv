@@ -40,6 +40,14 @@ describe('jobText', () => {
     }
   });
 
+  it('reads a page down to 500 levels deep, and stops quickly past that', () => {
+    expect(htmlToText(`${'<div>'.repeat(499)}<p>Deep</p>`)).toBe('Deep');
+    const started = performance.now();
+    expect(htmlToText(`<p>Top</p>${'<div>'.repeat(100_000)}Deeper`)).toBe('Top');
+    expect(jobText(`<main>${'<div>'.repeat(100_000)}${description}</main>`)).toBe('');
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   it('keeps the text after an element that is never closed', () => {
     expect(htmlToText('<p>One</p><aside><p>Two</p>')).toBe('One\nTwo');
     expect(htmlToText('<nav>Menu</nav><p>Text</p><nav>Jobs')).toBe('Text\nJobs');

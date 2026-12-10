@@ -30,6 +30,15 @@ export function tokens(usage: LanguageModelUsage): Usage {
   };
 }
 
+export function addUsage(a: Usage, b: Usage): Usage {
+  return {
+    input_tokens: a.input_tokens + b.input_tokens,
+    cached_input_tokens: a.cached_input_tokens + b.cached_input_tokens,
+    cache_write_tokens: a.cache_write_tokens + b.cache_write_tokens,
+    output_tokens: a.output_tokens + b.output_tokens,
+  };
+}
+
 /** Logs a model call that didn't succeed: the AI SDK retries a 429 or 529 without saying so. headers_ms is the time to its headers. */
 export function loggedFetch(warn: (message: string, data: Record<string, unknown>) => void, fetchFn: typeof fetch = fetch): typeof fetch {
   return async function (input, init) {

@@ -2,11 +2,11 @@
 
 import type { Lang } from './language';
 
-/** The texts the API sends as they are, in the language the visitor writes in (Jens, 2026-12-09). */
+/** The texts the API sends as they are, in the language the visitor writes in. */
 export const FIXED: Record<Lang, { noAnswer: string; pageTimedOut: string; busy: string; outside: string; tryInstead: string[] }> = {
   en: {
     noAnswer: 'I drifted off mid-answer. Try me again?',
-    // When a question with a job link runs out of time (Jens, 2026-12-09).
+    // When a question with a job link runs out of time.
     pageTimedOut: 'That job page took too long to read. Try again, or tell me the main requirements.',
     busy: 'Lots of questions right now. Try again in a minute.',
     outside: "I only answer questions about Jens: his work, his skills and what he's like to work with.",
@@ -21,12 +21,8 @@ export const FIXED: Record<Lang, { noAnswer: string; pageTimedOut: string; busy:
   },
 };
 
-// The English texts, which the chat panel shows for its own failures too.
+/** The chat panel shows this for its own failures too. */
 export const NO_ANSWER = FIXED.en.noAnswer;
-export const PAGE_TIMED_OUT = FIXED.en.pageTimedOut;
-export const BUSY = FIXED.en.busy;
-export const OUTSIDE = FIXED.en.outside;
-export const TRY_INSTEAD = FIXED.en.tryInstead;
 
 export function limitText(questions: number) {
   return `That's the limit for one visit: ${questions} questions. The CV is all still here, and Jens answers email himself.`;

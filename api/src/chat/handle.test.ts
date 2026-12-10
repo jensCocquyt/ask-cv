@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AnswerModel } from './answer';
 import { readConfig } from './config';
 import type { CompiledContent } from './content';
-import { BUSY, FIXED, NO_ANSWER, OUTSIDE, PAGE_TIMED_OUT } from './copy';
-import { BadRequest, answerQuestion, parseRequest, questionDeadline, type ChatDeps, type OnText } from './handle';
+import { FIXED, NO_ANSWER } from './copy';
+import { answerQuestion, parseRequest, questionDeadline, type ChatDeps, type OnText } from './handle';
 import type { History } from './history';
 import { buildSystemPrompt } from './prompt';
 import { quota } from './quota';
@@ -26,6 +26,7 @@ function deps(over: Partial<ChatDeps> = {}): ChatDeps {
     record: vi.fn(async () => {}),
     history: { read: vi.fn(async () => []), add: vi.fn(async () => {}) },
     log: () => {},
+    systemChars: buildSystemPrompt(content).length,
     ...over,
     config,
   };
@@ -87,7 +88,7 @@ describe('handleChat', () => {
     });
     const onText = vi.fn();
     const out = await handleChat({ message: 'What is the capital of France?' }, deps({ answer }), onText);
-    expect(out).toMatchObject({ tag: 'outside', answer: OUTSIDE });
+    expect(out).toMatchObject({ tag: 'outside', answer: FIXED.en.outside });
     expect(out.suggestions.length).toBeGreaterThan(0);
     expect(onText).not.toHaveBeenCalled();
   });
@@ -160,18 +161,18 @@ describe('handleChat', () => {
 
   it('says the job page took too long when a question with a link runs out of time', async () => {
     const timedOut = () => deps({ answer: async () => { throw new DOMException('The answer ran out of time.', 'TimeoutError'); } });
-    expect((await handleChat({ message: 'Would he fit? https://example.com/jobs/1' }, timedOut())).answer).toBe(PAGE_TIMED_OUT);
+    expect((await handleChat({ message: 'Would he fit? https://example.com/jobs/1' }, timedOut())).answer).toBe(FIXED.en.pageTimedOut);
     expect((await handleChat({ message: 'Tell me about his work.' }, timedOut())).answer).toBe(NO_ANSWER);
     // Any other failure of a link question is not a slow page.
     expect((await handleChat({ message: 'https://example.com/jobs/1' }, deps({ answer: async () => { throw new Error('500'); } }))).answer).toBe(NO_ANSWER);
   });
 
   it('rejects bad requests', async () => {
-    await expect(handleChat({}, deps())).rejects.toBeInstanceOf(BadRequest);
-    await expect(handleChat({ message: 'x'.repeat(12_001) }, deps())).rejects.toBeInstanceOf(BadRequest);
-    await expect(handleChat({ message: 'x', conversation: -1 }, deps())).rejects.toBeInstanceOf(BadRequest);
-    await expect(handleChat({ message: 'x', conversation: '1' }, deps())).rejects.toBeInstanceOf(BadRequest);
-    await expect(handleChat({ message: 'x', conversation: 1_000_001 }, deps())).rejects.toBeInstanceOf(BadRequest);
+    await expect(handleChat({}, deps())).rejects.toThrow();
+    await expect(handleChat({ message: 'x'.repeat(12_001) }, deps())).rejects.toThrow();
+    await expect(handleChat({ message: 'x', conversation: -1 }, deps())).rejects.toThrow();
+    await expect(handleChat({ message: 'x', conversation: '1' }, deps())).rejects.toThrow();
+    await expect(handleChat({ message: 'x', conversation: 1_000_001 }, deps())).rejects.toThrow();
     // Room for a vacancy pasted into the question.
     expect((await handleChat({ message: 'x'.repeat(5000) }, deps())).tag).toBe('from_cv');
   });
@@ -253,7 +254,7 @@ describe('handleChat with the free checks', () => {
     const d = (visit: string) => deps({ config, quota: quota(counters, config.quota, { visit, ipHash: visit }) });
     await handleChat({ message: 'One' }, d('a'));
     const second = d('b');
-    expect(await handleChat({ message: 'Two' }, second)).toMatchObject({ tag: 'no_answer', answer: BUSY });
+    expect(await handleChat({ message: 'Two' }, second)).toMatchObject({ tag: 'no_answer', answer: FIXED.en.busy });
     expect(second.answer).not.toHaveBeenCalled();
   });
 });

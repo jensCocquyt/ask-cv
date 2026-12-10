@@ -1,7 +1,6 @@
 import { lookup as dnsLookup, type LookupAddress } from 'node:dns';
 import { request } from 'node:https';
 import { BlockList, isIP } from 'node:net';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { jobText, linkedInText } from './html';
 
 // Fetches a job page from a link the visitor pasted (the text is taken out by html.ts). The server fetches a URL that a visitor chose,
@@ -14,7 +13,6 @@ import { jobText, linkedInText } from './html';
 const MAX_BYTES = 1_000_000;
 const TIMEOUT_MS = 5000;
 const MAX_REDIRECTS = 3;
-const RETRY_MS = 1000;
 
 /** Sites that refuse to serve a job page to a server. The reply says so and asks for the main requirements. */
 const BLOCKED_SITES = [/(^|\.)linkedin\.com$/, /(^|\.)indeed\.[a-z.]+$/, /(^|\.)glassdoor\.[a-z.]+$/];
@@ -88,7 +86,10 @@ export function isPrivateAddress(address: string): boolean {
   return PRIVATE.check(address, family === 4 ? 'ipv4' : 'ipv6');
 }
 
-export type JobPage = { ok: true; url: string; text: string } | { ok: false; reason: 'blocked_site' | 'not_allowed' | 'unreadable' };
+export type JobPage =
+  | { ok: true; url: string; text: string }
+  /** detail says why, for the log: the status and content type, or the error. */
+  | { ok: false; reason: 'blocked_site' | 'not_allowed' | 'unreadable'; detail?: string };
 
 /** Why a URL may not be fetched, or null when it may. */
 export function refuseUrl(raw: string): JobPage | null {
@@ -174,25 +175,23 @@ export async function fetchJobText(raw: string, { get = httpsGet, signal }: { ge
       url = linkedInGuestUrl(url) ?? url;
       const refused = refuseUrl(url);
       if (refused) return refused;
-      let res = await get(new URL(url), deadline);
-      // LinkedIn turns a server away now and then (429, or its own 999) and serves the same page a moment later.
-      if (res.status === 429 || res.status === 999) {
-        await sleep(RETRY_MS, undefined, { signal: deadline });
-        res = await get(new URL(url), deadline);
-      }
+      const res = await get(new URL(url), deadline);
       if (res.location && res.status >= 300 && res.status < 400) {
         url = new URL(res.location, url).toString();
         continue;
       }
-      if (res.status !== 200 || !/^(text\/html|application\/xhtml\+xml)\b/i.test(res.contentType)) return { ok: false, reason: 'unreadable' };
+      if (res.status !== 200 || !/^(text\/html|application\/xhtml\+xml)\b/i.test(res.contentType)) {
+        return { ok: false, reason: 'unreadable', detail: `HTTP ${res.status} ${res.contentType}`.trim() };
+      }
       const text = isLinkedInGuest(new URL(url)) ? linkedInText(res.body) : jobText(res.body);
       // Normalised, so the URL is percent-encoded: no quote or bracket in it.
-      return text ? { ok: true, url: new URL(url).toString(), text } : { ok: false, reason: 'unreadable' };
+      return text ? { ok: true, url: new URL(url).toString(), text } : { ok: false, reason: 'unreadable', detail: 'no job text' };
     }
-  } catch {
+  } catch (err) {
     // Timeouts, DNS failures, refused addresses, oversized pages: all the same to the visitor.
+    return { ok: false, reason: 'unreadable', detail: (err as Error).message };
   }
-  return { ok: false, reason: 'unreadable' };
+  return { ok: false, reason: 'unreadable', detail: 'too many redirects' };
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

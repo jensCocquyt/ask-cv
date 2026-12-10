@@ -65,7 +65,7 @@ describe('guardedLookup', () => {
 
   it('stops a real request to a host that resolves to loopback', async () => {
     await expect(httpsGet(new URL('https://localhost/'), AbortSignal.timeout(2000))).rejects.toThrow(/not allowed/);
-    expect(await fetchJobText('https://localhost/')).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://localhost/')).toMatchObject({ ok: false, reason: 'unreadable' });
   });
 });
 
@@ -97,15 +97,15 @@ describe('fetchJobText', () => {
     expect(await fetchJobText('https://jobs.example.com/', { get: toHttp })).toEqual({ ok: false, reason: 'not_allowed' });
 
     const loop = vi.fn<Get>(async () => ({ status: 302, location: '/again', contentType: '', body: '' }));
-    expect(await fetchJobText('https://jobs.example.com/', { get: loop })).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://jobs.example.com/', { get: loop })).toMatchObject({ ok: false, reason: 'unreadable' });
     expect(loop).toHaveBeenCalledTimes(4);
   });
 
   it('gives "unreadable" for errors, other content types and pages without text', async () => {
-    expect(await fetchJobText('https://jobs.example.com/', { get: async () => page('{}', 'application/json') })).toEqual({ ok: false, reason: 'unreadable' });
-    expect(await fetchJobText('https://jobs.example.com/', { get: async () => ({ ...page(posting()), status: 404 }) })).toEqual({ ok: false, reason: 'unreadable' });
-    expect(await fetchJobText('https://jobs.example.com/', { get: async () => page('<body>Loading…</body>') })).toEqual({ ok: false, reason: 'unreadable' });
-    expect(await fetchJobText('https://jobs.example.com/', { get: async () => { throw new Error('ETIMEDOUT'); } })).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://jobs.example.com/', { get: async () => page('{}', 'application/json') })).toMatchObject({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://jobs.example.com/', { get: async () => ({ ...page(posting()), status: 404 }) })).toMatchObject({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://jobs.example.com/', { get: async () => page('<body>Loading…</body>') })).toMatchObject({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://jobs.example.com/', { get: async () => { throw new Error('ETIMEDOUT'); } })).toMatchObject({ ok: false, reason: 'unreadable' });
   });
 });
 
@@ -160,18 +160,9 @@ describe('LinkedIn job links', () => {
     expect(out.ok && out.url).toBe(guest);
   });
 
-  it('asks once more, a second later, when LinkedIn turns the server away', async () => {
-    const get = vi.fn<Get>()
-      .mockResolvedValueOnce({ status: 429, contentType: 'text/html', body: '' })
-      .mockResolvedValueOnce({ status: 200, contentType: 'text/html; charset=utf-8', body: linkedInPage() });
-    const out = await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get });
-    expect(out.ok).toBe(true);
-    expect(get).toHaveBeenCalledTimes(2);
-  });
-
   it("gives 'unreadable' when LinkedIn refuses, and 'blocked_site' when it redirects to a login", async () => {
     const refused = vi.fn<Get>(async () => ({ status: 999, contentType: 'text/html', body: '' }));
-    expect(await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get: refused })).toEqual({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get: refused })).toMatchObject({ ok: false, reason: 'unreadable' });
     const login = vi.fn<Get>(async () => ({ status: 302, location: 'https://www.linkedin.com/authwall?trk=x', contentType: '', body: '' }));
     expect(await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get: login })).toEqual({ ok: false, reason: 'blocked_site' });
     expect(login).toHaveBeenCalledTimes(1);

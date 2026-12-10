@@ -23,6 +23,8 @@ export interface Answer {
   fit?: FitRequirement[];
   /** Why check_job_fit failed, when it did. The model then wrote the list itself. */
   fitError?: string;
+  /** Why the job page couldn't be read, when it couldn't. */
+  pageError?: string;
   timing?: Timing;
 }
 
@@ -115,12 +117,12 @@ export function answerModel(
     try {
       await streamSteps(result.partialOutputStream, content, onText);
       if (failure) throw failure;
-      const [finish, total, checked, steps] = await Promise.all([result.finishReason, result.totalUsage, jobFit.checked(), result.steps]);
+      const [finish, total, checked, steps] = await Promise.all([result.finishReason, result.totalUsage, jobFit.run.checked, result.steps]);
       const usage = checked ? addUsage(tokens(total), checked.usage) : tokens(total);
       const fit = checked?.requirements ?? undefined;
-      const fitError = checked?.error;
-      if (finish === 'content-filter') return { reply: null, usage, fit, fitError, timing: timing(steps) };
-      return { reply: await result.output, usage, fit, fitError, timing: timing(steps) };
+      const done = { usage, fit, fitError: checked?.error, pageError: jobFit.run.pageError, timing: timing(steps) };
+      if (finish === 'content-filter') return { reply: null, ...done };
+      return { reply: await result.output, ...done };
     } catch (err) {
       // However the SDK reports it, a call that ran out of time says so, and the chat shows its own copy for it.
       // Only this call's own limit or the question's deadline: a visitor who left is not a timeout.

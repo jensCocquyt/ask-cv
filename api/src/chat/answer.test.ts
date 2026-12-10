@@ -312,7 +312,7 @@ describe('check_job_fit', () => {
     });
 
     it("reads only a link the visitor wrote, and reports a page it can't read", async () => {
-      const read = vi.fn<ReadJobPage>(async () => ({ ok: false, reason: 'unreadable' }));
+      const read = vi.fn<ReadJobPage>(async () => ({ ok: false, reason: 'unreadable', detail: 'HTTP 429 text/html' }));
       const madeUp = jobMatchFetch(1, { input: { url: 'https://evil.example/' } });
       const out = await withPage(read, madeUp)({ message: `Would he fit this? ${link}`, history: [] });
       expect(read).not.toHaveBeenCalled();
@@ -321,7 +321,9 @@ describe('check_job_fit', () => {
       expect(JSON.stringify(reply.messages)).toContain('Only a public https link can be read.');
 
       const unreadable = jobMatchFetch(1, { input: { url: link } });
-      expect((await withPage(read, unreadable)({ message: `Fit? ${link}`, history: [] })).fit).toBeUndefined();
+      const out2 = await withPage(read, unreadable)({ message: `Fit? ${link}`, history: [] });
+      expect(out2.fit).toBeUndefined();
+      expect(out2.pageError).toBe('unreadable: HTTP 429 text/html');
       expect(read).toHaveBeenCalledOnce();
       expect(unreadable.mock.calls.some((call) => !JSON.parse((call[1] as RequestInit).body as string).stream)).toBe(false);
     });

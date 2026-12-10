@@ -131,7 +131,7 @@ async function ask(question: Question, { config, content, answer, log }: ChatDep
       firstTextMs ??= Date.now() - started;
       onText?.(text);
     }
-    const { reply: raw, usage, fit, fitError, timing } = await answer(question, onText && passOn, deadline);
+    const { reply: raw, usage, fit, fitError, pageError, timing } = await answer(question, onText && passOn, deadline);
     const ms = Date.now() - started;
     const cost = answerCost(usage, config.prices);
     const grounded = raw && groundReply(raw, content, fit, lang);
@@ -140,6 +140,7 @@ async function ask(question: Question, { config, content, answer, log }: ChatDep
       passage_ids: raw?.passage_ids,
       job_fit_checked: Boolean(fit),
       job_fit_error: fitError,
+      job_page_error: pageError,
       cost,
       ms,
       first_text_ms: firstTextMs,

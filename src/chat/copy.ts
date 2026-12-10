@@ -27,7 +27,7 @@ export const READING_LINK = 'Reading the link';
 export const SLOW_WAIT = "Reading Jens's CV";
 
 /** The only URLs an answer may turn into links: the ones in content.json passages (copy.test.ts checks), with the
- * short text shown instead of the URL, so a long URL doesn't break mid-word. In the answer's language (Jens, 2026-12-09). */
+ * short text shown instead of the URL, so a long URL doesn't break mid-word. In the answer's language. */
 export const LINK_TEXT: Record<Lang, Record<string, string>> = {
   en: {
     'https://github.com/jensCocquyt/ask-cv': 'ask-cv on GitHub',

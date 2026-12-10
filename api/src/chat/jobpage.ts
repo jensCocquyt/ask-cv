@@ -34,7 +34,9 @@ export function linkedInGuestUrl(raw: string): string | null {
     return null;
   }
   if (url.protocol !== 'https:' || !LINKEDIN.test(url.hostname.replace(/\.$/, '').toLowerCase())) return null;
-  const id = /^\/(?:comm\/)?jobs\/view\/(?:[^/]*-)?(\d{5,15})\/?$/.exec(url.pathname)?.[1] ?? (/^\/jobs\//.test(url.pathname) ? url.searchParams.get('currentJobId') : null);
+  const fromPath = /^\/(?:comm\/)?jobs\/view\/(?:[^/]*-)?(\d{5,15})\/?$/.exec(url.pathname)?.[1];
+  const fromQuery = url.pathname.startsWith('/jobs/') ? url.searchParams.get('currentJobId') : null;
+  const id = fromPath ?? fromQuery;
   return id && /^\d{5,15}$/.test(id) ? LINKEDIN_GUEST + id : null;
 }
 

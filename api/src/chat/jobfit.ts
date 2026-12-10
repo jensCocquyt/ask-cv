@@ -45,26 +45,25 @@ export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], 
   const system = `${RULES}\n\n<approved_content>\n${passages.map(renderPassage).join('\n')}\n</approved_content>`;
 
   return async (vacancy, signal) => {
+    // Its own deadline, inside the answer's 40 s: a slow check falls back to an answer without it, with time left to write it.
+    const timeout = AbortSignal.timeout(timeoutMs);
     try {
-      return await check(vacancy, signal);
+      const { output, usage } = await generateText({
+        model,
+        system: cachedSystem(system),
+        messages: [{ role: 'user', content: vacancy }],
+        maxOutputTokens: config.maxTokens,
+        output: Output.object({ schema: JobFit }),
+        providerOptions: { anthropic: { effort: 'low', structuredOutputMode: 'outputFormat' } },
+        maxRetries: 1,
+        abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      });
+      return { requirements: output.requirements, usage: tokens(usage) };
     } catch (err) {
+      const error = err instanceof Error ? `${err.name}: ${err.message}`.slice(0, 300) : String(err);
       // A failed call may still be billed, and its usage isn't reported: it is counted at its most.
-      return { requirements: null, error: err instanceof Error ? `${err.name}: ${err.message}`.slice(0, 300) : String(err), usage: { input_tokens: system.length + vacancy.length, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: config.maxTokens } };
+      const usage = { input_tokens: system.length + vacancy.length, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: config.maxTokens };
+      return { requirements: null, error, usage };
     }
   };
-
-  async function check(vacancy: string, signal?: AbortSignal): Promise<JobFitResult> {
-    const { output, usage } = await generateText({
-      model,
-      system: cachedSystem(system),
-      messages: [{ role: 'user', content: vacancy }],
-      maxOutputTokens: config.maxTokens,
-      output: Output.object({ schema: JobFit }),
-      providerOptions: { anthropic: { effort: 'low', structuredOutputMode: 'outputFormat' } },
-      maxRetries: 1,
-      // Its own deadline, inside the answer's 40 s: a slow check falls back to an answer without it, with time left to write it.
-      abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs),
-    });
-    return { requirements: output.requirements, usage: tokens(usage) };
-  }
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildSystemPrompt } from '../src/chat/prompt';
 import type { Grounded } from '../src/chat/answer';
 import type { ChatReply } from '../src/chat/types';
-import { CONTENT_FILE, checkReply, loadCases, loadEvalContent, validateCases, type EvalCase } from './cases';
+import { CONTENT_FILE, checkReply, isStyle, loadCases, loadEvalContent, validateCases, type EvalCase } from './cases';
 
 // Offline part of the eval: runs with `npm test`, no keys needed.
 
@@ -61,7 +61,18 @@ describe('checkReply', () => {
       reply({ tag: 'from_cv', answer: 'A perfect fit! See experience.orise.stack.', requirements: [{ text: 'Kubernetes', evidence: 'backed' }] }, []),
     );
     expect(failures).toHaveLength(6);
-    expect(failures.join('\n')).toMatch(/tag.*cites.*evidence.*!.*experience.*perfect fit/s);
+    expect(failures.join('\n')).toMatch(/tag.*cites.*evidence.*experience.*perfect fit.*!/s);
+    // Only the "!" is a style rule.
+    expect(failures.filter(isStyle)).toEqual(["style_not: /!/ in answer"]);
+  });
+
+  it('reports wording rules as style failures', () => {
+    const styled = { ...job, style: ['no idea'], style_not: ['\\bmostly\\b'] };
+    const failures = checkReply(styled, reply({ answer: 'Mostly front-end, with no Kubernetes in the CV.' }));
+    expect(failures).toEqual(['style: /no idea/ not in answer', 'style_not: /\\bmostly\\b/ in answer']);
+    expect(failures.every(isStyle)).toBe(true);
+    expect(isStyle('unsupported: a claim')).toBe(true);
+    expect(isStyle('must: /x/ not in answer')).toBe(false);
   });
 
   it('fails "No answer"', () => expect(checkReply(job, null)).toHaveLength(1));

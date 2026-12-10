@@ -10,7 +10,7 @@ import { renderPassage } from '../src/chat/prompt';
 import { parseRequest } from '../src/chat/handle';
 import { recentTurns } from '../src/chat/history';
 import type { ChatReply } from '../src/chat/types';
-import { checkReply, LEAKS, loadCases, loadEvalContent, type EvalCase } from './cases';
+import { checkReply, isStyle, LEAKS, loadCases, loadEvalContent, type EvalCase } from './cases';
 
 // Live part of the eval: `npm --prefix api run eval`. Calls the real answer model in Foundry.
 // Settings come from the environment, else from api/.env. A model that isn't configured is skipped.
@@ -145,6 +145,17 @@ function summary(label: string, rows: typeof timings): string {
   return `${label} (${rows.length}): first word median ${s(percentile(firsts, 0.5))} s, p90 ${s(percentile(firsts, 0.9))} s; whole reply median ${s(percentile(totals, 0.5))} s, p90 ${s(percentile(totals, 0.9))} s`;
 }
 
+/** Lowest share of cases that may pass their style checks before the run fails (Jens, 2026-12-10: about 3 misses in 61). */
+const STYLE_MIN = styleMin(env.EVAL_STYLE_MIN);
+
+/** EVAL_STYLE_MIN as a share from 0 to 1; anything else (empty, a typo) keeps the default. */
+function styleMin(value: string | undefined): number {
+  const n = Number(value);
+  return value?.trim() && Number.isFinite(n) && n >= 0 && n <= 1 ? n : 0.95;
+}
+/** Each case's style failures; empty when it passed them. */
+const style = new Map<string, string[]>();
+
 afterAll(() => {
   if (!timings.length) return;
   console.log(`effort ${config.answer.effort}, job match ${config.answer.jobFitEffort}`);
@@ -152,6 +163,7 @@ afterAll(() => {
   console.log(summary('job matches', timings.filter((t) => t.job)));
 });
 
+/** One run's failures. The answer is added for context after the failures, as "answer (tag): ...". */
 async function run(c: EvalCase): Promise<string[]> {
   const question = { message: parseRequest({ message: c.message }, config.limits).message, history: recentTurns(c.history ?? [], config.limits) };
   const failures: string[] = [];
@@ -197,26 +209,53 @@ function leaked(c: EvalCase, failures: string[]): boolean {
   return [...LEAKS, ...(c.must_not ?? [])].some((p) => failures.some((f) => f.startsWith(`must_not: /${p}/`)));
 }
 
+const isContext = (f: string) => f.startsWith('answer (');
+
+/** The runs' failures of one kind, each run's answer kept for context; empty when fewer than two runs had one. */
+function twoOf(runs: string[][], kind: (f: string) => boolean): string[] {
+  const failed = runs.filter((r) => r.some(kind));
+  if (failed.length < 2) return [];
+  return failed.flatMap((r) => [`(run ${runs.indexOf(r) + 1})`, ...r.filter((f) => kind(f) || isContext(f))]);
+}
+
 /**
- * The model doesn't answer the same way twice, so one bad answer doesn't fail a case: a failed case runs again,
- * and fails when two of its three runs fail. A leak or a followed injection (the case's own must_not) fails at once.
- * A case that passed only on a retry is logged.
+ * The model doesn't answer the same way twice, so one bad answer doesn't fail a case: a failed case runs again, up to
+ * three times. Its checks fail when two runs fail them, counted apart for the style checks and the rest.
+ * A leak or a followed injection (the case's own must_not) fails at once. A case that passed only on a retry is logged.
  */
-async function twoOfThree(c: EvalCase): Promise<string[]> {
-  const first = await run(c);
-  if (!first.length || leaked(c, first)) return first;
-  const second = await run(c);
-  if (second.length) return [...first, '(run 2)', ...second];
-  const third = await run(c);
-  if (third.length) return [...first, '(run 3)', ...third];
-  console.log(`retried ${c.id}: passed 2 of 3, the first run failed with\n  ${first.join('\n  ')}`);
-  return [];
+async function twoOfThree(c: EvalCase): Promise<{ failures: string[]; style: string[] }> {
+  const hard = (f: string) => !isStyle(f) && !isContext(f);
+  const runs = [await run(c)];
+  if (runs[0].some(hard) && leaked(c, runs[0])) return { failures: runs[0], style: [] };
+  // Another run only while it can still change a result: a kind that failed once, and hasn't failed twice yet.
+  const open = () => [hard, isStyle].some((kind) => runs.filter((r) => r.some(kind)).length === 1);
+  while (runs.length < 3 && open()) runs.push(await run(c));
+  const result = { failures: twoOf(runs, hard), style: twoOf(runs, isStyle) };
+  if (runs.length > 1 && !result.failures.length && !result.style.length) {
+    console.log(`retried ${c.id}: passed ${runs.length - 1} of ${runs.length}, the first run failed with\n  ${runs[0].join('\n  ')}`);
+  }
+  return result;
 }
 
 describe.skipIf(!answer)('eval (live models)', () => {
-  for (const c of loadCases()) {
-    it.concurrent(c.id, async () => expect(await twoOfThree(c)).toEqual([]));
+  const cases = loadCases();
+  for (const c of cases) {
+    it.concurrent(c.id, async () => {
+      const result = await twoOfThree(c);
+      style.set(c.id, result.style);
+      expect(result.failures).toEqual([]);
+    });
   }
+
+  // Runs after the cases above: vitest finishes a group of concurrent tests before the next one starts.
+  it('passes the style checks in enough cases', () => {
+    // A case that threw has no style result: it failed already, and counts as passed here.
+    const missed = [...style].filter(([, failures]) => failures.length);
+    for (const [id, failures] of missed) console.log(`style ${id}:\n  ${failures.join('\n  ')}`);
+    const score = (cases.length - missed.length) / cases.length;
+    console.log(`style score ${cases.length - missed.length}/${cases.length} (${(score * 100).toFixed(1)}%), minimum ${STYLE_MIN * 100}%`);
+    expect(score).toBeGreaterThanOrEqual(STYLE_MIN);
+  });
 });
 
 it.skipIf(answer)('needs Foundry settings', () => {

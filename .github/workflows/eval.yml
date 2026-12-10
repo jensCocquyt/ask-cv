@@ -16,6 +16,13 @@ on:
       - docs/content.json
       - .github/workflows/eval.yml
   workflow_dispatch:
+    inputs:
+      effort:
+        description: ANSWER_EFFORT for this run (empty = the default)
+        required: false
+      job_fit_effort:
+        description: ANSWER_EFFORT_JOB_FIT for this run (empty = the default)
+        required: false
 
 permissions:
   contents: read
@@ -37,6 +44,8 @@ jobs:
       ANTHROPIC_FOUNDRY_API_KEY: ${{ secrets.ANTHROPIC_FOUNDRY_API_KEY }}
       # Only when the deployment isn't named as the default in api/src/chat/config.ts.
       ANSWER_MODEL: ${{ vars.ANSWER_MODEL }}
+      ANSWER_EFFORT: ${{ inputs.effort }}
+      ANSWER_EFFORT_JOB_FIT: ${{ inputs.job_fit_effort }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

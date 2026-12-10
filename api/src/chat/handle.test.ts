@@ -46,14 +46,25 @@ describe('handleChat', () => {
     expect(d.answer).toHaveBeenCalledOnce();
   });
 
-  it('logs the tokens, cached ones included', async () => {
+  it('logs the tokens, cached ones included, and where the time went', async () => {
     const log = vi.fn();
     const answer = vi.fn<AnswerModel>(async () => ({
       reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] },
       usage: { input_tokens: 5000, cached_input_tokens: 4000, cache_write_tokens: 0, output_tokens: 100 },
+      timing: { model_first_ms: [900], model_step_ms: [1200], tool_ms: 0 },
     }));
     await handleChat({ message: 'What is his name?' }, deps({ answer, log }));
     expect(log).toHaveBeenCalledWith('answer', expect.objectContaining({ input_tokens: 5000, cached_input_tokens: 4000, cache_write_tokens: 0, output_tokens: 100 }));
+    expect(log).toHaveBeenCalledWith('answer', expect.objectContaining({ model_first_ms: [900], model_step_ms: [1200], tool_ms: 0 }));
+  });
+
+  it('logs how long the model took to start when an answer fails', async () => {
+    const log = vi.fn();
+    const answer = vi.fn<AnswerModel>(async () => {
+      throw Object.assign(new Error('x'), { firstOutputMs: 900 });
+    });
+    await handleChat({ message: 'What is his name?' }, deps({ answer, log }));
+    expect(log).toHaveBeenCalledWith('answer failed', expect.objectContaining({ error: 'x', timed_out: false, model_first_ms: 900 }));
   });
 
   it('passes the answer on while it is written, and still ends with the checked reply', async () => {

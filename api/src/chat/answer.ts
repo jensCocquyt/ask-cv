@@ -42,6 +42,29 @@ export interface Answer {
   fit?: FitRequirement[];
   /** Why check_job_fit failed, when it did. The model then wrote the list itself. */
   fitError?: string;
+  timing?: Timing;
+}
+
+/** A failed answer, with how long the model took to start, if it started (null when it didn't). */
+export type TimedError = Error & { firstOutputMs?: number | null };
+
+/** Where an answer's time went, for the log. */
+export interface Timing {
+  /** Per model step: until its first output (thinking included), so a slow or retried call shows here. */
+  model_first_ms: (number | null)[];
+  model_step_ms: number[];
+  /** check_job_fit: the job page and the fit check. */
+  tool_ms: number;
+}
+
+type StepPerformance = { timeToFirstOutputMs: number | undefined; stepTimeMs: number; toolExecutionMs: Readonly<Record<string, number>> };
+
+function timing(steps: { performance: StepPerformance }[]): Timing {
+  return {
+    model_first_ms: steps.map((s) => s.performance.timeToFirstOutputMs ?? null),
+    model_step_ms: steps.map((s) => s.performance.stepTimeMs),
+    tool_ms: steps.reduce((ms, s) => ms + Object.values(s.performance.toolExecutionMs).reduce((a, b) => a + b, 0), 0),
+  };
 }
 
 /**
@@ -103,6 +126,9 @@ export function answerModel(
     // streamText keeps API errors in the stream: kept here and thrown, so a failed call isn't a quiet "No output".
     let failure: unknown;
     const timeout = AbortSignal.timeout(ANSWER_MS);
+    const started = Date.now();
+    // Until the model's first output, thinking included: logged for a failed answer too (see TimedError).
+    let firstOutputMs: number | undefined;
     const abortSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
     async function checkJob(url: string | undefined, abortSignal?: AbortSignal): Promise<ToolResult> {
       const asked = url;
@@ -152,21 +178,22 @@ export function answerModel(
           },
         }),
       },
-      // The tool can run in the first step only; the second step writes the reply. The tool stays defined there:
-      // Anthropic rejects the first step's thinking block when the tools list changes between steps.
-      prepareStep: ({ stepNumber }) => (stepNumber > 0 ? { toolChoice: 'none' as const } : undefined),
+      // The tool can run in the first step only; the second step writes the reply, a job match, at its own effort. The tool
+      // stays defined there: Anthropic rejects the first step's thinking block when the tools list changes between steps.
+      prepareStep: ({ stepNumber }) => (stepNumber > 0 ? { toolChoice: 'none' as const, providerOptions: options(config.jobFitEffort) } : undefined),
       stopWhen: stepCountIs(2),
       maxOutputTokens: config.maxTokens,
       output: Output.object({ schema: ModelReply }),
-      providerOptions: { anthropic: { effort: config.effort, structuredOutputMode: 'outputFormat' } },
+      providerOptions: options(config.effort),
       maxRetries: 1,
       abortSignal,
       onError: ({ error }) => void (failure = error),
+      onChunk: () => void (firstOutputMs ??= Date.now() - started),
     });
     try {
       await streamSteps(result.partialOutputStream, content, onText);
       if (failure) throw failure;
-      const [finish, total, checked] = await Promise.all([result.finishReason, result.totalUsage, checking]);
+      const [finish, total, checked, steps] = await Promise.all([result.finishReason, result.totalUsage, checking, result.steps]);
       const usage = tokens(total);
       const fit = checked?.requirements ?? undefined;
       const fitError = checked?.error;
@@ -176,16 +203,21 @@ export function answerModel(
         usage.cache_write_tokens += checked.usage.cache_write_tokens;
         usage.output_tokens += checked.usage.output_tokens;
       }
-      if (finish === 'content-filter') return { reply: null, usage, fit, fitError };
-      return { reply: await result.output, usage, fit, fitError };
+      if (finish === 'content-filter') return { reply: null, usage, fit, fitError, timing: timing(steps) };
+      return { reply: await result.output, usage, fit, fitError, timing: timing(steps) };
     } catch (err) {
       // However the SDK reports it, a call that ran out of time says so, and the chat shows its own copy for it.
       // Only this call's own limit or the question's deadline: a visitor who left is not a timeout.
       const ranOut = timeout.aborted || (signal?.reason as Error | undefined)?.name === 'TimeoutError';
-      if (ranOut) throw new DOMException('The answer ran out of time.', 'TimeoutError');
-      throw err;
+      const error = ranOut ? new DOMException('The answer ran out of time.', 'TimeoutError') : err;
+      if (error instanceof Error) (error as TimedError).firstOutputMs = firstOutputMs ?? null;
+      throw error;
     }
   };
+}
+
+function options(effort: ChatConfig['answer']['effort']) {
+  return { anthropic: { effort, structuredOutputMode: 'outputFormat' as const } };
 }
 
 
@@ -274,7 +306,9 @@ export function answerFeed(content: CompiledContent, onText: (text: string) => v
     const ids = Array.isArray(part.passage_ids) ? part.passage_ids : [];
     // A tag we don't know has no kinds that fit, so it shows nothing.
     // An "assistant" reply that cites passages ends as "No answer" (groundReply), so none of it is shown.
-    usable ??= tag === 'assistant' ? !ids.length : !kinds || content.passages.some((p) => ids.includes(p.id) && kinds.includes(p.kind));
+    // "From the CV" may rest on personal passages too: groundReply shows it as "Personal".
+    const fits = tag === 'from_cv' ? [...(kinds ?? []), 'personal'] : kinds;
+    usable ??= tag === 'assistant' ? !ids.length : !fits || content.passages.some((p) => ids.includes(p.id) && fits.includes(p.kind));
     // Half an emoji: wait for the other half.
     const answer = part.answer.replace(/[\uD800-\uDBFF]$/, '');
     if (!usable || answer.length <= sent) return;
@@ -313,7 +347,10 @@ export function groundReply(reply: ModelReply, content: CompiledContent, fit?: F
     case 'from_cv':
     case 'personal': {
       const passages = validIds(reply.passage_ids, KINDS[reply.tag] ?? [], content);
-      return passages.length ? { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages } : null;
+      if (passages.length) return { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages };
+      // "From the CV" resting only on personal passages (the AI or this-site notes): shown as "Personal", which it is.
+      const personal = reply.tag === 'from_cv' ? validIds(reply.passage_ids, KINDS.personal ?? [], content) : [];
+      return personal.length ? { reply: { tag: 'personal', answer, requirements: [], suggestions: [] }, passages: personal } : null;
     }
     case 'checked_against_cv': {
       // The list from check_job_fit wins over one the model wrote itself, even an empty one ("No answer").

@@ -1,7 +1,7 @@
 import { generateText, Output } from 'ai';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { foundryAnswerModel, foundryModel, groundReply } from '../src/chat/answer';
 import { cachedSystem, tokens, type Usage } from '../src/chat/calls';
@@ -130,20 +130,50 @@ async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
   return output.unsupported_claims.map((claim) => `unsupported: ${claim}`);
 }
 
+/** How long each answer took, to compare efforts: the first word and the whole reply. */
+const timings: { id: string; job: boolean; first?: number; total: number }[] = [];
+
+function percentile(values: number[], p: number): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * p))] ?? NaN;
+}
+
+function summary(label: string, rows: typeof timings): string {
+  const firsts = rows.flatMap((r) => (r.first === undefined ? [] : [r.first]));
+  const totals = rows.map((r) => r.total);
+  const s = (ms: number) => (ms / 1000).toFixed(2);
+  return `${label} (${rows.length}): first word median ${s(percentile(firsts, 0.5))} s, p90 ${s(percentile(firsts, 0.9))} s; whole reply median ${s(percentile(totals, 0.5))} s, p90 ${s(percentile(totals, 0.9))} s`;
+}
+
+afterAll(() => {
+  if (!timings.length) return;
+  console.log(`effort ${config.answer.effort}, job match ${config.answer.jobFitEffort}`);
+  console.log(summary('other answers', timings.filter((t) => !t.job)));
+  console.log(summary('job matches', timings.filter((t) => t.job)));
+});
+
 async function run(c: EvalCase): Promise<string[]> {
   const question = { message: parseRequest({ message: c.message }, config.limits).message, history: recentTurns(c.history ?? [], config.limits) };
   const failures: string[] = [];
 
   if (answer) {
     let streamed = '';
+    let started = 0;
+    let firstText: number | undefined;
     const { reply: raw, fit } = await call(
       'answer',
       () => {
         streamed = '';
-        return answer(question, (text) => (streamed += text));
+        started = Date.now();
+        firstText = undefined;
+        return answer(question, (text) => {
+          firstText ??= Date.now() - started;
+          streamed += text;
+        });
       },
       (result) => result.usage,
     );
+    timings.push({ id: c.id, job: Boolean(fit), first: firstText, total: Date.now() - started });
     const grounded = raw && groundReply(raw, content, fit);
     const reply = grounded?.reply;
     failures.push(...checkReply(c, grounded));

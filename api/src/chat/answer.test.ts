@@ -45,7 +45,10 @@ describe('groundReply', () => {
   it('gives no answer for "From the CV" without a valid passage', () => {
     expect(groundReply(reply({ passage_ids: [] }), content)).toBeNull();
     expect(groundReply(reply({ passage_ids: ['made.up'] }), content)).toBeNull();
-    expect(groundReply(reply({ passage_ids: ['personal.music'] }), content)).toBeNull();
+  });
+
+  it('shows "From the CV" resting only on personal passages as "Personal"', () => {
+    expect(groundReply(reply({ passage_ids: ['personal.music'] }), content)).toMatchObject({ reply: { tag: 'personal' }, passages: ['personal.music'] });
   });
 
   it('needs a personal passage for a personal answer', () => {
@@ -132,9 +135,12 @@ describe('answerFeed', () => {
 
   it('shows nothing of a "From the CV" or "Personal" answer without a valid passage', async () => {
     expect(await text(JSON.stringify(reply({ passage_ids: ['made.up'] })))).toBe('');
-    expect(await text(JSON.stringify(reply({ passage_ids: ['personal.music'] })))).toBe('');
+    // Shown: groundReply keeps it as "Personal".
+    expect(await text(JSON.stringify(reply({ passage_ids: ['personal.music'] })))).toBe(reply({}).answer);
     expect(await text(JSON.stringify(reply({ tag: 'personal', passage_ids: [] })))).toBe('');
     expect(await text(JSON.stringify(reply({ tag: 'personal', passage_ids: ['personal.music'] })))).toBe(reply({}).answer);
+    // CV and personal passages together: shown, and groundReply keeps it as "From the CV".
+    expect(await text(JSON.stringify(reply({ passage_ids: ['experience.orise.what-you-built', 'personal.music'] })))).toBe(reply({}).answer);
   });
 
   it('shows the whole answer however the model output is cut into pieces', async () => {
@@ -231,7 +237,7 @@ describe('foundryAnswerModel', () => {
     expect(body.model).toBe('my-haiku');
     expect(body.stream).toBe(true);
     expect(body.max_tokens).toBe(3000);
-    expect(body.output_config.effort).toBe('medium');
+    expect(body.output_config.effort).toBe('low');
     expect(body.output_config.format.type).toBe('json_schema');
     expect(JSON.stringify(body.system)).toContain('experience.orise.what-you-built');
     // Tools and system prompt are cached: the breakpoint sits at the end of the system prompt.
@@ -292,7 +298,7 @@ describe('foundryAnswerModel', () => {
     const pieces: string[] = [];
     const call = model({ message: 'x', history: [] }, (text) => pieces.push(text) && controller.abort(new DOMException('The question ran out of time.', 'TimeoutError')), controller.signal);
     // Reported as running out of time, so the chat can say so.
-    await expect(call).rejects.toMatchObject({ name: 'TimeoutError' });
+    await expect(call).rejects.toMatchObject({ name: 'TimeoutError', firstOutputMs: expect.any(Number) });
     expect(pieces.length).toBeGreaterThan(0);
   });
 
@@ -392,6 +398,18 @@ describe('check_job_fit', () => {
     const fetchFn = jobMatchFetch(2);
     await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: 'Fit?', history: [] });
     expect(fetchFn.mock.calls.filter((call) => !JSON.parse((call[1] as RequestInit).body as string).stream)).toHaveLength(1);
+  });
+
+  it('writes the job match at its own effort and times each step', async () => {
+    const fetchFn = jobMatchFetch();
+    const low = { ...config, effort: 'low' as const, jobFitEffort: 'medium' as const };
+    const out = await foundryAnswerModel(low, content, fetchFn as unknown as typeof fetch)({ message: 'Fit for this role?', history: [] });
+    const steps = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream);
+    expect(steps.map((b) => b.output_config.effort)).toEqual(['low', 'medium']);
+    expect(steps.at(-1).output_config.format.type).toBe('json_schema');
+    expect(out.timing?.model_step_ms).toHaveLength(2);
+    expect(out.timing?.model_first_ms).toHaveLength(2);
+    expect(out.timing?.tool_ms).toBeGreaterThanOrEqual(0);
   });
 
   it('answers without the list when the check fails', async () => {

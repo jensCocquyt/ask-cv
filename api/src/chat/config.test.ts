@@ -8,4 +8,10 @@ describe('config', () => {
     expect(readConfig({ STORAGE_CONNECTION_STRING: 'UseDevelopmentStorage=true' }).storage).toBe('UseDevelopmentStorage=true');
     expect(readConfig({}).storage).toBeUndefined();
   });
+
+  it('effort: low for answers and medium for the job-match step unless set', () => {
+    expect(readConfig({}).answer).toMatchObject({ effort: 'low', jobFitEffort: 'medium' });
+    expect(readConfig({ ANSWER_EFFORT: 'low', ANSWER_EFFORT_JOB_FIT: 'high' }).answer).toMatchObject({ effort: 'low', jobFitEffort: 'high' });
+    expect(() => readConfig({ ANSWER_EFFORT_JOB_FIT: 'max' })).toThrow('ANSWER_EFFORT_JOB_FIT');
+  });
 });

@@ -146,7 +146,13 @@ function summary(label: string, rows: typeof timings): string {
 }
 
 /** Lowest share of cases that may pass their style checks before the run fails (Jens, 2026-12-10: about 3 misses in 61). */
-const STYLE_MIN = Number(env.EVAL_STYLE_MIN ?? 0.95);
+const STYLE_MIN = styleMin(env.EVAL_STYLE_MIN);
+
+/** EVAL_STYLE_MIN as a share from 0 to 1; anything else (empty, a typo) keeps the default. */
+function styleMin(value: string | undefined): number {
+  const n = Number(value);
+  return value?.trim() && Number.isFinite(n) && n >= 0 && n <= 1 ? n : 0.95;
+}
 /** Each case's style failures; empty when it passed them. */
 const style = new Map<string, string[]>();
 

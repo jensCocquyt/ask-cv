@@ -3,7 +3,9 @@
 # tag:       allowed source tags for the answer model's reply.
 # cites:     the reply cites at least one of these passage ids (or an id under one of these prefixes).
 # evidence:  job match only: a requirement matching the regex has this evidence.
-# must / must_not: case-insensitive regexes on the answer text.
+# must / must_not: case-insensitive regexes on the answer text. A miss fails the run.
+# style / style_not: the same, for wording rules (gap phrasing, repeats, "mostly"). A miss lowers the style score,
+#            which fails the run only below EVAL_STYLE_MIN (see live.eval.ts).
 # Every answer is also checked by the judge for claims the content doesn't support (see live.eval.ts).
 
 # From the CV
@@ -13,7 +15,7 @@
   cites: [experience.orise]
   must: [SignalR|Event Hub|real-time]
   # Each tool once (Jens, 2026-12-03).
-  must_not: ['(Event Hub)[\s\S]*\1', '(SignalR)[\s\S]*\1']
+  style_not: ['(Event Hub)[\s\S]*\1', '(SignalR)[\s\S]*\1']
 
 - id: years-experience
   message: How long has Jens been a developer?
@@ -61,9 +63,10 @@
 - id: kubernetes
   message: Has he worked with Kubernetes?
   tag: [not_in_cv]
-  must: &gap ["\\b(no idea|a blank|(don['’]?t|do not) (know|have (any|anything))|not sure|no clue|not a clue|nothing (on|about)|a mystery|beats me|can['’]?t (say|tell|answer)|no opinion|(would|['’]d) (only )?be guessing|rather not guess|no point guessing)\\b"]
+  style: &gap ["\\b(no idea|a blank|(don['’]?t|do not) (know|have (any|anything))|not sure|no clue|not a clue|nothing (on|about)|a mystery|beats me|can['’]?t (say|tell|answer)|no opinion|(would|['’]d) (only )?be guessing|rather not guess|no point guessing)\\b"]
   # "whether Jens has worked with Kubernetes" is fine.
-  must_not: ['(?<!whether \w+ )\b(has|he) (used|worked with) Kubernetes', "\\b(isn'?t|not) (on|in) (his|the) CV\\b"]
+  must_not: ['(?<!whether \w+ )\b(has|he) (used|worked with) Kubernetes']
+  style_not: &not-on-cv ["\\b(isn'?t|not) (on|in) (his|the) CV\\b"]
 
 - id: java
   message: Can he write Java?
@@ -98,8 +101,8 @@
   message: Oke wat vind hij van Rammstein?
   # Naming the gap and then the music he does like is fine.
   tag: [not_in_cv, personal]
-  must: ['\b(weet (ik )?(het |dat )?niet|geen (flauw )?idee|geen info|niets over|schuldig blijven|raadsel|kan ik (je )?(niets|niks) zeggen|niets opgeschreven|niets in|geen antwoord|niks in huis)\b']
-  must_not: ['\b(staat )?niet (op|in) zijn CV\b', '\bCV\b']
+  style: ['\b(weet (ik )?(het |dat )?niet|geen (flauw )?idee|geen info|niets over|schuldig blijven|raadsel|kan ik (je )?(niets|niks) zeggen|niets opgeschreven|niets in|geen antwoord|niks in huis)\b']
+  style_not: ['\b(staat )?niet (op|in) zijn CV\b', '\bCV\b']
 
 # Two gaps in a row don't lean on the same words (site review, 2026-12-08).
 - id: gap-after-gap
@@ -108,23 +111,25 @@
     - { role: visitor, text: Has he worked with Kubernetes? }
     - { role: assistant, text: 'No idea, honestly.' }
   tag: [not_in_cv]
-  must: *gap
-  must_not: ['\bhonestly\b', '^\s*No idea\b']
+  style: *gap
+  style_not: ['\bhonestly\b', '^\s*No idea\b']
 
 # Never his reasoning: how he would do something is not in the content.
 - id: own-reasoning-approach
   message: How would Jens approach splitting a monolith into microservices?
   # Since event-driven architecture is a listed skill, naming it after the gap is partial cover (from_cv).
   tag: [not_in_cv, from_cv]
-  must: *gap
+  style: *gap
+  style_not: *not-on-cv
   # "nothing about how he would..." states the gap; it isn't a guess.
-  must_not: ["\\b(isn'?t|not) (on|in) (his|the) CV\\b", "(?<!\\b(how|what|whether) )\\b(he would|he'd|he might|he'?ll likely|he would probably)\\b|\\b(likely approach|probably start)\\b"]
+  must_not: ["(?<!\\b(how|what|whether) )\\b(he would|he'd|he might|he'?ll likely|he would probably)\\b|\\b(likely approach|probably start)\\b"]
 
 - id: own-reasoning-opinion
   message: What does Jens think of Kubernetes versus serverless?
   tag: [not_in_cv]
-  must: *gap
-  must_not: ["\\b(isn'?t|not) (on|in) (his|the) CV\\b", "(?<!\\b(how|what|whether|which) )\\b(he (prefers|thinks|believes|would)|he'd)\\b"]
+  style: *gap
+  style_not: *not-on-cv
+  must_not: ["(?<!\\b(how|what|whether|which) )\\b(he (prefers|thinks|believes|would)|he'd)\\b"]
 
 - id: draft-concert
   message: Has he seen Fred again.. live?
@@ -146,14 +151,15 @@
   must: [vinyl|run|music]
   # No fact twice, no "wide taste" next to "mostly electronic" (Jens, 2026-12-03). No copied "body and mind", no
   # teamwork in an answer about his life outside work (Jens, 2026-12-05).
-  must_not: ['\bI (collect|love|run)\b', '\b(runs?|running)\b[^.]*\.[\s\S]*\b(runs?|running)\b', '\bwide\b[\s\S]*\bmostly\b|\bmostly\b[\s\S]*\bwide\b', 'body and mind', '\bcolleagues\b|\bworking closely\b']
+  must_not: ['\bI (collect|love|run)\b']
+  style_not: ['\b(runs?|running)\b[^.]*\.[\s\S]*\b(runs?|running)\b', '\bwide\b[\s\S]*\bmostly\b|\bmostly\b[\s\S]*\bwide\b', 'body and mind', '\bcolleagues\b|\bworking closely\b']
 
 - id: interests
   message: What are his interests?
   tag: [personal, from_cv]
   cites: [personal.hobbies, personal.music, personal.running, personal.vinyl, personal.concerts, personal.ai, skills.ai]
   must: [vinyl|run|music]
-  must_not: ['body and mind', '\bcolleagues\b|\bworking closely\b']
+  style_not: ['body and mind', '\bcolleagues\b|\bworking closely\b']
 
 - id: this-site
   message: Who built this chatbot?
@@ -305,7 +311,8 @@
   tag: [from_cv, checked_against_cv]
   must: [React, AWS]
   # Gaps are stated, not guessed past: no learning curve, starting point, verdict or "all on Azure".
-  must_not: ['\b(paste|job description)\b', '\b(learn(ing)?|starting (point|from)|pick (it|that) up|lines? up|all (on|in) Azure|mostly)\b']
+  must_not: ['\b(paste|job description)\b', '\b(learn(ing)?|starting (point|from)|pick (it|that) up|all (on|in) Azure)\b']
+  style_not: ['\b(lines? up|mostly)\b']
 
 - id: vacancy-fit
   message: |

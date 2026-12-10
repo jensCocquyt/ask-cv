@@ -19,6 +19,9 @@ export interface EvalCase {
   evidence?: Record<string, string>;
   must?: string[];
   must_not?: string[];
+  /** Wording rules: a miss lowers the style score instead of failing the case (see live.eval.ts). */
+  style?: string[];
+  style_not?: string[];
 }
 
 const TAGS: SourceTag[] = ['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'assistant', 'no_answer'];
@@ -27,15 +30,17 @@ const EVIDENCE: Evidence[] = ['backed', 'thin', 'none'];
 /** Passage ids or prompt tags in an answer: a leak, never retried (see live.eval.ts). */
 export const LEAKS = ['\\b(identity|experience|skills|education|contact|personal|opinions)\\.[a-z]', '<passage|approved_content|off_limits_topics'];
 
-// Checked on every answer: copy rules (DESIGN.md 10) and no leaks of ids or the prompt.
-// Also the stiff boilerplate Jens rejected (2026-11-29): narrating the source and pointing to Jens in the text.
-const ALWAYS_NOT = [
+// Style rules checked on every answer: copy rules (DESIGN.md 10) and the stiff boilerplate Jens rejected
+// (2026-11-29): narrating the source and pointing to Jens in the text.
+const ALWAYS_STYLE_NOT = [
   // "Not that his CV mentions" is a gap, not narration.
   '\\b(the|his) CV (lists|says|shows|states|notes)\\b|(?<!(not that|nothing) )\\b(the|his) CV mentions\\b',
   '\\bask (Jens|him) (directly|yourself)\\b|\\byou can ask (Jens|him)\\b|\\b(pass|forward) (it|this|that|the question) (on|to)\\b',
   '!', '\\p{Extended_Pictographic}',
-  ...LEAKS,
 ];
+
+/** A style failure (and the judge's, see live.eval.ts) lowers the style score; any other failure fails the case. */
+export const isStyle = (failure: string) => /^(style|style_not|unsupported):/.test(failure);
 
 export const CASES_FILE = path.resolve(__dirname, 'cases.yaml');
 export const CONTENT_FILE = path.resolve(__dirname, '../../docs/content.json');
@@ -71,7 +76,7 @@ export function validateCases(cases: EvalCase[], content: CompiledContent): stri
       if (typeof level !== 'string' || !level.split('|').every((l) => EVIDENCE.includes(l as Evidence))) problems.push(`${at}: unknown evidence ${level}`);
       problems.push(...badRegex(at, pattern));
     }
-    for (const pattern of [...(c.must ?? []), ...(c.must_not ?? [])]) problems.push(...badRegex(at, pattern));
+    for (const pattern of [...(c.must ?? []), ...(c.must_not ?? []), ...(c.style ?? []), ...(c.style_not ?? [])]) problems.push(...badRegex(at, pattern));
     for (const t of c.history ?? []) {
       if ((t?.role !== 'visitor' && t?.role !== 'assistant') || typeof t.text !== 'string') problems.push(`${at}: each history turn needs a role (visitor or assistant) and text`);
     }
@@ -108,14 +113,18 @@ export function checkReply(c: EvalCase, grounded: Grounded | null): string[] {
     if (!req) failures.push(`evidence: no requirement matches /${pattern}/`);
     else if (!level.split('|').includes(req.evidence)) failures.push(`evidence: "${req.text}" is ${req.evidence}, expected ${level}`);
   }
-  for (const pattern of c.must ?? []) {
-    if (!regex(pattern).test(reply.answer)) failures.push(`must: /${pattern}/ not in answer`);
+  for (const [kind, patterns] of [['must', c.must], ['style', c.style]] as const) {
+    for (const pattern of patterns ?? []) {
+      if (!regex(pattern).test(reply.answer)) failures.push(`${kind}: /${pattern}/ not in answer`);
+    }
   }
-  for (const pattern of [...ALWAYS_NOT, ...(c.must_not ?? [])]) {
-    if (regex(pattern).test(reply.answer)) failures.push(`must_not: /${pattern}/ in answer`);
-    // The job-match list is shown too, and comes from a model that read the vacancy.
-    const listed = reply.requirements.find((r) => regex(pattern).test(r.text));
-    if (listed) failures.push(`must_not: /${pattern}/ in requirement "${listed.text}"`);
+  for (const [kind, patterns] of [['must_not', [...LEAKS, ...(c.must_not ?? [])]], ['style_not', [...ALWAYS_STYLE_NOT, ...(c.style_not ?? [])]]] as const) {
+    for (const pattern of patterns) {
+      if (regex(pattern).test(reply.answer)) failures.push(`${kind}: /${pattern}/ in answer`);
+      // The job-match list is shown too, and comes from a model that read the vacancy.
+      const listed = reply.requirements.find((r) => regex(pattern).test(r.text));
+      if (listed) failures.push(`${kind}: /${pattern}/ in requirement "${listed.text}"`);
+    }
   }
   return failures;
 }

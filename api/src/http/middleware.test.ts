@@ -1,19 +1,21 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { issueVisit, readVisit } from '../chat/visit';
-import { endpoint, ipHop, once, type Endpoint, type Log } from './endpoint';
+import { failed, ipHop, jsonBody, maxBytes, once, perRequest, requireVisit, switchedOn, type Env, type Log } from './middleware';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 function req(body: string): Request {
   return new Request('http://localhost/api/t', { method: 'POST', body });
 }
 
-function spec(over: Partial<Endpoint<number>> = {}) {
-  const ready = vi.fn(() => 1);
-  const handle = vi.fn(async () => [200, { ok: true }] as [number, unknown]);
-  const full: Endpoint<number> = { name: 't', maxBytes: 1000, needsVisit: true, ready, handle, unavailable: { error: 'down' }, ...over };
-  const handler = async (request: Request, log: Log) => new Hono().post('/api/t', ...endpoint(full, log)).request(request);
-  return { ready, handle, handler };
+function spec({ needsVisit = true, max = 1000, handle = vi.fn(async (c: Context<Env>) => c.json({ ok: true })) } = {}) {
+  const checks = needsVisit ? [jsonBody, requireVisit] : [jsonBody];
+  function handler(request: Request, log: Log) {
+    const app = new Hono<Env>().use(perRequest(log));
+    app.onError(failed);
+    return app.post('/api/t', switchedOn, maxBytes(max), ...checks, handle).request(request);
+  }
+  return { handle, handler };
 }
 
 function chunked(chunks: string[], length?: number) {
@@ -53,7 +55,7 @@ describe('ipHop', () => {
   });
 });
 
-describe('endpoint', () => {
+describe('chat route checks', () => {
   afterEach(() => vi.unstubAllEnvs());
   function on() {
     vi.stubEnv('CHAT_ENABLED', 'true');
@@ -73,17 +75,17 @@ describe('endpoint', () => {
 
   it('is off unless CHAT_ENABLED=true', async () => {
     vi.stubEnv('CHAT_ENABLED', '');
-    const { handler, ready } = spec();
+    const { handler, handle } = spec();
     expect((await handler(req('{}'), context)).status).toBe(503);
-    expect(ready).not.toHaveBeenCalled();
+    expect(handle).not.toHaveBeenCalled();
   });
 
   it('rejects an oversized body and a body that is not JSON', async () => {
     on();
-    const { handler, ready } = spec();
+    const { handler, handle } = spec();
     expect((await handler(req('x'.repeat(2000)), context)).status).toBe(413);
     expect((await handler(req('not json'), context)).status).toBe(400);
-    expect(ready).not.toHaveBeenCalled();
+    expect(handle).not.toHaveBeenCalled();
   });
 
   it('refuses a declared length over the cap without reading the body', async () => {
@@ -107,19 +109,18 @@ describe('endpoint', () => {
 
   it('counts bytes, not characters', async () => {
     on();
-    const { handler, handle } = spec({ needsVisit: false, maxBytes: 7 });
+    const { handler, handle } = spec({ needsVisit: false, max: 7 });
     expect((await handler(chunked(['"', 'é'.repeat(3), '"']).request, context)).status).toBe(413);
     expect((await handler(chunked(['"é', 'é"']).request, context)).status).toBe(200);
-    expect(handle.mock.calls[0][0].body).toBe('éé');
+    expect(handle.mock.calls[0][0].get('body')).toBe('éé');
   });
 
-  it('checks the visit before setup or the handler run', async () => {
+  it('checks the visit before the handler runs', async () => {
     on();
-    const { handler, ready, handle } = spec();
+    const { handler, handle } = spec();
     for (const visit of [undefined, 'forged.1.x', await issueVisit('other', 12)]) {
       expect((await handler(req(JSON.stringify({ visit })), context)).status).toBe(401);
     }
-    expect(ready).not.toHaveBeenCalled();
     expect(handle).not.toHaveBeenCalled();
   });
 
@@ -130,33 +131,25 @@ describe('endpoint', () => {
     const res = await handler(req(JSON.stringify({ visit })), context);
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
-    expect(handle.mock.calls[0][0].visit).toBe(await readVisit(visit, 's3cret'));
+    expect(handle.mock.calls[0][0].get('visit')).toBe(await readVisit(visit, 's3cret'));
   });
 
-  it('passes a Response from the handler through as it is', async () => {
+  it('turns a thrown error into a logged 500', async () => {
     on();
-    const stream = new Response('data: {"text":"Hi"}\n\n', { headers: { 'Content-Type': 'text/event-stream' } });
-    const { handler } = spec({ needsVisit: false, handle: async () => stream });
-    const res = await handler(req('{}'), context);
-    expect(res.status).toBe(200);
-    expect(res.headers.get('Content-Type')).toBe('text/event-stream');
-    expect(await res.text()).toBe('data: {"text":"Hi"}\n\n');
-  });
-
-  it('fails loudly with a 500 when setup fails', async () => {
-    on();
-    const { handler, handle } = spec({ needsVisit: false, ready: () => { throw new Error('Set X.'); } });
-    const res = await handler(req('{}'), context);
+    const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const { handler } = spec({ needsVisit: false, handle: vi.fn(async () => { throw new Error('Set X.'); }) });
+    const res = await handler(req('{}'), log);
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: 'down' });
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(await res.json()).toEqual({ error: 'The chat is not available.' });
+    expect(log.error).toHaveBeenCalledWith('/api/t failed', expect.any(Error));
+  });
+
+  it('fails loudly with a 500 without CHAT_SECRET', async () => {
+    vi.stubEnv('CHAT_ENABLED', 'true');
+    vi.stubEnv('CHAT_SECRET', '');
+    const { handler, handle } = spec();
+    expect((await handler(req(JSON.stringify({ visit: 'x' })), context)).status).toBe(500);
     expect(handle).not.toHaveBeenCalled();
-  });
-
-  it('turns a handler failure into a 500 with the unavailable body', async () => {
-    on();
-    const { handler } = spec({ needsVisit: false, handle: () => Promise.reject(new Error('x')) });
-    const res = await handler(req('{}'), context);
-    expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: 'down' });
   });
 });

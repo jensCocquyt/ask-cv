@@ -1,11 +1,10 @@
-import { Hono } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readVisit } from '../chat/visit';
-import { endpoint, type Log } from './endpoint';
-import { visit as spec } from './visit';
+import type { Log } from './middleware';
+import { createApp } from '../server';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
-const visit = (request: Request, log: Log) => new Hono().post('/api/visit', ...endpoint(spec, log)).request(request);
+const visit = (request: Request, log: Log) => createApp(log).request(request);
 function req(body: unknown): Request {
   return new Request('http://localhost/api/visit', { method: 'POST', body: JSON.stringify(body), headers: { 'x-forwarded-for': '203.0.113.7:5000' } });
 }

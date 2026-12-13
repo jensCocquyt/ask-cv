@@ -1,9 +1,9 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { endpoint, type Log } from './http/endpoint';
-import { chat } from './http/chat';
+import { chat, MAX_CHAT_BYTES } from './http/chat';
 import { health } from './http/health';
-import { visit } from './http/visit';
+import { failed, jsonBody, maxBytes, perRequest, requireVisit, switchedOn, type Env, type Log } from './http/middleware';
+import { MAX_VISIT_BYTES, visit } from './http/visit';
 
 // The API as a Hono app: one Azure Function in production (functions/index.ts), a plain Node server locally (main.ts).
 
@@ -37,11 +37,13 @@ export function originAllowed(origin: string, allowed: string[]): boolean {
 
 /** ALLOWED_ORIGINS: the sites that may call the API from the browser, comma-separated. */
 export function createApp(log: Log = jsonLog, origins = (process.env.ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean)) {
-  const app = new Hono();
+  const app = new Hono<Env>();
   const origin = (requested: string) => (originAllowed(requested, origins) ? requested : null);
+  app.use(perRequest(log));
+  app.onError(failed);
   app.use('/api/*', cors({ origin, allowMethods: ['GET', 'POST'], allowHeaders: ['Content-Type'], maxAge: 86400 }));
   app.get('/api/health', () => health());
-  app.post('/api/chat', ...endpoint(chat, log));
-  app.post('/api/visit', ...endpoint(visit, log));
+  app.post('/api/visit', switchedOn, maxBytes(MAX_VISIT_BYTES), jsonBody, visit);
+  app.post('/api/chat', switchedOn, maxBytes(MAX_CHAT_BYTES), jsonBody, requireVisit, chat);
   return app;
 }

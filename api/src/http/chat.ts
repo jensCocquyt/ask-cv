@@ -13,7 +13,7 @@ import type { TableClient } from '@azure/data-tables';
 import { openTable, tableCounters, type Counters } from '../chat/store';
 import type { ChatEvent } from '../chat/types';
 import { hashIp } from '../chat/visit';
-import { once, type Call, type Endpoint, type Log, type Reply } from './endpoint';
+import { ipOf, once, type Env, type Log } from './middleware';
 
 // POST /api/chat: { visit, message, conversation? } → server-sent ChatEvents, the last one the ChatReply (see chat/types.ts).
 // Free checks, in order: kill switch (CHAT_ENABLED), visit token (bot check), limits and budget.
@@ -45,24 +45,29 @@ async function build(): Promise<Ready> {
   };
 }
 
-async function answer({ c, body, visit, ip, ready, log, startedAt }: Call<Ready>): Promise<Reply> {
+const ready = once(build);
+
+export async function chat(c: Context<Env>): Promise<Response> {
+  const { visit, log, startedAt } = c.var;
+  const deps = await ready();
   let request: Asked;
   try {
-    request = parseRequest(body, ready.config.limits);
+    request = parseRequest(c.get('body'), deps.config.limits);
   } catch (err) {
-    return [400, { error: (err as Error).message }];
+    return c.json({ error: (err as Error).message }, 400);
   }
 
-  const visitor = { visit, ipHash: ip && hashIp(ip, ready.secret) };
-  const deps: ChatDeps = {
-    ...ready,
-    quota: quota(ready.counters, ready.config.quota, visitor),
-    record: questionLog(ready.questions, visit),
-    history: tableHistory(ready.turns, visit, ready.config.limits),
+  const ip = ipOf(c);
+  const visitor = { visit, ipHash: ip && hashIp(ip, deps.secret) };
+  const chatDeps: ChatDeps = {
+    ...deps,
+    quota: quota(deps.counters, deps.config.quota, visitor),
+    record: questionLog(deps.questions, visit),
+    history: tableHistory(deps.turns, visit, deps.config.limits),
     log: (msg, data) => log.log(msg, data ?? {}),
   };
 
-  return answerStream(c, (onText) => answerQuestion(request, deps, onText, questionDeadline(startedAt)), log);
+  return answerStream(c, (onText) => answerQuestion(request, chatDeps, onText, questionDeadline(startedAt)), log);
 }
 
 /**
@@ -93,14 +98,4 @@ export function answerStream(c: Context, work: (onText: OnText) => Promise<Answe
 }
 
 /** Well above the largest valid request (pasted text), far below anything abusive. */
-const MAX_BODY_BYTES = 128 * 1024;
-
-export const chat: Endpoint<Ready> = {
-  name: 'chat',
-  maxBytes: MAX_BODY_BYTES,
-  needsVisit: true,
-  ready: once(build),
-  // A setup fault fails loudly with a 500, not a quiet "No answer".
-  unavailable: noAnswer(),
-  handle: answer,
-};
+export const MAX_CHAT_BYTES = 128 * 1024;

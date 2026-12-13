@@ -14,7 +14,7 @@ const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 function req(body: string): Request {
   return new Request('http://localhost/api/chat', { method: 'POST', body });
 }
-const request = () => req(JSON.stringify({ message: 'Hi', visit: issueVisit('s3cret') }));
+const request = async () => req(JSON.stringify({ message: 'Hi', visit: await issueVisit('s3cret', 12) }));
 const chat = (request: Request, log: Log) => new Hono().post('/api/chat', ...endpoint(spec, log)).request(request);
 
 type Work = Parameters<typeof answerStream>[1];
@@ -132,16 +132,16 @@ describe('chat kill switch', () => {
 
   it('is off unless CHAT_ENABLED=true', async () => {
     vi.stubEnv('CHAT_ENABLED', '');
-    expect((await chat(request(), context)).status).toBe(503);
+    expect((await chat(await request(), context)).status).toBe(503);
     vi.stubEnv('CHAT_ENABLED', 'false');
-    expect((await chat(request(), context)).status).toBe(503);
+    expect((await chat(await request(), context)).status).toBe(503);
   });
 
   it('needs a valid visit token', async () => {
     vi.stubEnv('CHAT_ENABLED', 'true');
     vi.stubEnv('CHAT_SECRET', 's3cret');
     const hours13 = Date.now() - 13 * 3600_000;
-    for (const visit of [undefined, 'forged.1.x', issueVisit('other'), issueVisit('s3cret', hours13)]) {
+    for (const visit of [undefined, 'forged.1.x', await issueVisit('other', 12), await issueVisit('s3cret', 12, hours13)]) {
       expect((await chat(req(JSON.stringify({ message: 'Hi', visit })), context)).status).toBe(401);
     }
   });
@@ -150,7 +150,7 @@ describe('chat kill switch', () => {
     vi.stubEnv('CHAT_ENABLED', 'true');
     vi.stubEnv('CHAT_SECRET', 's3cret');
     vi.stubEnv('ANTHROPIC_FOUNDRY_RESOURCE', '');
-    const res = await chat(request(), context);
+    const res = await chat(await request(), context);
     expect(res.status).toBe(500);
     expect(((await res.json()) as { tag: string }).tag).toBe('no_answer');
   });

@@ -1,4 +1,5 @@
-import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
+import { sign as jwtSign, verify } from 'hono/jwt';
 
 // A visit starts with one Cloudflare Turnstile check (POST /api/visit). The visitor then gets a signed
 // visit token, which every chat request carries, so the bot check runs once per visit.
@@ -15,22 +16,21 @@ export async function verifyTurnstile(token: string, ip: string | undefined, sec
 
 const sign = (secret: string, data: string) => createHmac('sha256', secret).update(data).digest('base64url');
 
-/** "<visit id>.<issued, epoch seconds>.<signature>" */
-export function issueVisit(secret: string, now = Date.now()): string {
-  const data = `${randomUUID()}.${Math.floor(now / 1000)}`;
-  return `${data}.${sign(secret, data)}`;
+/** A signed JWT (HS256) whose subject is the visit id. It expires after `hours`. */
+export async function issueVisit(secret: string, hours: number, now = Date.now()): Promise<string> {
+  const iat = Math.floor(now / 1000);
+  return jwtSign({ sub: randomUUID(), iat, exp: iat + hours * 3600 }, secret, 'HS256');
 }
 
 /** Returns the visit id, or null when the token is forged or expired. */
-export function readVisit(token: unknown, secret: string, maxHours: number, now = Date.now()): string | null {
+export async function readVisit(token: unknown, secret: string): Promise<string | null> {
   if (typeof token !== 'string') return null;
-  const [id, issued, mac] = token.split('.');
-  if (!id || !issued || !mac) return null;
-  const expected = Buffer.from(sign(secret, `${id}.${issued}`));
-  const given = Buffer.from(mac);
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
-  const age = now / 1000 - Number(issued);
-  return age >= 0 && age <= maxHours * 3600 ? id : null;
+  try {
+    const { sub } = await verify(token, secret, 'HS256');
+    return typeof sub === 'string' ? sub : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

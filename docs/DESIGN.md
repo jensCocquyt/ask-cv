@@ -38,8 +38,8 @@ Rejected along the way, for context: an ask bar at the top of the home page, a t
 | Home | First screen, chat closed | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Home |
 | Ask tapped | Chat just opened: welcome message and starter questions | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Opened |
 | Conversation | Three exchanges (older design: tags, citations and CV marking since dropped) | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Chat |
-| Chat closed | Conversation kept, marks kept, button reads "Back to the conversation" | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Closed |
-| Job match | Vacancy pasted into a question, grouped requirements, CV marked with R numbers | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Match |
+| Chat closed | Conversation kept, button reads "Back to the conversation" | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Closed |
+| Job match | Vacancy pasted into a question, grouped requirements, CV marked with R numbers (CV marking since dropped) | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Match |
 | Chat states | Waiting, failed answer, off-topic question, visit limit | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-States |
 | Phone home | 390px wide | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Phone-Home |
 | Phone chat | Full-screen chat sheet | https://claude.ai/artifact/SVUPMUecoMdmG9NcPZZ5Xd#artboard-Fin-Phone-Chat |
@@ -244,12 +244,11 @@ Copy rules: short, plain sentences. No exclamation marks, no emoji, no marketing
 
 ## 12. Still open
 
-**Content** (see `content.json`): role titles, periods and descriptions for each client; projects; education; contact links; the CV PDF; ten to fifteen approved personal facts.
+**Content** (see `content.json`): where the Engineering skills (Azure DevOps, GitHub Actions, Scrum, CI/CD, automated testing) were used; that row stays hidden until then.
 
 **Decisions for Jens**
 - Whether .NET belongs in the intro sentence (it was taken out because the mock job match showed it as thin evidence).
 - Whether Vinyl Librarian is public and can be listed.
-- How many days questions are kept, and the visit limit.
 
 **Not designed yet**
 - The full sections behind "Read the roles", "Open the projects" and "Where each was used".

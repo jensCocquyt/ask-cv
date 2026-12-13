@@ -67,6 +67,9 @@ describe('prompt', () => {
     expect(buildUserMessage('https://be.indeed.com/viewjob?jk=1', [])).not.toMatch(/answer in/i);
     // German is left to the rules (it gets English), also after Dutch.
     expect(buildUserMessage('Welche Programmiersprachen kennt Jens?', history)).not.toMatch(/answer in/i);
+    // So is a pasted text: a Dutch vacancy can come with an English question.
+    const vacancy = `Would he fit this?\n\n${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}`;
+    expect(buildUserMessage(vacancy, [])).not.toMatch(/answer in/i);
   });
 });
 

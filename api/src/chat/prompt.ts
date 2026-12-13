@@ -1,6 +1,6 @@
 import type { CompiledContent, Passage } from './content';
 import { languageOf, type Lang } from './language';
-import { LINK } from './links';
+import { LINK, isLinkMessage } from './links';
 import type { Turn } from './types';
 
 
@@ -123,6 +123,8 @@ const LANG_NAMES: Record<Lang, string> = { en: 'English', nl: 'Dutch' };
 
 // Said outright: the English rules, tool results and job pages otherwise pull the answer to English.
 function languageNote(message: string, history: Turn[]): string | null {
+  // A pasted text (a vacancy) may be in another language than the question around it.
+  if (!isLinkMessage(message)) return null;
   const own = languageOf(message);
   if (own) return `Answer in ${LANG_NAMES[own]}, unless the visitor asks you to speak another language.`;
   // Words the guess can't place (German, a name) are left to the rules.

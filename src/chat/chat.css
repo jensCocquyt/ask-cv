@@ -103,9 +103,9 @@
   padding: var(--space-18) var(--space-14) var(--space-20);
   font-size: var(--size-chat);
   line-height: 1.55;
-  /* Thin and hidden until the pointer or focus is in the log, so it doesn't crowd the page scrollbar. */
+  /* Thin and faint at rest, so it doesn't crowd the page scrollbar but still shows the log scrolls. */
   scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
+  scrollbar-color: var(--rule-strong) transparent;
 }
 .chat__log:hover,
 .chat__log:focus-within {
@@ -117,7 +117,7 @@
     width: var(--scrollbar-size);
   }
   .chat__log::-webkit-scrollbar-thumb {
-    background: transparent;
+    background: var(--rule-strong);
     border-radius: var(--radius);
   }
   .chat__log:hover::-webkit-scrollbar-thumb,

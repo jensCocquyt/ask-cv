@@ -22,7 +22,7 @@
   --dot-1: #16181B;            /* waiting dots */
   --dot-2: #5C6269;
   --dot-3: #A7ACA5;
-  --scrollbar-thumb: #A7ACA5;   /* chat log scrollbar on hover; --rule-strong at rest */
+  --scrollbar-thumb: var(--disabled-border); /* chat log scrollbar on hover (3.1:1 on --surface); --rule-strong at rest */
 
   /* Type families */
   --font-serif: 'IBM Plex Serif', Georgia, serif;

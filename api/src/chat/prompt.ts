@@ -129,7 +129,7 @@ function languageNote(message: string, history: Turn[]): string | null {
   if (own) return `Answer in ${LANG_NAMES[own]}, unless the visitor asks you to speak another language.`;
   // Words the guess can't place (German, a name) are left to the rules.
   if (/\p{L}/u.test(message.replace(LINK, ''))) return null;
-  const told = history.filter((t) => t.role === 'visitor').map((t) => languageOf(t.text));
+  const told = history.filter((t) => t.role === 'visitor' && isLinkMessage(t.text)).map((t) => languageOf(t.text));
   const lang = told.filter((l) => l !== null).at(-1);
   return lang ? `The visitor's message has no words of its own: answer in ${LANG_NAMES[lang]}, the language of the conversation.` : null;
 }

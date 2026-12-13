@@ -70,6 +70,11 @@ describe('prompt', () => {
     // So is a pasted text: a Dutch vacancy can come with an English question.
     const vacancy = `Would he fit this?\n\n${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}`;
     expect(buildUserMessage(vacancy, [])).not.toMatch(/answer in/i);
+    const pasted = [
+      { role: 'visitor' as const, text: 'What does he do now?' },
+      { role: 'visitor' as const, text: vacancy },
+    ];
+    expect(buildUserMessage('https://be.indeed.com/viewjob?jk=1', pasted)).toContain('answer in English, the language of the conversation');
   });
 });
 

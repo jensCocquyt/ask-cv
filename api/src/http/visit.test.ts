@@ -33,7 +33,7 @@ describe('POST /api/visit', () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { visit: string; questions: number };
     expect(body.questions).toBe(30);
-    expect(readVisit(body.visit, 's3cret', 12)).not.toBeNull();
+    expect(await readVisit(body.visit, 's3cret')).not.toBeNull();
   });
 
   it('refuses a failed or missing bot check', async () => {

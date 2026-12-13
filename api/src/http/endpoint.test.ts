@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { issueVisit } from '../chat/visit';
+import { issueVisit, readVisit } from '../chat/visit';
 import { endpoint, ipHop, once, type Endpoint, type Log } from './endpoint';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
@@ -116,7 +116,7 @@ describe('endpoint', () => {
   it('checks the visit before setup or the handler run', async () => {
     on();
     const { handler, ready, handle } = spec();
-    for (const visit of [undefined, 'forged.1.x', issueVisit('other')]) {
+    for (const visit of [undefined, 'forged.1.x', await issueVisit('other', 12)]) {
       expect((await handler(req(JSON.stringify({ visit })), context)).status).toBe(401);
     }
     expect(ready).not.toHaveBeenCalled();
@@ -126,11 +126,11 @@ describe('endpoint', () => {
   it('passes the visit id to the handler', async () => {
     on();
     const { handler, handle } = spec();
-    const visit = issueVisit('s3cret');
+    const visit = await issueVisit('s3cret', 12);
     const res = await handler(req(JSON.stringify({ visit })), context);
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
-    expect(handle.mock.calls[0][0].visit).toBe(visit.split('.')[0]);
+    expect(handle.mock.calls[0][0].visit).toBe(await readVisit(visit, 's3cret'));
   });
 
   it('passes a Response from the handler through as it is', async () => {

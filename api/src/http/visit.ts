@@ -22,7 +22,7 @@ async function start({ body, ip, ready, log }: Call<Ready>): Promise<Reply> {
     log.error('Turnstile failed', (err as Error).message);
     return [502, { error: 'The bot check is not available.' }];
   }
-  return [200, { visit: issueVisit(ready.secret), questions: ready.quota.perVisit }];
+  return [200, { visit: await issueVisit(ready.secret, ready.visitHours), questions: ready.quota.perVisit }];
 }
 
 export const visit: Endpoint<Ready> = {

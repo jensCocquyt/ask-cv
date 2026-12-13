@@ -22,6 +22,7 @@
   --dot-1: #16181B;            /* waiting dots */
   --dot-2: #5C6269;
   --dot-3: #A7ACA5;
+  --scrollbar-thumb: var(--disabled-border); /* chat log scrollbar on hover (3.1:1 on --surface); --rule-strong at rest */
 
   /* Type families */
   --font-serif: 'IBM Plex Serif', Georgia, serif;
@@ -55,6 +56,7 @@
   --border: 1px solid var(--ink);
   --border-heavy-bottom: 4px;  /* message box */
   --focus-ring: 2px solid var(--ink);
+  --scrollbar-size: 8px;       /* chat log scrollbar, Safari fallback */
 
   /* Layout */
   --container: 1200px;

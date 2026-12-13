@@ -60,12 +60,10 @@ export function answerFeed(content: CompiledContent, onText: (text: string) => v
   };
 }
 
-/** The ids that name a passage of one of these kinds. */
 function validIds(ids: string[], kinds: string[], content: CompiledContent): string[] {
   return ids.filter((id) => content.passages.some((p) => p.id === id && kinds.includes(p.kind)));
 }
 
-/** The reply the chat panel shows, and the passages it rests on. */
 export interface Grounded {
   reply: ChatReply;
   passages: string[];
@@ -104,7 +102,6 @@ export function groundReply(reply: ModelReply, content: CompiledContent, fit?: F
       const requirements = listed.slice(0, MAX_REQUIREMENTS).map((r) => {
         const ids = validIds(r.passage_ids, ['cv', 'opinion'], content);
         for (const id of ids) passages.add(id);
-        // Evidence without a real passage is no evidence.
         return { text: r.text.trim().slice(0, MAX_REQUIREMENT_CHARS).trim(), evidence: ids.length ? r.evidence : ('none' as const) };
       });
       return { reply: { tag: reply.tag, answer, requirements, suggestions: [] }, passages: [...passages] };

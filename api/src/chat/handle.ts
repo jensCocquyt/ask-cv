@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { TimedError, AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
@@ -18,11 +19,8 @@ export interface ChatDeps {
   config: ChatConfig;
   content: CompiledContent;
   answer: AnswerModel;
-  /** Counters for this visitor. */
   quota: Quota;
-  /** Keeps the question for review. */
   record: (question: Question, outcome: Outcome) => Promise<unknown>;
-  /** Earlier turns of this visit. */
   history: History;
   log: (message: string, data?: Record<string, unknown>) => void;
   /** The system prompt's length, for the cost estimates. */
@@ -31,7 +29,6 @@ export interface ChatDeps {
 
 const MAX_CONVERSATION = 1_000_000;
 
-/** A validated request body. */
 export interface Asked {
   message: string;
   conversation: number;
@@ -39,16 +36,21 @@ export interface Asked {
 
 /** Validates the body, and throws with the reason a 400 gives. Earlier turns are never taken from it. */
 export function parseRequest(body: unknown, limits: ChatConfig['limits']): Asked {
-  const { message, conversation = 0 } = (body ?? {}) as Record<string, unknown>;
-  if (typeof message !== 'string' || !message.trim()) throw new Error('"message" must be a non-empty string.');
-  if (message.length > limits.messageChars) throw new Error(`"message" is longer than ${limits.messageChars} characters.`);
-  if (!Number.isInteger(conversation) || (conversation as number) < 0 || (conversation as number) > MAX_CONVERSATION) {
-    throw new Error(`"conversation" must be a whole number from 0 to ${MAX_CONVERSATION}.`);
-  }
-  return { message: message.trim(), conversation: conversation as number };
+  const empty = '"message" must be a non-empty string.';
+  const conversation = `"conversation" must be a whole number from 0 to ${MAX_CONVERSATION}.`;
+  const schema = z.object({
+    message: z
+      .string(empty)
+      .refine((message) => message.trim(), empty)
+      .max(limits.messageChars, `"message" is longer than ${limits.messageChars} characters.`),
+    conversation: z.number(conversation).int(conversation).min(0, conversation).max(MAX_CONVERSATION, conversation).default(0),
+  });
+  const isObject = typeof body === 'object' && body !== null && !Array.isArray(body);
+  const parsed = schema.safeParse(isObject ? body : {});
+  if (!parsed.success) throw new Error(parsed.error.issues[0].message);
+  return { message: parsed.data.message.trim(), conversation: parsed.data.conversation };
 }
 
-/** What happened to one question: the reply, and what it took to get there. */
 export interface Outcome {
   reply: ChatReply;
   /** The passages the answer rests on. Kept in the question log, never sent to the browser. */
@@ -70,7 +72,6 @@ export interface Answered {
 // The browser calls the Function App directly, so no proxy cuts the request sooner.
 const QUESTION_MS = 45_000;
 
-/** The deadline for a question that reached the function at `startedAt` (ms). */
 export function questionDeadline(startedAt = Date.now()): AbortSignal {
   const left = startedAt + QUESTION_MS - Date.now();
   return left > 0 ? AbortSignal.timeout(left) : AbortSignal.abort(new DOMException('The question ran out of time.', 'TimeoutError'));

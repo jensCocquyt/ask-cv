@@ -2,13 +2,12 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
-import { apiCspPlugin } from './build/apiCsp';
 import { cvContentPlugin } from './build/cvContent';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), ['VITE_', 'SITE_']);
   return {
-    plugins: [react(), cvContentPlugin('docs/content.json', env.SITE_URL || undefined), apiCspPlugin(env.VITE_API_URL)],
+    plugins: [react(), cvContentPlugin('docs/content.json', env.SITE_URL || undefined)],
     // Types and content code shared with the API.
     resolve: { alias: { '@api': fileURLToPath(new URL('./api/src', import.meta.url)) } },
     server: {

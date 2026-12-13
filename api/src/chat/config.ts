@@ -1,6 +1,7 @@
 // Every model, endpoint, cap and threshold is an app setting (see the README), so it changes without a deploy.
 // Keys stay in the app settings and never reach the browser.
 
+import { z } from 'zod';
 import { MAX_MESSAGE_CHARS } from './copy';
 
 type Env = Record<string, string | undefined>;
@@ -9,17 +10,17 @@ type Env = Record<string, string | undefined>;
 function num(env: Env, key: string, fallback: number, { min = 1, max = Infinity, whole = true } = {}): number {
   const raw = env[key]?.trim();
   if (!raw) return fallback;
-  const value = Number(raw);
-  if (!(value >= min && value <= max) || (whole && !Number.isInteger(value))) {
-    throw new Error(`App setting ${key} has an invalid value: "${raw}"`);
-  }
-  return value;
+  const number = z.coerce.number().min(min).max(max);
+  const parsed = (whole ? number.int() : number).safeParse(raw);
+  if (!parsed.success) throw new Error(`App setting ${key} has an invalid value: "${raw}"`);
+  return parsed.data;
 }
 
 function effort(env: Env, key: string, fallback: 'low' | 'medium'): 'low' | 'medium' | 'high' {
   const value = env[key] || fallback;
-  if (value !== 'low' && value !== 'medium' && value !== 'high') throw new Error(`App setting ${key} must be low, medium or high, got "${value}"`);
-  return value;
+  const parsed = z.enum(['low', 'medium', 'high']).safeParse(value);
+  if (!parsed.success) throw new Error(`App setting ${key} must be low, medium or high, got "${value}"`);
+  return parsed.data;
 }
 
 export function readConfig(env: Env = process.env) {
@@ -51,7 +52,6 @@ export function readConfig(env: Env = process.env) {
     secret: env.CHAT_SECRET || undefined,
     turnstileSecret: env.TURNSTILE_SECRET_KEY || undefined,
     visitHours: num(env, 'VISIT_HOURS', 12, { max: 48 }), // Counters are kept two days.
-    /** How long the question log keeps a question. */
     retentionDays: num(env, 'QUESTION_RETENTION_DAYS', 30),
     quota: {
       perVisit: num(env, 'QUESTIONS_PER_VISIT', 30),

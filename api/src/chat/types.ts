@@ -8,7 +8,6 @@ export interface Turn {
 export interface ChatRequest {
   /** The visit token from POST /api/visit. */
   visit: string;
-  /** The visitor's new message. */
   message: string;
   /** Counts up on "Start over". Earlier turns come from the server's history of this conversation. */
   conversation?: number;

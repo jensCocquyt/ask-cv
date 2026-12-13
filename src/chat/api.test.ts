@@ -13,7 +13,6 @@ beforeEach(() => {
 
 const reply = { tag: 'not_in_cv', answer: "The CV doesn't say.", requirements: [], suggestions: [] };
 
-/** A response that arrives in these chunks. */
 function streamed(chunks: string[]) {
   const bytes = chunks.map((c) => new TextEncoder().encode(c));
   return new Response(new ReadableStream({ pull: (c) => (bytes.length ? c.enqueue(bytes.shift()!) : c.close()) }));
@@ -28,6 +27,20 @@ describe('postChat', () => {
     expect(pieces).toEqual(['The CV ', "doesn't say."]);
     // No headers: a plain-text POST, which the browser sends cross-origin without a preflight.
     expect(fetchMock.mock.calls[0][1].headers).toBeUndefined();
+  });
+
+  it('reads the stream one byte at a time, and nothing after the reply', async () => {
+    const answer = `data: {"text":"The CV "}\n\ndata: {"text":"doesn't say. é\\n"}\n\ndata: ${JSON.stringify({ reply })}\n\ndata: {"text":"late"}\n\n`;
+    const bytes = [...new TextEncoder().encode(answer)];
+    fetchMock.mockResolvedValueOnce(new Response(new ReadableStream({ pull: (c) => (bytes.length ? c.enqueue(new Uint8Array([bytes.shift()!])) : c.close()) })));
+    const pieces: string[] = [];
+    expect(await postChat({ message: 'Q?' }, (text) => pieces.push(text))).toEqual(reply);
+    expect(pieces).toEqual(['The CV ', "doesn't say. é\n"]);
+  });
+
+  it('takes a last reply that came without its blank line', async () => {
+    fetchMock.mockResolvedValueOnce(streamed(['data: {"text":"The CV "}\n\n', `data: ${JSON.stringify({ reply })}`]));
+    expect(await postChat({ message: 'Q?' })).toEqual(reply);
   });
 
   it('skips a line it can\'t read and still takes the reply after it', async () => {

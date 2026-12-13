@@ -98,7 +98,6 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
 /** After this long without a word, the dots say what is going on. Most answers start within 3 s. */
 const SLOW_WAIT_MS = 4000;
 
-/** True once the visitor has waited SLOW_WAIT_MS for the first word of this answer. */
 function useSlowWait(waiting: boolean) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -112,7 +111,6 @@ function useSlowWait(waiting: boolean) {
   return slow;
 }
 
-/** "Thinking" (or what it is waiting on) and the dots while the answer is on its way. */
 function Waiting({ label }: { label: string }) {
   return (
     <div className="waiting" aria-hidden="true">

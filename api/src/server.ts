@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import type { Log } from './http/endpoint';
+import { endpoint, type Log } from './http/endpoint';
 import { chat } from './http/chat';
 import { health } from './http/health';
 import { visit } from './http/visit';
@@ -41,7 +41,7 @@ export function createApp(log: Log = jsonLog, origins = (process.env.ALLOWED_ORI
   const origin = (requested: string) => (originAllowed(requested, origins) ? requested : null);
   app.use('/api/*', cors({ origin, allowMethods: ['GET', 'POST'], allowHeaders: ['Content-Type'], maxAge: 86400 }));
   app.get('/api/health', () => health());
-  app.post('/api/chat', (c) => chat(c.req.raw, log));
-  app.post('/api/visit', (c) => visit(c.req.raw, log));
+  app.post('/api/chat', ...endpoint(chat, log));
+  app.post('/api/visit', ...endpoint(visit, log));
   return app;
 }

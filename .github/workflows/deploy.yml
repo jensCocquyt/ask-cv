@@ -31,6 +31,13 @@ jobs:
         env:
           API_URL: ${{ vars.API_URL }}
         run: if [ -z "$API_URL" ]; then echo "::error::Set the repository variable API_URL (the Function App's URL)."; exit 1; fi
+      # The CSP names the API origin by hand: fail here rather than ship a chat the browser blocks.
+      - name: Check the CSP allows the API
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          origin=$(node -p "new URL(process.env.API_URL).origin")
+          node -e "const c = require('./public/staticwebapp.config.json').globalHeaders['Content-Security-Policy']; const s = c.split(';').map((d) => d.trim()).find((d) => d.startsWith('connect-src ')); if (!s || !s.split(/\s+/).includes(process.argv[1])) { console.log('::error::connect-src in public/staticwebapp.config.json does not allow ' + process.argv[1] + ', the origin of API_URL.'); process.exit(1); }" "$origin"
       # The site only. The API is the Function App (api-functions.yml); previews call the production API.
       - name: Build and deploy the site
         uses: Azure/static-web-apps-deploy@v1

@@ -1,6 +1,6 @@
 import { readConfig } from '../chat/config';
 import { issueVisit, verifyTurnstile } from '../chat/visit';
-import { endpoint, type Call, type Reply } from './endpoint';
+import type { Call, Endpoint, Reply } from './endpoint';
 
 // POST /api/visit: { turnstile } → { visit, questions }. Runs the bot check once per visit.
 
@@ -25,10 +25,10 @@ async function start({ body, ip, ready, log }: Call<Ready>): Promise<Reply> {
   return [200, { visit: issueVisit(ready.secret), questions: ready.quota.perVisit }];
 }
 
-export const visit = endpoint({
+export const visit: Endpoint<Ready> = {
   name: 'visit',
   maxBytes: 4096,
   ready: settings,
   unavailable: { error: 'The chat is not available.' },
   handle: start,
-});
+};

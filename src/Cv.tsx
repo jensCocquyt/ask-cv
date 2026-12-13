@@ -1,8 +1,6 @@
 import { Fragment } from 'react';
 import type { Degree, Role, SkillEntry } from './content';
 
-// The CV: skills, experience, education.
-
 /** "February 2024 – now" → "2024 – now", "April 2018 – October 2018" → "2018" */
 export function years(period: string) {
   return period.replace(/[A-Za-z]+ (\d{4})/g, '$1').replace(/^(\d{4}) – \1$/, '$1');

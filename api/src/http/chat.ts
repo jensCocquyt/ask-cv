@@ -1,4 +1,5 @@
-import { PassThrough, type Readable } from 'node:stream';
+import type { Context } from 'hono';
+import { stream } from 'hono/streaming';
 import { foundryAnswerModel } from '../chat/answer';
 import { loggedFetch } from '../chat/calls';
 import { readConfig } from '../chat/config';
@@ -12,7 +13,7 @@ import type { TableClient } from '@azure/data-tables';
 import { openTable, tableCounters, type Counters } from '../chat/store';
 import type { ChatEvent } from '../chat/types';
 import { hashIp } from '../chat/visit';
-import { endpoint, once, type Call, type Log, type Reply } from './endpoint';
+import { once, type Call, type Endpoint, type Log, type Reply } from './endpoint';
 
 // POST /api/chat: { visit, message, conversation? } → server-sent ChatEvents, the last one the ChatReply (see chat/types.ts).
 // Free checks, in order: kill switch (CHAT_ENABLED), visit token (bot check), limits and budget.
@@ -44,7 +45,7 @@ async function build(): Promise<Ready> {
   };
 }
 
-async function answer({ body, visit, ip, ready, log, startedAt }: Call<Ready>): Promise<Reply> {
+async function answer({ c, body, visit, ip, ready, log, startedAt }: Call<Ready>): Promise<Reply> {
   let request: Asked;
   try {
     request = parseRequest(body, ready.config.limits);
@@ -61,38 +62,40 @@ async function answer({ body, visit, ip, ready, log, startedAt }: Call<Ready>): 
     log: (msg, data) => log.log(msg, data ?? {}),
   };
 
-  return answerStream((onText) => answerQuestion(request, deps, onText, questionDeadline(startedAt)), log);
+  return answerStream(c, (onText) => answerQuestion(request, deps, onText, questionDeadline(startedAt)), log);
 }
 
 /**
  * Sends the answer as server-sent events while it is written: text events, then the reply. A failure ends as "No answer".
  * The stream ends once the bookkeeping is saved, so the rows and logs still land.
  */
-export function answerStream(work: (onText: OnText) => Promise<Answered>, log: Log): Readable {
-  const events = new PassThrough();
-  // A visitor who leaves mid-answer must not take the worker down. The question is still finished, booked and logged.
-  events.on('error', (err) => log.warn('the answer stream broke', err.message));
-  function send(event: ChatEvent) {
-    events.write(`data: ${JSON.stringify(event)}\n\n`);
-  }
-  work((text) => send({ text }))
-    .catch((err) => {
-      log.error('chat failed', err);
-      return { reply: noAnswer(), saved: undefined };
-    })
-    .then(({ reply, saved }) => {
-      send({ reply });
-      return saved;
-    })
-    .catch((err) => log.error('sending the reply failed', err))
-    .finally(() => events.end());
-  return events;
+export function answerStream(c: Context, work: (onText: OnText) => Promise<Answered>, log: Log): Response {
+  // Proxies pass text/event-stream through as it is written. Any other type may be held back until the end.
+  c.header('Content-Type', 'text/event-stream');
+  c.header('Cache-Control', 'no-store, no-transform');
+  return stream(c, async (events) => {
+    // A visitor who leaves mid-answer must not take the worker down. The question is still finished, booked and logged.
+    events.onAbort(() => log.warn('the answer stream broke'));
+    function send(event: ChatEvent) {
+      void events.write(`data: ${JSON.stringify(event)}\n\n`);
+    }
+    await work((text) => send({ text }))
+      .catch((err) => {
+        log.error('chat failed', err);
+        return { reply: noAnswer(), saved: undefined };
+      })
+      .then(({ reply, saved }) => {
+        send({ reply });
+        return saved;
+      })
+      .catch((err) => log.error('sending the reply failed', err));
+  });
 }
 
 /** Well above the largest valid request (pasted text), far below anything abusive. */
 const MAX_BODY_BYTES = 128 * 1024;
 
-export const chat = endpoint({
+export const chat: Endpoint<Ready> = {
   name: 'chat',
   maxBytes: MAX_BODY_BYTES,
   needsVisit: true,
@@ -100,4 +103,4 @@ export const chat = endpoint({
   // A setup fault fails loudly with a 500, not a quiet "No answer".
   unavailable: noAnswer(),
   handle: answer,
-});
+};

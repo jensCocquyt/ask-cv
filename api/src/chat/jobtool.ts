@@ -8,7 +8,6 @@ import type { Question } from './types';
 
 // The check_job_fit tool the answer model calls for a job match: reads the job link, if any, then runs the fit check.
 
-/** Reads a job page the visitor linked to. */
 export type ReadJobPage = (url: string, signal?: AbortSignal) => Promise<JobPage>;
 
 /** What check_job_fit gives the model. */
@@ -33,7 +32,6 @@ const DESCRIPTION =
 /** What a question's run of the tool left behind, for the answer and its log. */
 export interface JobFitRun {
   checked?: Promise<JobFitResult>;
-  /** Why the job page couldn't be read. */
   pageError?: string;
 }
 

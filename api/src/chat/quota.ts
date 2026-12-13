@@ -14,7 +14,6 @@ export interface Quota {
   spend(delta: number): Promise<void>;
 }
 
-/** One counter to add to, and the limit that turns the question away with `reason`. */
 interface Step {
   reason: Admission;
   partition: string;

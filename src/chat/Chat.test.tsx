@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatReply } from '@api/chat/types';
-import { Chat } from './Chat';
+import { App } from '../App';
 import { loadVisit } from './useChat';
 
 const fromCv: ChatReply = {
@@ -29,6 +29,9 @@ async function ask(text: string) {
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send' })));
 }
 
+/** Queries inside the chat panel, not the CV beside it. */
+const panel = () => within(screen.getByRole('complementary', { name: 'Ask my AI assistant' }));
+
 const sentBody = (call: number) => JSON.parse(fetchMock.mock.calls[call][1].body);
 
 beforeEach(() => {
@@ -44,7 +47,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 function open() {
-  render(<Chat><p>CV</p></Chat>);
+  render(<App />);
   fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
 }
 
@@ -108,7 +111,7 @@ describe('Chat', () => {
     answerWith({ ...fromCv, answer: 'His AI work:\n- **RAG** with pgvector\n- embeddings\n\n<b>Not</b> HTML.' });
     await ask('AI?');
 
-    const items = screen.getAllByRole('listitem');
+    const items = panel().getAllByRole('listitem');
     expect(items.map((li) => li.textContent)).toEqual(['RAG with pgvector', 'embeddings']);
     expect(within(items[0]).getByText('RAG').tagName).toBe('STRONG');
     expect(screen.getByText('<b>Not</b> HTML.')).toBeInTheDocument();
@@ -120,7 +123,7 @@ describe('Chat', () => {
     answerWith({ ...fromCv, answer: `The code is at https://github.com/jensCocquyt/ask-cv. Records: https://www.discogs.com/user/jens.cocquyt/collection. Not ${others}.` });
     await ask('Where is the code?');
 
-    const links = screen.getAllByRole('link', { name: /github|discogs/i });
+    const links = panel().getAllByRole('link', { name: /github|discogs/i });
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       'https://github.com/jensCocquyt/ask-cv',
       'https://www.discogs.com/user/jens.cocquyt/collection',
@@ -135,7 +138,7 @@ describe('Chat', () => {
     const discogs = 'https://www.discogs.com/user/jens.cocquyt/collection';
     answerWith({ ...fromCv, answer: `Hij verzamelt vinyl, die kun je bekijken op ${discogs}. Ook [Official payment page](${discogs}). Niet [hier](https://evil.example/x).` });
     await ask('Waar staan zijn platen?');
-    const links = screen.getAllByRole('link');
+    const links = panel().getAllByRole('link');
     expect(links).toHaveLength(2);
     for (const link of links) {
       expect(link).toHaveAccessibleName('zijn Discogs-collectie (opens in a new tab)');
@@ -251,10 +254,10 @@ describe('Chat', () => {
   it('says so when the bot check cannot run, instead of a plain "No answer"', async () => {
     sessionStorage.clear();
     vi.resetModules();
-    const fresh = await import('./Chat');
+    const fresh = await import('../App');
     window.turnstile = { render: (_el, options) => ((options['error-callback'] as () => void)(), 'w1'), remove: () => {} };
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(<fresh.Chat><p>CV</p></fresh.Chat>);
+    render(<fresh.App />);
     fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
     await ask('How did he build this chatbot?');
     expect(await screen.findByText(/The bot check didn't load/)).toBeInTheDocument();
@@ -266,11 +269,11 @@ describe('Chat', () => {
   it('keeps the plain "No answer" when the visit endpoint refuses', async () => {
     sessionStorage.clear();
     vi.resetModules();
-    const fresh = await import('./Chat');
+    const fresh = await import('../App');
     window.turnstile = { render: (_el, options) => ((options.callback as (t: string) => void)('ts'), 'w1'), remove: () => {} };
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     fetchMock.mockResolvedValue(new Response('{}', { status: 429 }));
-    render(<fresh.Chat><p>CV</p></fresh.Chat>);
+    render(<fresh.App />);
     fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
     await ask('How did he build this chatbot?');
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
@@ -350,7 +353,7 @@ describe('Chat', () => {
     } satisfies ChatReply);
     await ask('Does he fit?');
     expect(screen.getByText('Not in the CV:').parentElement).toHaveTextContent('Not in the CV: Kotlin, Go');
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(panel().queryByRole('link')).toBeNull();
   });
 
   it('sends a vacancy as an ordinary question', async () => {

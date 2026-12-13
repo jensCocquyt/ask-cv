@@ -1,7 +1,4 @@
-/* Ask Jens — design tokens
-   Source of truth for values. See DESIGN.md for where each one is used.
-   Fonts (Google Fonts): IBM Plex Serif 400/500/600 + italic 400,
-   Instrument Sans 400/500/600, IBM Plex Mono 400/500. */
+/* Source of truth for values. See DESIGN.md for where each one is used. */
 
 :root {
   /* Colour */

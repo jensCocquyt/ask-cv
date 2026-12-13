@@ -51,7 +51,6 @@ export function readConfig(env: Env = process.env) {
     secret: env.CHAT_SECRET || undefined,
     turnstileSecret: env.TURNSTILE_SECRET_KEY || undefined,
     visitHours: num(env, 'VISIT_HOURS', 12, { max: 48 }), // Counters are kept two days.
-    /** How long the question log keeps a question. */
     retentionDays: num(env, 'QUESTION_RETENTION_DAYS', 30),
     quota: {
       perVisit: num(env, 'QUESTIONS_PER_VISIT', 30),

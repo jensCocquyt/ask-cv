@@ -12,7 +12,6 @@ const MIN_JOB_TEXT = 200;
 /** Far deeper than any real page. Past it the parser slows down quadratically, so reading stops there. */
 const MAX_DEPTH = 500;
 
-/** Elements whose content is never text. */
 // Not <form> or <header>: some job sites wrap the whole page in a form, or the job title in an <article>'s header.
 const SKIPPED = new Set(['script', 'style', 'noscript', 'svg', 'nav', 'footer', 'aside', 'iframe', 'template']);
 /** Elements that end a line. */
@@ -93,7 +92,6 @@ function findPosting(data: unknown, depth = 0): Posting | null {
   return findPosting(node['@graph'], depth + 1);
 }
 
-/** The contents of the page's <script type="application/ld+json"> elements. */
 function jsonLdScripts(html: string): string[] {
   const scripts: string[] = [];
   let current: string | null = null;

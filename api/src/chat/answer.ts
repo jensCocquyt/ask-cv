@@ -13,7 +13,6 @@ import type { Question } from './types';
 
 // The answer model: one streamed Haiku call that may call check_job_fit (jobtool.ts) before it writes the reply.
 
-
 export interface Answer {
   /** Null for a refusal. */
   reply: ModelReply | null;
@@ -31,7 +30,6 @@ export interface Answer {
 /** A failed answer, with how long the model took to start, if it started (null when it didn't). */
 export type TimedError = Error & { firstOutputMs?: number | null };
 
-/** Where an answer's time went, for the log. */
 export interface Timing {
   /** Per model step: until its first output (thinking included), so a slow or retried call shows here. */
   model_first_ms: (number | null)[];
@@ -70,7 +68,6 @@ export function foundryModel(config: ChatConfig['answer'], fetchFn?: typeof fetc
   return createAnthropic({ ...auth, baseURL: url, fetch: fetchFn });
 }
 
-/** Claude Haiku in Microsoft Foundry, with the check_job_fit tool. */
 export function foundryAnswerModel(config: ChatConfig['answer'], content: CompiledContent, fetchFn?: typeof fetch): AnswerModel {
   const model = foundryModel(config, fetchFn)(config.model);
   return answerModel(model, config, content, jobFitCheck(model, config, content), cachedJobText());

@@ -5,9 +5,7 @@ import type { LanguageModelUsage, SystemModelMessage } from 'ai';
 export interface Usage {
   /** All input tokens, cached ones included. */
   input_tokens: number;
-  /** Input tokens read from the prompt cache. */
   cached_input_tokens: number;
-  /** Input tokens written to the prompt cache. */
   cache_write_tokens: number;
   output_tokens: number;
 }

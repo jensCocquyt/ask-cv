@@ -117,7 +117,6 @@ ul {
   }
 }
 
-/* Top bar */
 .top-bar {
   display: flex;
   align-items: center;
@@ -159,7 +158,6 @@ ul {
   text-underline-offset: var(--underline-offset);
 }
 
-/* Header */
 .header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--portrait-width);
@@ -379,7 +377,6 @@ details[open] .chevron {
   padding: var(--row-pad) 0;
 }
 
-/* Footer */
 .footer {
   display: flex;
   flex-wrap: wrap;

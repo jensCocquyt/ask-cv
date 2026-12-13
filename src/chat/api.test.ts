@@ -13,7 +13,6 @@ beforeEach(() => {
 
 const reply = { tag: 'not_in_cv', answer: "The CV doesn't say.", requirements: [], suggestions: [] };
 
-/** A response that arrives in these chunks. */
 function streamed(chunks: string[]) {
   const bytes = chunks.map((c) => new TextEncoder().encode(c));
   return new Response(new ReadableStream({ pull: (c) => (bytes.length ? c.enqueue(bytes.shift()!) : c.close()) }));

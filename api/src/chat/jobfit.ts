@@ -32,7 +32,6 @@ const CHECK_TIMEOUT_MS = 12_000;
 export interface JobFitResult {
   /** Null when the check failed. */
   requirements: FitRequirement[] | null;
-  /** Why the check failed, for the log. */
   error?: string;
   usage: Usage;
 }

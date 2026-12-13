@@ -154,7 +154,6 @@ function styleMin(value: string | undefined): number {
   const n = Number(value);
   return value?.trim() && Number.isFinite(n) && n >= 0 && n <= 1 ? n : 0.95;
 }
-/** Each case's style failures; empty when it passed them. */
 const style = new Map<string, string[]>();
 
 afterAll(() => {

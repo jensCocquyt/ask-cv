@@ -18,11 +18,8 @@ export interface ChatDeps {
   config: ChatConfig;
   content: CompiledContent;
   answer: AnswerModel;
-  /** Counters for this visitor. */
   quota: Quota;
-  /** Keeps the question for review. */
   record: (question: Question, outcome: Outcome) => Promise<unknown>;
-  /** Earlier turns of this visit. */
   history: History;
   log: (message: string, data?: Record<string, unknown>) => void;
   /** The system prompt's length, for the cost estimates. */
@@ -31,7 +28,6 @@ export interface ChatDeps {
 
 const MAX_CONVERSATION = 1_000_000;
 
-/** A validated request body. */
 export interface Asked {
   message: string;
   conversation: number;
@@ -48,7 +44,6 @@ export function parseRequest(body: unknown, limits: ChatConfig['limits']): Asked
   return { message: message.trim(), conversation: conversation as number };
 }
 
-/** What happened to one question: the reply, and what it took to get there. */
 export interface Outcome {
   reply: ChatReply;
   /** The passages the answer rests on. Kept in the question log, never sent to the browser. */
@@ -70,7 +65,6 @@ export interface Answered {
 // The browser calls the Function App directly, so no proxy cuts the request sooner.
 const QUESTION_MS = 45_000;
 
-/** The deadline for a question that reached the function at `startedAt` (ms). */
 export function questionDeadline(startedAt = Date.now()): AbortSignal {
   const left = startedAt + QUESTION_MS - Date.now();
   return left > 0 ? AbortSignal.timeout(left) : AbortSignal.abort(new DOMException('The question ran out of time.', 'TimeoutError'));

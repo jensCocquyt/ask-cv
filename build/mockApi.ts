@@ -9,6 +9,7 @@ import { FIXED, NO_ANSWER, limitText } from '../api/src/chat/copy';
 const QUESTIONS = content.settings.questions_per_visit;
 const hobbies = content.personal.find((p) => p.id === 'hobbies')!;
 const thisSite = content.personal.find((p) => p.id === 'this-site')!;
+const orise = content.experience.find((e) => e.id === 'orise')!;
 // The function sends its own messages whole; only the answer model's text streams.
 const WHOLE = new Set(['outside', 'no_answer', 'limit']);
 
@@ -29,7 +30,8 @@ function answerFor(message: string): ChatReply {
   }
   if (/chatbot/i.test(message)) return reply('personal', `In his words: "${thisSite.text}"`);
   if (/real-?time/i.test(message)) {
-    return reply('from_cv', 'Yes. At Orise he works on a **near real-time monitoring platform** for industrial machines:\n- telemetry ingestion in .NET, stored in ADX\n- live data flows on SignalR and Event Hub');
+    const bullets = orise.responsibilities.slice(2).map((r) => `- ${r}`).join('\n');
+    return reply('from_cv', `Yes. At ${orise.company}: **${orise.built}**\n${bullets}`);
   }
   if (/outside|hobb/i.test(message)) return reply('personal', `In his words: "${hobbies.text}"`);
   if (/fail/i.test(message)) return reply('no_answer', NO_ANSWER);
@@ -65,7 +67,8 @@ export function mockApiPlugin(): Plugin {
     configureServer(server) {
       server.middlewares.use('/api/health', (_req, res) => res.end());
       server.middlewares.use('/api/visit', (_req, res) => res.end(JSON.stringify({ visit: 'mock', questions: QUESTIONS })));
-      server.middlewares.use('/api/chat', (req, res) => void chat(req, res));
+      // A bad body throws before anything is written; unhandled, it would take the dev server down.
+      server.middlewares.use('/api/chat', (req, res) => void chat(req, res).catch(() => res.writeHead(400).end()));
     },
   };
 }

@@ -15,8 +15,6 @@ import type { ChatEvent } from '../chat/types';
 import { hashIp } from '../chat/visit';
 import { once, type Call, type Endpoint, type Log, type Reply } from './endpoint';
 
-// POST /api/chat: { visit, message, conversation? } → server-sent ChatEvents, the last one the ChatReply (see chat/types.ts).
-// Free checks, in order: kill switch (CHAT_ENABLED), visit token (bot check), limits and budget.
 // Old rows are purged by the nightly workflow (purge-questions.yml).
 
 type Ready = Omit<ChatDeps, 'log' | 'quota' | 'record' | 'history'> & {
@@ -26,7 +24,7 @@ type Ready = Omit<ChatDeps, 'log' | 'quota' | 'record' | 'history'> & {
   secret: string;
 };
 
-/** Built on the first request and kept: a missing setting or content.json throws here. */
+/** A missing setting or content.json throws here. */
 async function build(): Promise<Ready> {
   const config = readConfig();
   const content = loadContent();
@@ -65,16 +63,13 @@ async function answer({ c, body, visit, ip, ready, log, startedAt }: Call<Ready>
   return answerStream(c, (onText) => answerQuestion(request, deps, onText, questionDeadline(startedAt)), log);
 }
 
-/**
- * Sends the answer as server-sent events while it is written: text events, then the reply. A failure ends as "No answer".
- * The stream ends once the bookkeeping is saved, so the rows and logs still land.
- */
+/** The stream ends once the bookkeeping is saved, so the rows and logs still land. */
 export function answerStream(c: Context, work: (onText: OnText) => Promise<Answered>, log: Log): Response {
-  // Proxies pass text/event-stream through as it is written. Any other type may be held back until the end.
+  // Proxies may hold back any other type until the end.
   c.header('Content-Type', 'text/event-stream');
   c.header('Cache-Control', 'no-store, no-transform');
   return stream(c, async (events) => {
-    // A visitor who leaves mid-answer must not take the worker down. The question is still finished, booked and logged.
+    // A visitor who leaves mid-answer must not take the worker down.
     events.onAbort(() => log.warn('the answer stream broke'));
     function send(event: ChatEvent) {
       void events.write(`data: ${JSON.stringify(event)}\n\n`);
@@ -92,7 +87,7 @@ export function answerStream(c: Context, work: (onText: OnText) => Promise<Answe
   });
 }
 
-/** Well above the largest valid request (pasted text), far below anything abusive. */
+/** Well above the largest valid request, far below anything abusive. */
 const MAX_BODY_BYTES = 128 * 1024;
 
 export const chat: Endpoint<Ready> = {
@@ -100,7 +95,6 @@ export const chat: Endpoint<Ready> = {
   maxBytes: MAX_BODY_BYTES,
   needsVisit: true,
   ready: once(build),
-  // A setup fault fails loudly with a 500, not a quiet "No answer".
   unavailable: noAnswer(),
   handle: answer,
 };

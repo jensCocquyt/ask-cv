@@ -11,30 +11,26 @@ import { jobFitTool, type ReadJobPage } from './jobtool';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
 import type { Question } from './types';
 
-// The answer model: one streamed Haiku call that may call check_job_fit (jobtool.ts) before it writes the reply.
+// One streamed call that may call check_job_fit before it writes the reply.
 
 export interface Answer {
   /** Null for a refusal. */
   reply: ModelReply | null;
-  /** Every model call of the question, the job-fit check included. */
   usage: Usage;
-  /** The requirements from check_job_fit, when the model called it and it worked. */
   fit?: FitRequirement[];
-  /** Why check_job_fit failed, when it did. The model then wrote the list itself. */
+  /** Set when check_job_fit failed; the model then wrote the list itself. */
   fitError?: string;
-  /** Why the job page couldn't be read, when it couldn't. */
   pageError?: string;
   timing?: Timing;
 }
 
-/** A failed answer, with how long the model took to start, if it started (null when it didn't). */
+/** Keeps how long the model took to start, null when it didn't. */
 export type TimedError = Error & { firstOutputMs?: number | null };
 
 export interface Timing {
-  /** Per model step: until its first output (thinking included), so a slow or retried call shows here. */
+  /** Per step, until its first output (thinking included). */
   model_first_ms: (number | null)[];
   model_step_ms: number[];
-  /** check_job_fit: the job page and the fit check. */
   tool_ms: number;
 }
 
@@ -48,20 +44,15 @@ function timing(steps: { performance: StepPerformance }[]): Timing {
   };
 }
 
-/**
- * Calls the answer model. Any failure other than a refusal throws.
- * onText gets the answer text piece by piece while the model writes it. The reply at the end is what counts.
- * The signal ends the call, retries included.
- */
+/** Any failure other than a refusal throws. The signal ends the call, retries included. */
 export type AnswerModel = (question: Question, onText?: (text: string) => void, signal?: AbortSignal) => Promise<Answer>;
 
-/** Claude in Microsoft Foundry, through its Anthropic endpoint. */
 export function foundryModel(config: ChatConfig['answer'], fetchFn?: typeof fetch) {
   const { apiKey, resource, baseURL } = config;
   if (!(resource || baseURL)) {
     throw new Error('The answer model is not configured: set ANTHROPIC_FOUNDRY_RESOURCE (or _BASE_URL).');
   }
-  // Foundry's base URL is given without the API version, a /v1 at the end is not doubled.
+  // Foundry's base URL has no API version; a trailing /v1 is not doubled.
   const url = (baseURL ?? `https://${resource}.services.ai.azure.com/anthropic/`).replace(/\/?(v1\/?)?$/, '/v1');
   // Without a key: the managed identity, which needs the "Azure AI User" role on the Foundry resource.
   const auth = apiKey ? { apiKey } : { authToken: foundryToken() };
@@ -73,7 +64,6 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
   return answerModel(model, config, content, jobFitCheck(model, config, content), cachedJobText());
 }
 
-/** Both steps of an answer, the job page and the fit check included. Inside the question's deadline (handle.ts). */
 const ANSWER_MS = 40_000;
 
 export function answerModel(
@@ -88,19 +78,17 @@ export function answerModel(
   return async (question, onText, signal) => {
     const prompt = buildUserMessage(question.message, question.history);
     const jobFit = jobFitTool(question, prompt, checkFit, readJobPage);
-    // streamText keeps API errors in the stream: kept here and thrown, so a failed call isn't a quiet "No output".
+    // streamText keeps API errors in the stream: thrown here, so a failed call isn't a quiet "No output".
     let failure: unknown;
     const timeout = AbortSignal.timeout(ANSWER_MS);
     const started = Date.now();
-    // Until the model's first output, thinking included: logged for a failed answer too (see TimedError).
     let firstOutputMs: number | undefined;
     const result = streamText({
       model,
       system,
       messages: [{ role: 'user', content: prompt }],
       tools: { check_job_fit: jobFit.tool },
-      // The tool can run in the first step only; the second step writes the reply, a job match, at its own effort. The tool
-      // stays defined there: Anthropic rejects the first step's thinking block when the tools list changes between steps.
+      // The tool runs in the first step only, but stays defined: Anthropic rejects the thinking block when the tools change between steps.
       prepareStep: ({ stepNumber }) => (stepNumber > 0 ? { toolChoice: 'none' as const, providerOptions: options(config.jobFitEffort) } : undefined),
       stopWhen: stepCountIs(2),
       maxOutputTokens: config.maxTokens,
@@ -121,8 +109,7 @@ export function answerModel(
       if (finish === 'content-filter') return { reply: null, ...done };
       return { reply: await result.output, ...done };
     } catch (err) {
-      // However the SDK reports it, a call that ran out of time says so, and the chat shows its own copy for it.
-      // Only this call's own limit or the question's deadline: a visitor who left is not a timeout.
+      // A visitor who left is not a timeout.
       const ranOut = timeout.aborted || (signal?.reason as Error | undefined)?.name === 'TimeoutError';
       const error = ranOut ? new DOMException('The answer ran out of time.', 'TimeoutError') : err;
       if (error instanceof Error) (error as TimedError).firstOutputMs = firstOutputMs ?? null;
@@ -135,11 +122,7 @@ function options(effort: ChatConfig['answer']['effort']) {
   return { anthropic: { effort, structuredOutputMode: 'outputFormat' as const } };
 }
 
-/**
- * Passes the answer text on while the model writes it. Each step of a job match writes the reply from the start,
- * so a shorter answer than the last one means a new step. Should a step write text and then call the tool, its text
- * stays shown and the next step's isn't added to it: the final reply replaces it when the question ends.
- */
+/** Each step writes the reply from the start, so a shorter answer than the last one means a new step. */
 async function streamSteps(partials: AsyncIterable<PartialReply>, content: CompiledContent, onText?: (text: string) => void) {
   let shown = false;
   function show(text: string) {

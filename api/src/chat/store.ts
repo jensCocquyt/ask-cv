@@ -1,10 +1,9 @@
 import { TableClient, type TableEntityResult } from '@azure/data-tables';
 import { azureCredential } from './identity';
 
-// Counters for the free checks, in Azure Table storage (STORAGE_ACCOUNT_URL or STORAGE_CONNECTION_STRING).
 
 export interface Counters {
-  /** Adds amount to a counter unless that would take it past max. Returns whether it did. */
+  /** False when it would pass max. */
   add(partition: string, row: string, amount: number, max?: number): Promise<boolean>;
 }
 
@@ -15,7 +14,7 @@ export function tableCounters(client: TableClient): Counters {
   return {
     async add(partitionKey, rowKey, amount, max = Infinity) {
       for (let attempt = 0; attempt < 12; attempt++) {
-        // The site-wide rows are shared by every request: back off a little, with jitter, after a lost race.
+        // Site-wide rows are shared: back off with jitter after a lost race.
         if (attempt) await new Promise((resolve) => setTimeout(resolve, Math.random() * 20 * attempt));
         let current: TableEntityResult<{ n: number }> | undefined;
         try {
@@ -54,7 +53,7 @@ export function memoryCounters(): Counters & { values: Map<string, number> } {
   };
 }
 
-/** Opens a table and creates it on first use. `storage` is the account's table URL (managed identity) or a connection string. */
+/** Creates the table on first use. */
 export async function openTable(storage: string, name: string): Promise<TableClient> {
   const client = storage.startsWith('https://')
     ? new TableClient(storage, name, azureCredential())

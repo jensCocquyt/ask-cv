@@ -51,7 +51,7 @@ Built with Claude Code as a pair programmer, so many commits are authored by Cla
 npm install
 npm --prefix api install
 npm run dev                 # site on http://localhost:5173
-npm run dev:mock            # same, with canned chat replies instead of /api (src/chat/mock.ts)
+npm run dev:mock            # same, with canned chat replies on /api (build/mockApi.ts)
 ```
 
 For the API, copy `api/.env.example` to `api/.env`, then:

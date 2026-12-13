@@ -1,8 +1,7 @@
 import { QUESTIONS_PER_VISIT } from './copy';
 import { apiUrl } from './apiUrl';
 
-// A visit starts with a Cloudflare Turnstile check: POST /api/visit { turnstile } → { visit, questions }.
-// The visit token goes with every question; a 401 means it expired, so the panel gets a new one.
+// POST /api/visit { turnstile } → { visit, questions }. A 401 on a question means the visit expired.
 
 interface Turnstile {
   render(el: HTMLElement, options: Record<string, unknown>): string;
@@ -18,11 +17,9 @@ declare global {
 const KEY = 'ask-jens.token';
 const QUESTIONS_KEY = 'ask-jens.questions';
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-// The real key comes from a Turnstile widget in Invisible mode, so visitors never see a checkbox.
-// Locally Cloudflare's invisible test key, which always passes.
+// An Invisible widget's key; locally Cloudflare's test key, which always passes.
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || (import.meta.env.PROD ? '' : '1x00000000000000000000BB');
 
-/** What visitToken throws with when Turnstile itself gave no token (its cause says why). */
 export const BOT_CHECK = 'The bot check did not run';
 
 let script: Promise<void> | undefined;
@@ -43,7 +40,6 @@ function loadScript(): Promise<void> {
   return script;
 }
 
-/** Runs the check in #turnstile-box. With an Invisible widget nothing shows; a Managed widget would show a checkbox when Cloudflare wants one. */
 async function turnstileToken(): Promise<string> {
   if (!SITE_KEY) throw new Error('VITE_TURNSTILE_SITE_KEY is not set');
   await loadScript();
@@ -55,7 +51,7 @@ async function turnstileToken(): Promise<string> {
       sitekey: SITE_KEY,
       appearance: 'interaction-only',
       callback: resolve,
-      // Any of these would otherwise leave the promise, and every later question, waiting forever.
+      // Without these, every later question waits forever.
       'error-callback': () => reject(new Error('Turnstile failed')),
       'timeout-callback': () => reject(new Error('Turnstile timed out')),
       'expired-callback': () => reject(new Error('Turnstile expired')),
@@ -64,9 +60,8 @@ async function turnstileToken(): Promise<string> {
   }).finally(() => id && turnstile.remove(id));
 }
 
-/** The visit token: the stored one, or a new one after the bot check. Throws when the check fails. */
 export async function visitToken({ renew = false } = {}): Promise<string> {
-  // Concurrent callers (two sends, or two 401 renewals) share one bot check.
+  // Concurrent callers share one bot check.
   if (pending) return pending;
   token = renew ? null : (token ?? stored());
   if (token) return token;
@@ -80,7 +75,7 @@ async function newVisit(): Promise<string> {
   });
   const res = await fetch(apiUrl('/api/visit'), {
     method: 'POST',
-    // No Content-Type: a plain-text POST needs no CORS preflight (see postWith in api.ts).
+    // No Content-Type: see postWith in api.ts.
     body: JSON.stringify({ turnstile }),
   });
   if (!res.ok) throw new Error(`POST /api/visit: ${res.status}`);
@@ -95,7 +90,7 @@ async function newVisit(): Promise<string> {
   return visit;
 }
 
-/** The visit limit /api/visit reported (the QUESTIONS_PER_VISIT app setting), or content.json's number. */
+/** The limit /api/visit reported, or content.json's number. */
 export function questionsPerVisit(): number {
   try {
     return Number(sessionStorage.getItem(QUESTIONS_KEY)) || QUESTIONS_PER_VISIT;

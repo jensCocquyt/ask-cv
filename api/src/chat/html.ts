@@ -1,23 +1,20 @@
 import { Parser, type Handler } from 'htmlparser2';
 
-// The job description in a page a visitor linked to. htmlparser2 reads a page in one forward pass, with no regular
-// expression that can backtrack, so a crafted page can't hold the server. Its cost grows with nesting depth, so a page
-// is read only down to MAX_DEPTH.
+// htmlparser2 reads in one pass with no backtracking regex, so a crafted page can't hold the server.
 
-/** The most text a job page gives, the same room as a vacancy pasted into the question. */
+/** The same room as a vacancy pasted into the question. */
 export const MAX_JOB_TEXT = 12_000;
-/** Less than this is no job description: a loading screen, a cookie wall, an empty posting. */
+/** Less is a loading screen, a cookie wall or an empty posting. */
 const MIN_JOB_TEXT = 200;
 
-/** Far deeper than any real page. Past it the parser slows down quadratically, so reading stops there. */
+/** Far deeper than any real page. Past it the parser slows down quadratically. */
 const MAX_DEPTH = 500;
 
 // Not <form> or <header>: some job sites wrap the whole page in a form, or the job title in an <article>'s header.
 const SKIPPED = new Set(['script', 'style', 'noscript', 'svg', 'nav', 'footer', 'aside', 'iframe', 'template']);
-/** Elements that end a line. */
 const BLOCKS = new Set(['p', 'div', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'section', 'ul', 'ol']);
 
-/** The job description in a page: a JobPosting's JSON-LD when the page has one, else the page's main text. */
+/** A JobPosting's JSON-LD when the page has one, else the page's main text. */
 export function jobText(html: string): string {
   const posting = jobPosting(html);
   // A posting with little text (an empty description) gives way to the page's own text.
@@ -25,7 +22,7 @@ export function jobText(html: string): string {
   return text.length >= MIN_JOB_TEXT ? text.slice(0, MAX_JOB_TEXT) : '';
 }
 
-/** The posting in LinkedIn's guest job page: title, company, place and description, without its buttons and lists of other jobs. */
+/** Without the guest page's buttons and lists of other jobs. */
 export function linkedInText(html: string): string {
   const classes = ['top-card-layout__title', 'topcard__org-name-link', 'topcard__flavor--bullet', 'show-more-less-html__markup'];
   const text = classes
@@ -35,11 +32,7 @@ export function linkedInText(html: string): string {
   return text.length >= MIN_JOB_TEXT ? text.slice(0, MAX_JOB_TEXT) : '';
 }
 
-/**
- * The page's <main> or <article> text. When that is only a teaser (Jobat's first <article> is a small card above
- * the vacancy), the body's text from the page title on: what comes before the <h1> is search filters and menus.
- * Without an <h1> the short text stays, and the page counts as unreadable.
- */
+/** <main> or <article>. When that is a teaser (Jobat's first <article>), the body from the <h1> on. */
 function pageText(html: string): string {
   const body = elementHtml(html, (name) => name === 'body') || html;
   const main = htmlToText(elementHtml(html, (name) => name === 'main') || elementHtml(html, (name) => name === 'article') || body);
@@ -52,7 +45,6 @@ function pageText(html: string): string {
   return at >= 0 ? text.slice(at) : main;
 }
 
-/** Title, company and description of the first JobPosting in the page's JSON-LD, or '' when it has none. */
 function jobPosting(html: string): string {
   for (const json of jsonLdScripts(html)) {
     let data: unknown;
@@ -111,7 +103,7 @@ function jsonLdScripts(html: string): string[] {
   return scripts;
 }
 
-/** The source of the first element that matches, or '' when there is none. One that is never closed runs to the end. */
+/** An element that is never closed runs to the end. */
 function elementHtml(html: string, matches: (name: string, attribs: Record<string, string>) => boolean): string {
   let start = -1;
   let end = -1;
@@ -134,10 +126,7 @@ function elementHtml(html: string, matches: (name: string, attribs: Record<strin
   return start < 0 ? '' : html.slice(start, end < 0 ? html.length : end);
 }
 
-/**
- * Plain text from HTML: no scripts, styles or navigation; block elements become line breaks. A skipped element
- * that is never closed keeps its text, so one stray <aside> doesn't hide the rest of the page.
- */
+/** A skipped element that is never closed keeps its text, so one stray <aside> doesn't hide the page. */
 export function htmlToText(html: string): string {
   const out: string[] = [];
   // Where the output of each open skipped element starts: cut back to there when it closes.
@@ -165,7 +154,6 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
-/** Runs the handler over the page, down to MAX_DEPTH: a deeper page is read up to there. */
 function parse(html: string, handler: Partial<Handler>) {
   let depth = 0;
   const parser = new Parser({

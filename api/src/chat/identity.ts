@@ -7,7 +7,6 @@ export function azureCredential(): TokenCredential {
   return credential;
 }
 
-/** An Entra token for the Anthropic models in Microsoft Foundry. */
 export function foundryToken(): () => Promise<string> {
   return getBearerTokenProvider(azureCredential(), 'https://ai.azure.com/.default');
 }

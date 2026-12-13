@@ -5,15 +5,14 @@ import { isReply, noAnswer, postChat } from './api';
 export type VisitorMessage = { role: 'visitor'; text: string };
 export type Message = VisitorMessage | { role: 'assistant'; reply: ChatReply };
 
-/** One visit: kept in sessionStorage, so it survives closing the chat and reloading the tab. */
+/** Kept in sessionStorage, so it survives a reload. */
 export interface Visit {
   messages: Message[];
-  /** The function answered "Limit reached". "Start over" keeps it. */
+  /** "Start over" keeps it. */
   limited: boolean;
   pending: boolean;
-  /** The answer so far, while it is being written. */
   writing: string;
-  /** Counts up on "Start over", so the server starts a new history. */
+  /** Counts up on "Start over". */
   conversation: number;
 }
 
@@ -43,11 +42,10 @@ function saveVisit(visit: Visit) {
   try {
     sessionStorage.setItem(KEY, JSON.stringify(visit));
   } catch {
-    // Private mode or storage full: the visit still works, it just doesn't survive a reload.
+    // Private mode or full storage: the visit just doesn't survive a reload.
   }
 }
 
-/** Drops a trailing "No answer", so a retry asks the same question again. */
 function withoutFailedReply(messages: Message[]): Message[] {
   const last = messages.at(-1);
   return last?.role === 'assistant' && last.reply.tag === 'no_answer' ? messages.slice(0, -1) : messages;
@@ -70,7 +68,7 @@ function reduce(visit: Visit, action: Action): Visit {
   }
 }
 
-/** Sends a new question, or with no question retries the last one. */
+/** With no question, retries the last one. */
 async function ask(visit: Visit, dispatch: Dispatch<Action>, question?: VisitorMessage) {
   if (visit.pending || visit.limited) return;
   const messages = question ? [...visit.messages, question] : withoutFailedReply(visit.messages);

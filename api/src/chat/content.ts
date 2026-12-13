@@ -1,8 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-// Turns docs/content.json into the passages the assistant may cite.
-// Called once per cold start by build() in http/chat.ts.
+// The passages the assistant may cite.
 
 export type PassageKind = 'cv' | 'personal' | 'opinion';
 
@@ -43,7 +42,7 @@ function entryText(entry: Entry): string {
     .join('; ');
 }
 
-/** Passages for one entry: an object in a list (experience) or a whole section (identity). */
+/** An object in a list (experience) or a whole section (identity). */
 function entryPassages(section: string, entry: Entry, idPrefix: string, location: string): Passage[] {
   const kind = KIND[section] ?? 'cv';
   if (!FIELD_PER_PASSAGE.has(section)) {
@@ -85,7 +84,7 @@ export function compileContent(data: Record<string, unknown>): CompiledContent {
   return { passages, offLimits: (data.off_limits as string[] | undefined) ?? [] };
 }
 
-/** Reads the content.json copied next to the function at build time, or the repository's docs folder. */
+/** The copy next to the function, or the repository's docs folder. */
 export function loadContent(): CompiledContent {
   const candidates = [
     path.resolve(__dirname, '../../content/content.json'),

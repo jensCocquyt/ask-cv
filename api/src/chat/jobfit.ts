@@ -5,9 +5,7 @@ import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import { renderPassage } from './prompt';
 
-// The check_job_fit tool: a second Haiku call that lists a vacancy's main requirements against the CV.
-// The answer model calls it for a job match. It reads the vacancy from the question, never from the tool call,
-// so the answer model doesn't spend output tokens copying a pasted vacancy.
+// Reads the vacancy from the question, not the tool call, so the answer model doesn't spend output tokens copying it.
 
 export const FitRequirement = z.object({
   text: z.string(),
@@ -36,7 +34,6 @@ export interface JobFitResult {
   usage: Usage;
 }
 
-/** Lists the requirements of the vacancy in this text (the visitor's message and earlier turns, already quoted). */
 export type JobFitCheck = (vacancy: string, signal?: AbortSignal) => Promise<JobFitResult>;
 
 export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], content: CompiledContent, timeoutMs = CHECK_TIMEOUT_MS): JobFitCheck {
@@ -44,7 +41,7 @@ export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], 
   const system = `${RULES}\n\n<approved_content>\n${passages.map(renderPassage).join('\n')}\n</approved_content>`;
 
   return async (vacancy, signal) => {
-    // Its own deadline, inside the answer's 40 s: a slow check falls back to an answer without it, with time left to write it.
+    // Inside the answer's 40 s, so a slow check leaves time to answer without it.
     const timeout = AbortSignal.timeout(timeoutMs);
     try {
       const { output, usage } = await generateText({

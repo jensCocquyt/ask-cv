@@ -10,7 +10,6 @@ function isDraft(value: unknown) {
   return typeof value === 'object' && value !== null && (value as { draft?: unknown }).draft === true;
 }
 
-/** Drops every entry marked `draft: true`, at any depth. */
 export function withoutDrafts<T>(value: T): T {
   if (Array.isArray(value)) return value.filter((item) => !isDraft(item)).map(withoutDrafts) as T;
   if (typeof value !== 'object' || value === null) return value;
@@ -18,13 +17,13 @@ export function withoutDrafts<T>(value: T): T {
   return Object.fromEntries(kept.map(([key, item]) => [key, withoutDrafts(item)])) as T;
 }
 
-// Single-object sections go out field by field, so a new field (a phone number, the summary) stays server side.
+// Field by field, so a new field stays server side.
 const FIELDS: Record<string, string[]> = {
   identity: ['name', 'eyebrow', 'intro', 'spoken_languages', 'cv_last_updated'],
   contact: ['email', 'linkedin', 'github', 'call_to_action'],
 };
 
-// Fields of a list entry that only the assistant reads: the years behind a skill, skills not shown on the page.
+// Only the assistant reads these.
 const ASSISTANT_ONLY: Record<string, string[]> = { skills: ['years', 'also_used'] };
 
 function pick(section: string, value: unknown) {
@@ -42,7 +41,6 @@ export function cvContent(data: Record<string, unknown>) {
   return withoutDrafts(Object.fromEntries(CV_SECTIONS.map((section) => [section, pick(section, data[section])])));
 }
 
-/** The title, description and link-preview tags, from the name, eyebrow and intro in the content file. */
 export function headTags(data: Record<string, unknown>, siteUrl?: string): HtmlTagDescriptor[] {
   // Through cvContent, so a draft or a field that stays server side can't reach the tags.
   const { name, eyebrow, intro } = (cvContent(data).identity ?? {}) as Record<string, unknown>;
@@ -62,7 +60,7 @@ export function headTags(data: Record<string, unknown>, siteUrl?: string): HtmlT
   ];
 }
 
-/** The page's address and preview image, which must be absolute URLs: only when the build knows the site's address (SITE_URL). */
+/** Canonical and og: URLs must be absolute, so only with SITE_URL. */
 function linkTags(siteUrl: string): HtmlTagDescriptor[] {
   const home = new URL('/', siteUrl).href;
   return [
@@ -72,7 +70,7 @@ function linkTags(siteUrl: string): HtmlTagDescriptor[] {
   ];
 }
 
-/** `import content from 'virtual:cv-content'` gives the CV subset of the given content file. It also fills the page's head tags. */
+/** `virtual:cv-content` is the CV subset of the content file. Also fills the head tags. */
 export function cvContentPlugin(contentPath: string, siteUrl?: string): Plugin {
   const file = resolve(contentPath);
   return {

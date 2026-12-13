@@ -1,12 +1,11 @@
-// Every model, endpoint, cap and threshold is an app setting (see the README), so it changes without a deploy.
-// Keys stay in the app settings and never reach the browser.
+// App settings, so they change without a deploy.
 
 import { z } from 'zod';
 import { MAX_MESSAGE_CHARS } from './copy';
 
 type Env = Record<string, string | undefined>;
 
-/** Reads a number setting, or the default when it is empty. Throws when it is out of range. */
+/** Throws when out of range. */
 function num(env: Env, key: string, fallback: number, { min = 1, max = Infinity, whole = true } = {}): number {
   const raw = env[key]?.trim();
   if (!raw) return fallback;
@@ -45,8 +44,7 @@ export function readConfig(env: Env = process.env) {
       historyTurns: num(env, 'MAX_HISTORY_TURNS', 6, { min: 0 }),
       historyChars: num(env, 'MAX_HISTORY_CHARS', 4000),
     },
-    // Free checks. Required once the chat is on; checked when the function starts.
-    /** The table endpoint (https://<account>.table.core.windows.net, managed identity), or a connection string. */
+    /** The table endpoint (managed identity), or a connection string. */
     storage: env.STORAGE_ACCOUNT_URL || env.STORAGE_CONNECTION_STRING || undefined,
     /** Signs visit tokens and keys the IP hashes. */
     secret: env.CHAT_SECRET || undefined,
@@ -57,7 +55,7 @@ export function readConfig(env: Env = process.env) {
       perVisit: num(env, 'QUESTIONS_PER_VISIT', 30),
       perIpHour: num(env, 'QUESTIONS_PER_IP_HOUR', 40),
       perIpDay: num(env, 'QUESTIONS_PER_IP_DAY', 100),
-      /** Site-wide. Foundry allows 50,000 uncached input tokens a minute. The system prompt is cached, so a question sends about 500 and a job match with a full vacancy up to 9,000. */
+      /** Foundry allows 50,000 uncached input tokens a minute; a question sends about 500, a job match up to 9,000. */
       perMinute: num(env, 'QUESTIONS_PER_MINUTE', 10),
       perDay: num(env, 'QUESTIONS_PER_DAY', 1000),
       /** Micro-dollars. */

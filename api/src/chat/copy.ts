@@ -1,8 +1,7 @@
-// Chat copy from DESIGN.md 7 and 10. The chat panel shows the same texts, so it imports them from here.
+// The chat panel imports these too.
 
 import type { Lang } from './language';
 
-/** The texts the API sends as they are, in the language the visitor writes in. */
 export const FIXED: Record<Lang, { noAnswer: string; pageTimedOut: string; busy: string; outside: string; tryInstead: string[] }> = {
   en: {
     noAnswer: 'I drifted off mid-answer. Try me again?',
@@ -21,12 +20,11 @@ export const FIXED: Record<Lang, { noAnswer: string; pageTimedOut: string; busy:
   },
 };
 
-/** The chat panel shows this for its own failures too. */
 export const NO_ANSWER = FIXED.en.noAnswer;
 
 export function limitText(questions: number) {
   return `That's the limit for one visit: ${questions} questions. The CV is all still here, and Jens answers email himself.`;
 }
 
-/** The longest message, unless the MAX_MESSAGE_CHARS app setting says otherwise: room for a vacancy pasted into the question. */
+/** Room for a pasted vacancy. The MAX_MESSAGE_CHARS app setting overrides it. */
 export const MAX_MESSAGE_CHARS = 12_000;

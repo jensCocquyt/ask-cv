@@ -1,7 +1,6 @@
 import type { CompiledContent, Passage } from './content';
 import type { Turn } from './types';
 
-// The rules come from DESIGN.md section 9. The content is docs/content.json.
 
 const RULES = `You are "Ask Jens", an AI assistant on Jens Cocquyt's CV site. You are an AI about Jens, never Jens himself.
 
@@ -97,11 +96,7 @@ ${passages}
 
 export const escapeTags = (text: string) => text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/**
- * Builds the one user message the model gets. The message and the earlier visitor turns are the visitor's own text,
- * so everything is escaped and quoted as content. Earlier turns are never replayed as the assistant's own messages:
- * they are context for following references only.
- */
+/** Visitor text is escaped and quoted as content. Earlier turns are never replayed as the assistant's own messages. */
 export function buildUserMessage(message: string, history: Turn[]): string {
   const parts: string[] = [];
   if (history.length) {

@@ -1,6 +1,5 @@
 import type { LanguageModelUsage, SystemModelMessage } from 'ai';
 
-// Shared by the model calls: the cached system prompt and token counts.
 
 export interface Usage {
   /** All input tokens, cached ones included. */
@@ -10,11 +9,7 @@ export interface Usage {
   output_tokens: number;
 }
 
-/**
- * A system prompt the provider keeps in its prompt cache for 5 minutes. Tools and system prompt are the same for every
- * question, so a later call only sends the question as new input: faster, cheaper, and cached tokens don't count
- * toward Foundry's input-tokens-per-minute limit.
- */
+/** Cached for 5 minutes: faster, cheaper, and cached tokens don't count toward Foundry's tokens-per-minute limit. */
 export function cachedSystem(text: string): SystemModelMessage {
   return { role: 'system', content: text, providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } } };
 }
@@ -37,7 +32,7 @@ export function addUsage(a: Usage, b: Usage): Usage {
   };
 }
 
-/** Logs a model call that didn't succeed: the AI SDK retries a 429 or 529 without saying so. headers_ms is the time to its headers. */
+/** The AI SDK retries a 429 or 529 without saying so. */
 export function loggedFetch(warn: (message: string, data: Record<string, unknown>) => void, fetchFn: typeof fetch = fetch): typeof fetch {
   return async function (input, init) {
     const started = Date.now();

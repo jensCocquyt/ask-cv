@@ -1,5 +1,4 @@
-// A rough guess at the language a visitor writes in, for the fixed copy (copy.ts). The model picks its own language;
-// this only chooses which version of a fixed text to show.
+// A rough guess, only to pick the fixed copy's language. The model picks its own.
 
 export type Lang = 'en' | 'nl';
 
@@ -11,7 +10,7 @@ const WORDS: Record<Lang | 'fr', Set<string>> = {
   fr: new Set('le la les un une et est du des tu il vous pas que qui quoi comment où avec pour sur ce cette son ses travail a-t-il serait'.split(' ')),
 };
 
-/** The language of one text, or null when it has too few telling words (a bare link, "ok", a name). French is English. */
+/** Null when it has too few telling words (a bare link, "ok", a name). */
 export function languageOf(text: string): Lang | null {
   const words = text.toLowerCase().replace(/https?:\/\/\S+/g, ' ').match(/[\p{L}'-]+/gu) ?? [];
   const score = { en: 0, nl: 0, fr: 0 };
@@ -21,7 +20,7 @@ export function languageOf(text: string): Lang | null {
   return best[0] === 'fr' ? 'en' : best[0];
 }
 
-/** The language of the newest of these visitor messages that tells, else English. Oldest first, as in the history. */
+/** The newest message that tells, else English. */
 export function guessLanguage(messages: string[]): Lang {
   for (let i = messages.length - 1; i >= 0; i--) {
     const lang = languageOf(messages[i]);

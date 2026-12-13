@@ -43,7 +43,7 @@ function Skills({ skills }: { skills: SkillEntry[] }) {
   );
 }
 
-/** True for a client reached through the employer listed above it: "via Codacious" under Codacious. */
+/** "via Codacious" under Codacious. */
 function underEmployer(experience: Role[], index: number) {
   const employers = experience.slice(0, index).filter((role) => !role.relation?.startsWith('via'));
   return experience[index].relation === `via ${employers.at(-1)?.company}`;
@@ -51,10 +51,8 @@ function underEmployer(experience: Role[], index: number) {
 
 function RoleRow({ role, client }: { role: Role; client: boolean }) {
   const passage = `experience.${role.id}`;
-  // The line shows what was built, or else the first responsibility; the card lists what the line doesn't.
   const lead = role.built ?? role.responsibilities?.[0];
   const rest = role.built ? role.responsibilities : role.responsibilities?.slice(1);
-  // "via Codacious" or "freelance"; an employer needs no label.
   const relation = role.relation !== 'employer' ? role.relation : undefined;
   return (
     <li className={client ? 'row role-row client' : 'row role-row'} id={passage} tabIndex={-1}>

@@ -3,8 +3,7 @@ import { request } from 'node:https';
 import { BlockList, isIP } from 'node:net';
 import { jobText, linkedInText } from './html';
 
-// Fetches a job page from a link the visitor pasted (the text is taken out by html.ts). The server fetches a URL that a visitor chose,
-// so the fetch must never reach Azure's internal addresses or a private network (SSRF):
+// The visitor chooses the URL, so the fetch must never reach Azure's internal addresses or a private network (SSRF):
 // - https on port 443 only, no credentials in the URL;
 // - every address the host resolves to is checked, at connect time, so a DNS answer can't change after the check;
 // - redirects are followed by hand, at most three, each checked again;
@@ -14,15 +13,14 @@ const MAX_BYTES = 1_000_000;
 const TIMEOUT_MS = 5000;
 const MAX_REDIRECTS = 3;
 
-/** Sites that refuse to serve a job page to a server. The reply says so and asks for the main requirements. */
+/** Sites that refuse to serve a job page to a server. */
 const BLOCKED_SITES = [/(^|\.)linkedin\.com$/, /(^|\.)indeed\.[a-z.]+$/, /(^|\.)glassdoor\.[a-z.]+$/];
 
-// LinkedIn shows a login wall to servers, but serves each job's public posting to logged-out visitors at a fixed
-// guest address. A link to a LinkedIn job is read from there; any other LinkedIn page stays refused.
+// LinkedIn shows servers a login wall, but serves each job at a fixed guest address. Other LinkedIn pages stay refused.
 const LINKEDIN = /(^|\.)linkedin\.com$/;
 const LINKEDIN_GUEST = 'https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/';
 
-/** The guest address of a LinkedIn job link (/jobs/view/<id>, /jobs/view/<title>-<id>, ?currentJobId=<id>), or null. */
+/** From /jobs/view/<id>, /jobs/view/<title>-<id> or ?currentJobId=<id>. */
 export function linkedInGuestUrl(raw: string): string | null {
   let url: URL;
   try {
@@ -37,7 +35,7 @@ export function linkedInGuestUrl(raw: string): string | null {
   return id && /^\d{5,15}$/.test(id) ? LINKEDIN_GUEST + id : null;
 }
 
-/** True only for the exact guest address of one job: no other path, no query. */
+/** No other path, no query. */
 function isLinkedInGuest(url: URL): boolean {
   return url.hostname === 'www.linkedin.com' && /^\/jobs-guest\/jobs\/api\/jobPosting\/\d{5,15}$/.test(url.pathname) && !url.search && !url.hash;
 }
@@ -71,7 +69,7 @@ for (const [net, prefix] of [
   PRIVATE.addSubnet(net, prefix, 'ipv6');
 }
 
-/** True for an address the server must never connect to. IPv4-mapped IPv6 is checked as IPv4. */
+/** IPv4-mapped IPv6 is checked as IPv4. */
 export function isPrivateAddress(address: string): boolean {
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];
   if (mapped) return isPrivateAddress(mapped);
@@ -88,10 +86,8 @@ export function isPrivateAddress(address: string): boolean {
 
 export type JobPage =
   | { ok: true; url: string; text: string }
-  /** detail says why, for the log: the status and content type, or the error. */
   | { ok: false; reason: 'blocked_site' | 'not_allowed' | 'unreadable'; detail?: string };
 
-/** Why a URL may not be fetched, or null when it may. */
 export function refuseUrl(raw: string): JobPage | null {
   let url: URL;
   try {
@@ -109,7 +105,7 @@ export function refuseUrl(raw: string): JobPage | null {
 
 type LookupFn = typeof dnsLookup;
 
-/** A DNS lookup that fails when any address of the host is private. Used at connect time, so the checked address is the one used. */
+/** Runs at connect time, so the checked address is the one used. */
 export function guardedLookup(resolve: LookupFn = dnsLookup): LookupFn {
   return ((hostname: string, options: object, callback: (err: Error | null, address: string | LookupAddress[], family?: number) => void) => {
     resolve(hostname, { ...options, all: true }, (err, addresses) => {
@@ -133,7 +129,6 @@ interface Fetched {
 
 export type Get = (url: URL, signal: AbortSignal) => Promise<Fetched>;
 
-/** One GET over https with the guarded lookup, no redirects, at most MAX_BYTES of body. */
 export const httpsGet: Get = (url, signal) =>
   new Promise((resolve, reject) => {
     const req = request(
@@ -166,7 +161,7 @@ export const httpsGet: Get = (url, signal) =>
     req.end();
   });
 
-/** Fetches a job page and returns its job description as plain text. Never throws. */
+/** Never throws. */
 export async function fetchJobText(raw: string, { get = httpsGet, signal }: { get?: Get; signal?: AbortSignal } = {}): Promise<JobPage> {
   const deadline = AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), ...(signal ? [signal] : [])]);
   let url = raw;
@@ -197,7 +192,7 @@ export async function fetchJobText(raw: string, { get = httpsGet, signal }: { ge
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CACHE_SIZE = 100;
 
-/** fetchJobText with a day's memory per instance, so a follow-up about the same link doesn't fetch it again. Only readable pages are kept. */
+/** Keeps readable pages for a day, so a follow-up doesn't fetch the link again. */
 export function cachedJobText(fetchPage: typeof fetchJobText = fetchJobText) {
   const cache = new Map<string, { at: number; page: JobPage }>();
   return async (url: string, signal?: AbortSignal): Promise<JobPage> => {

@@ -6,11 +6,9 @@ import { LINK, isLinkMessage, visitorLink } from './links';
 import { escapeTags } from './prompt';
 import type { Question } from './types';
 
-// The check_job_fit tool the answer model calls for a job match: reads the job link, if any, then runs the fit check.
 
 export type ReadJobPage = (url: string, signal?: AbortSignal) => Promise<JobPage>;
 
-/** What check_job_fit gives the model. */
 type ToolResult = { requirements: FitRequirement[]; note?: string } | { error: string };
 
 const PAGE_ERRORS: Record<Exclude<JobPage, { ok: true }>['reason'], string> = {
@@ -29,17 +27,12 @@ const DESCRIPTION =
   "For a link to a job page in the visitor's message, pass that link as url, exactly as written. " +
   "When they ask to try again after a page couldn't be read, pass the link from their last message.";
 
-/** What a question's run of the tool left behind, for the answer and its log. */
 interface JobFitRun {
   checked?: Promise<JobFitResult>;
   pageError?: string;
 }
 
-/**
- * The tool for one question, and what its run left behind. It runs once per question, whatever the model asks for:
- * a second call, even a parallel one with another link, gets the first call's result. So at most one page is fetched
- * and one check made.
- */
+/** Runs once per question: a second call, even with another link, gets the first call's result. */
 export function jobFitTool(question: Question, prompt: string, checkFit: JobFitCheck, readJobPage: ReadJobPage) {
   let running: Promise<ToolResult> | undefined;
   const run: JobFitRun = {};
@@ -55,7 +48,6 @@ export function jobFitTool(question: Question, prompt: string, checkFit: JobFitC
   };
 }
 
-/** The vacancy is the user message (`prompt`), or the job page in front of it when the visitor sent a link. */
 async function checkJob(
   { message, history }: Question,
   prompt: string,
@@ -66,15 +58,13 @@ async function checkJob(
 ): Promise<ToolResult> {
   let page: string | undefined;
   if (url) {
-    // "Try again" has no link of its own: the link is the one in one of the visitor's last two messages (a second try
-    // included), if that was short. A link further back isn't read again. The prompt keeps this to retries; should the
-    // model call the tool for another short follow-up, it reads the visitor's own recent link, mostly from the page cache.
+    // "Try again" has no link of its own: it reuses a short message's link from the visitor's last two.
     const withLink = history.filter((t) => t.role === 'visitor').slice(-2).filter((t) => t.text.match(LINK)).at(-1)?.text ?? '';
     const source = !message.match(LINK) && isLinkMessage(message) ? withLink : message;
     // Only a link the visitor wrote: never one the model made up.
     const link = visitorLink(source, url);
     if (!link) return { error: PAGE_ERRORS.not_allowed };
-    // A link inside a pasted text could come from anyone, and the text is there to check: the link isn't read.
+    // A link inside a pasted text could come from anyone: not read.
     if (isLinkMessage(source)) {
       const read = await readJobPage(link, signal);
       if (!read.ok) {

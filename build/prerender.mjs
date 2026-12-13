@@ -1,5 +1,4 @@
-// Runs after both builds (see "build" in package.json): puts the rendered CV into dist/index.html.
-// The browser still renders the page itself (src/main.tsx), which replaces this copy.
+// Puts the rendered CV into dist/index.html; the browser renders over it.
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 

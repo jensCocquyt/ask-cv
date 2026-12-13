@@ -5,26 +5,21 @@ import { FitRequirement } from './jobfit';
 import type { Lang } from './language';
 import type { ChatReply } from './types';
 
-// Holds the model's reply to the approved content: while it streams (answerFeed) and once it is done (groundReply).
+// Holds the model's reply to the approved content.
 
-// The structured reply the answer model must return. The model writes the fields in this order.
+// The model writes the fields in this order.
 export const ModelReply = z.object({
   tag: z.enum(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'assistant']),
-  // Before the answer, so a "From the CV" or "Personal" answer's passages are checked before any of it is shown (see answerFeed).
+  // Before the answer, so its passages are checked before any of it is shown.
   passage_ids: z.array(z.string()),
   answer: z.string(),
   requirements: z.array(FitRequirement),
 });
 export type ModelReply = z.infer<typeof ModelReply>;
 
-/** The reply while the model writes it, as the AI SDK reads it from the unfinished JSON. */
 export type PartialReply = { tag?: unknown; passage_ids?: unknown; answer?: unknown };
 
-/**
- * The passage kinds an answer with this tag must rest on. None for a tag whose text has no passage check:
- * "Not in the CV" and job-match text streams as written (DESIGN.md 7.5).
- * "Outside" has no kinds that fit: its text is never shown, the fixed copy replaces it.
- */
+/** None: no passage check ("Not in the CV", job match). "Outside" text is never shown. */
 const KINDS: Record<ModelReply['tag'], string[] | null> = {
   from_cv: ['cv', 'opinion'],
   personal: ['personal'],
@@ -34,11 +29,7 @@ const KINDS: Record<ModelReply['tag'], string[] | null> = {
   outside: [],
 };
 
-/**
- * Passes the answer text on while the model writes it. Nothing is passed on for a "From the CV" or
- * "Personal" answer without a valid passage: that reply ends as "No answer", so none of it is shown.
- * Like groundReply, this checks that a cited passage exists, not that the text follows from it.
- */
+/** Passes nothing on for a "From the CV" or "Personal" answer without a valid passage. Checks that the passage exists, not that the text follows from it. */
 export function answerFeed(content: CompiledContent, onText: (text: string) => void) {
   let sent = 0;
   let usable: boolean | undefined;
@@ -69,16 +60,10 @@ export interface Grounded {
   passages: string[];
 }
 
-/** The prompt's limits for a job-match list. */
 const MAX_REQUIREMENTS = 10;
 const MAX_REQUIREMENT_CHARS = 120;
 
-/**
- * Checks the model's reply against the content and turns it into what the chat panel shows.
- * Unknown passage ids are dropped. A job match takes its requirements from check_job_fit when it ran.
- * An "Outside" reply gets the fixed copy and suggestions in the visitor's language, whatever the model wrote. Returns null ("No answer") when a "From the CV" or "Personal"
- * answer has no valid passage of the right kind, or a job match has no requirements.
- */
+/** Null ("No answer") when a "From the CV" or "Personal" answer has no valid passage, or a job match has no requirements. */
 export function groundReply(reply: ModelReply, content: CompiledContent, fit?: FitRequirement[], lang: Lang = 'en'): Grounded | null {
   if (reply.tag === 'outside') return { reply: { tag: 'outside', answer: FIXED[lang].outside, requirements: [], suggestions: FIXED[lang].tryInstead }, passages: [] };
   const answer = reply.answer.trim();
@@ -89,7 +74,7 @@ export function groundReply(reply: ModelReply, content: CompiledContent, fit?: F
     case 'personal': {
       const passages = validIds(reply.passage_ids, KINDS[reply.tag] ?? [], content);
       if (passages.length) return { reply: { tag: reply.tag, answer, requirements: [], suggestions: [] }, passages };
-      // "From the CV" resting only on personal passages (the AI or this-site notes): shown as "Personal", which it is.
+      // Resting only on personal passages, so it is "Personal".
       const personal = reply.tag === 'from_cv' ? validIds(reply.passage_ids, KINDS.personal ?? [], content) : [];
       return personal.length ? { reply: { tag: 'personal', answer, requirements: [], suggestions: [] }, passages: personal } : null;
     }
@@ -98,7 +83,7 @@ export function groundReply(reply: ModelReply, content: CompiledContent, fit?: F
       const listed = fit ?? reply.requirements;
       if (!listed.length) return null;
       const passages = new Set<string>();
-      // The list comes from a model that read a visitor's text: held to the prompt's limits here, whatever it wrote.
+      // The model read a visitor's text, so its list is held to the prompt's limits here.
       const requirements = listed.slice(0, MAX_REQUIREMENTS).map((r) => {
         const ids = validIds(r.passage_ids, ['cv', 'opinion'], content);
         for (const id of ids) passages.add(id);

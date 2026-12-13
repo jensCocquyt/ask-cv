@@ -95,7 +95,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   );
 }
 
-/** After this long without a word, the dots say what is going on. Most answers start within 3 s. */
+/** Most answers start within 3 s. */
 const SLOW_WAIT_MS = 4000;
 
 function useSlowWait(waiting: boolean) {

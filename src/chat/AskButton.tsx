@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import './chat.css';
 
-/** Fixed in the window's corner while the chat is closed. Closing the chat returns focus here (DESIGN.md 11). */
+/** Closing the chat returns focus here. */
 export function AskButton({ open, answers, onOpen }: { open: boolean; answers: number; onOpen: () => void }) {
   const button = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);

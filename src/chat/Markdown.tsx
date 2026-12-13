@@ -2,9 +2,7 @@ import type { ReactNode } from 'react';
 import { guessLanguage, type Lang } from '@api/chat/language';
 import { LINKS, LINK_TEXT } from './copy';
 
-// The small markdown subset the answer model may use: paragraphs, "- " or "1. " lists, **bold** and the links in copy.ts LINKS,
-// bare or as [label](URL).
-// Everything else stays text. React escapes it, so the model's text can never become HTML.
+// The markdown the model may use: paragraphs, "- " or "1. " lists, **bold** and the links in copy.ts. The rest stays text.
 
 type Block = { kind: 'p' | 'ul' | 'ol'; lines: string[] };
 
@@ -17,7 +15,6 @@ function kindOf(line: string): Block['kind'] {
   return 'p';
 }
 
-/** Groups lines into paragraphs and lists. A blank line ends a block; a paragraph keeps its line breaks as spaces. */
 function blocks(text: string): Block[] {
   const out: Block[] = [];
   let open: Block | null = null;
@@ -36,13 +33,11 @@ function blocks(text: string): Block[] {
   return out;
 }
 
-// Only these exact URLs become links, so a pasted vacancy can't make the model link anywhere else. Each gets its fixed
-// label from copy.ts in the answer's language. Should the model write [label](URL), its label is dropped: model text
-// that a pasted vacancy could steer never becomes link text.
+// Only these URLs become links, always with copy.ts's label: a pasted vacancy can't steer a link's target or text.
 const ALLOWED = `(?:${LINKS.map((u) => u.replace(/[.]/g, '\\.')).join('|')})`;
 const LINK = new RegExp(`\\[([^\\[\\]\\n]{1,40})\\]\\((${ALLOWED})\\)|(${ALLOWED})(?![\\w/-]|\\.\\w)`);
 
-/** **bold** to <strong>, the allowed URLs to links. An unclosed ** while the answer is still being written shows as text. */
+/** An unclosed ** while the answer streams shows as text. */
 function inline(text: string, lang: Lang): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*)/g).flatMap((part, i) => {
     if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>;

@@ -4,10 +4,8 @@ import { createMiddleware } from 'hono/factory';
 import { readConfig } from '../chat/config';
 import { clientIp, readVisit } from '../chat/visit';
 
-// The checks the chat routes run before their own work, in order: kill switch (CHAT_ENABLED), body size, JSON,
-// visit token. A thrown error, such as a missing setting, ends in app.onError as a loud 500.
+// In order: kill switch, body size, JSON, visit token. A thrown error ends in app.onError as a loud 500.
 
-/** console fits. */
 export interface Log {
   log(message: string, ...data: unknown[]): void;
   warn(message: string, ...data: unknown[]): void;
@@ -25,7 +23,7 @@ export type Env = {
   };
 };
 
-/** Builds once and keeps the result. A failed build is retried on the next call. */
+/** A failed build is retried on the next call. */
 export function once<T>(build: () => Promise<T>): () => Promise<T> {
   let cached: Promise<T> | undefined;
   return function () {
@@ -37,10 +35,7 @@ export function once<T>(build: () => Promise<T>): () => Promise<T> {
   };
 }
 
-/**
- * Where the client sits in X-Forwarded-For, counted from the end: 1 on the Function App (the default). A missing or
- * invalid setting falls back to 1, since any entry further from the end is whatever the client sent.
- */
+/** Counted from the end of X-Forwarded-For. Falls back to 1: entries further back are whatever the client sent. */
 export function ipHop(): number {
   const hop = Number(process.env.CLIENT_IP_HOP);
   return Number.isInteger(hop) && hop >= 1 ? hop : 1;
@@ -66,9 +61,8 @@ export const failed: ErrorHandler<Env> = (err, c) => {
 };
 
 export const switchedOn = createMiddleware<Env>(async (c, next) => {
-  // LOG_FORWARDED_FOR=true logs the raw header, to check CLIENT_IP_HOP on a new host (works with the chat off). It holds IP addresses, so it stays off otherwise.
+  // To check CLIENT_IP_HOP on a new host. It logs IP addresses, so it stays off otherwise.
   if (process.env.LOG_FORWARDED_FOR === 'true') c.get('log').log('x-forwarded-for', c.req.header('x-forwarded-for') ?? null);
-  // Read on every call, so flipping the setting needs no deploy.
   if (process.env.CHAT_ENABLED !== 'true') return c.json({ error: 'The chat is switched off.' }, 503);
   await next();
 });
@@ -77,7 +71,7 @@ export function maxBytes(maxSize: number) {
   return bodyLimit({ maxSize, onError: (c) => c.json({ error: 'The request is too large.' }, 413) });
 }
 
-// Not hono's json validator: that one needs Content-Type: application/json, and the site sends text/plain to skip the CORS preflight.
+// Not hono's json validator: it needs application/json, and the site sends text/plain to skip the CORS preflight.
 export const jsonBody = createMiddleware<Env>(async (c, next) => {
   try {
     c.set('body', JSON.parse(await c.req.text()));
@@ -87,7 +81,7 @@ export const jsonBody = createMiddleware<Env>(async (c, next) => {
   await next();
 });
 
-/** Needs a signed visit token as "visit" in the body. Checked before anything touches storage or a model. */
+/** Runs before anything touches storage or a model. */
 export const requireVisit = createMiddleware<Env>(async (c, next) => {
   const { secret } = readConfig();
   if (!secret) throw new Error('Set CHAT_SECRET.');

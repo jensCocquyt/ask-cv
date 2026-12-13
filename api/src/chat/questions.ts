@@ -3,13 +3,12 @@ import type { TableClient } from '@azure/data-tables';
 import type { Outcome } from './handle';
 import type { ChatReply, Question } from './types';
 
-// The question log: every question with its reply and cost, kept for review
-// in the "questions" table, one partition per UTC day. Rows older than QUESTION_RETENTION_DAYS are purged.
+// One partition per UTC day. Rows older than QUESTION_RETENTION_DAYS are purged.
 
 /** Table storage caps a string property at 64 KiB (32K UTF-16 characters). */
 const clip = (text: string) => text.slice(0, 30_000);
 
-/** Valid JSON under the property limit: long texts are cut, and items past the limit are left out. */
+/** Long texts are cut, and items past the limit are left out. */
 function requirementsJson(requirements: ChatReply['requirements']) {
   const items = requirements.map((r) => ({ text: r.text.slice(0, 500), evidence: r.evidence }));
   while (items.length && JSON.stringify(items).length > 30_000) items.pop();

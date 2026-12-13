@@ -5,7 +5,7 @@ import { health } from './http/health';
 import { failed, jsonBody, maxBytes, perRequest, requireVisit, switchedOn, type Env, type Log } from './http/middleware';
 import { MAX_VISIT_BYTES, visit } from './http/visit';
 
-// The API as a Hono app: one Azure Function in production (functions/index.ts), a plain Node server locally (main.ts).
+// One Azure Function in production (functions/index.ts), a plain Node server locally (main.ts).
 
 /** One JSON line per entry, which Log Analytics splits into fields. */
 function line(level: string, message: string, data: unknown[]) {
@@ -18,10 +18,7 @@ export const jsonLog: Log = {
   error: (message, ...data) => console.error(line('error', message, data)),
 };
 
-/**
- * Whether a browser origin may call the API. An entry may hold one `*` for a single host label,
- * e.g. https://lemon-bush-0577d5b0f-*.eastus2.3.azurestaticapps.net for the pull request previews.
- */
+/** An entry may hold one `*` for a single host label, for the pull request previews. */
 export function originAllowed(origin: string, allowed: string[]): boolean {
   return allowed.some((entry) => {
     const parts = entry.split('*');
@@ -35,7 +32,6 @@ export function originAllowed(origin: string, allowed: string[]): boolean {
   });
 }
 
-/** ALLOWED_ORIGINS: the sites that may call the API from the browser, comma-separated. */
 export function createApp(log: Log = jsonLog, origins = (process.env.ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean)) {
   const app = new Hono<Env>();
   const origin = (requested: string) => (originAllowed(requested, origins) ? requested : null);

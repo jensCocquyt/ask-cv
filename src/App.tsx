@@ -5,7 +5,6 @@ import { useChat } from './chat/useChat';
 import { content } from './content';
 import { Cv } from './Cv';
 
-/** The CV page, and the chat docked on the right when it's open. */
 export function App() {
   const chat = useChat();
   const [open, setOpen] = useState(false);

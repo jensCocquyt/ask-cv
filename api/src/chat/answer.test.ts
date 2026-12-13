@@ -55,14 +55,18 @@ describe('prompt', () => {
     expect(text.indexOf('<earlier_conversation>')).toBeLessThan(text.indexOf('<visitor_message>'));
   });
 
-  it("names the conversation's language for a message without one", () => {
+  it('names the language to answer in when it can tell', () => {
     const history = [
       { role: 'visitor' as const, text: 'Hoe is hij buiten werk?' },
       { role: 'assistant' as const, text: 'He collects vinyl.' },
     ];
-    expect(buildUserMessage('https://be.indeed.com/viewjob?jk=1', history)).toContain('answer in Dutch');
-    expect(buildUserMessage('What does he do now?', history)).not.toContain('answer in');
-    expect(buildUserMessage('https://be.indeed.com/viewjob?jk=1', [])).not.toContain('answer in');
+    expect(buildUserMessage('Met welke cloud heeft Jens gewerkt?', [])).toContain('Answer in Dutch');
+    expect(buildUserMessage('What does he do now?', history)).toContain('Answer in English');
+    // A bare link keeps the conversation's language.
+    expect(buildUserMessage('https://be.indeed.com/viewjob?jk=1', history)).toContain('answer in Dutch, the language of the conversation');
+    expect(buildUserMessage('https://be.indeed.com/viewjob?jk=1', [])).not.toMatch(/answer in/i);
+    // German is left to the rules (it gets English), also after Dutch.
+    expect(buildUserMessage('Welche Programmiersprachen kennt Jens?', history)).not.toMatch(/answer in/i);
   });
 });
 

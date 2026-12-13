@@ -20,6 +20,15 @@ describe('the Hono server', () => {
     expect((await preflight('https://evil.example')).headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
 
+  it('keeps CORS and no-store on a 500 from a thrown error', async () => {
+    vi.stubEnv('CHAT_ENABLED', 'true');
+    vi.stubEnv('CHAT_SECRET', '');
+    const res = await app.request('/api/chat', { method: 'POST', body: '{}', headers: { Origin: 'https://jenscocquyt.dev' } });
+    expect(res.status).toBe(500);
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://jenscocquyt.dev');
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+  });
+
   it('matches one host label for a * entry, and nothing more', () => {
     const allowed = ['https://site-*.example.net'];
     expect(originAllowed('https://site-69.example.net', allowed)).toBe(true);

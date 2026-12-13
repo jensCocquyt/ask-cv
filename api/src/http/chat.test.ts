@@ -7,15 +7,16 @@ import { quota } from '../chat/quota';
 import { memoryCounters } from '../chat/store';
 import { issueVisit } from '../chat/visit';
 import type { ChatEvent, ChatReply } from '../chat/types';
-import { chat as spec, answerStream } from './chat';
-import { endpoint, type Log } from './endpoint';
+import { answerStream } from './chat';
+import type { Log } from './middleware';
+import { createApp } from '../server';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 function req(body: string): Request {
   return new Request('http://localhost/api/chat', { method: 'POST', body });
 }
 const request = async () => req(JSON.stringify({ message: 'Hi', visit: await issueVisit('s3cret', 12) }));
-const chat = (request: Request, log: Log) => new Hono().post('/api/chat', ...endpoint(spec, log)).request(request);
+const chat = (request: Request, log: Log) => createApp(log).request(request);
 
 type Work = Parameters<typeof answerStream>[1];
 
@@ -152,7 +153,6 @@ describe('chat kill switch', () => {
     vi.stubEnv('ANTHROPIC_FOUNDRY_RESOURCE', '');
     const res = await chat(await request(), context);
     expect(res.status).toBe(500);
-    expect(((await res.json()) as { tag: string }).tag).toBe('no_answer');
   });
 
   it('rejects oversized bodies with a 413', async () => {

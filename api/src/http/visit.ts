@@ -1,8 +1,11 @@
 import { readConfig } from '../chat/config';
 import { issueVisit, verifyTurnstile } from '../chat/visit';
-import type { Call, Endpoint, Reply } from './endpoint';
+import type { Context } from 'hono';
+import { ipOf, type Env } from './middleware';
 
 // POST /api/visit: { turnstile } → { visit, questions }. Runs the bot check once per visit.
+
+export const MAX_VISIT_BYTES = 4096;
 
 type Ready = ReturnType<typeof readConfig> & { secret: string; turnstileSecret: string };
 
@@ -13,22 +16,15 @@ function settings(): Ready {
   return { ...config, secret, turnstileSecret };
 }
 
-async function start({ body, ip, ready, log }: Call<Ready>): Promise<Reply> {
-  const token = (body as { turnstile?: unknown } | null)?.turnstile;
-  if (typeof token !== 'string' || !token || token.length > 2048) return [400, { error: 'Send the Turnstile token as "turnstile".' }];
+export async function visit(c: Context<Env>): Promise<Response> {
+  const ready = settings();
+  const token = (c.get('body') as { turnstile?: unknown } | null)?.turnstile;
+  if (typeof token !== 'string' || !token || token.length > 2048) return c.json({ error: 'Send the Turnstile token as "turnstile".' }, 400);
   try {
-    if (!(await verifyTurnstile(token, ip, ready.turnstileSecret))) return [403, { error: 'The bot check failed.' }];
+    if (!(await verifyTurnstile(token, ipOf(c), ready.turnstileSecret))) return c.json({ error: 'The bot check failed.' }, 403);
   } catch (err) {
-    log.error('Turnstile failed', (err as Error).message);
-    return [502, { error: 'The bot check is not available.' }];
+    c.get('log').error('Turnstile failed', (err as Error).message);
+    return c.json({ error: 'The bot check is not available.' }, 502);
   }
-  return [200, { visit: await issueVisit(ready.secret, ready.visitHours), questions: ready.quota.perVisit }];
+  return c.json({ visit: await issueVisit(ready.secret, ready.visitHours), questions: ready.quota.perVisit }, 200);
 }
-
-export const visit: Endpoint<Ready> = {
-  name: 'visit',
-  maxBytes: 4096,
-  ready: settings,
-  unavailable: { error: 'The chat is not available.' },
-  handle: start,
-};

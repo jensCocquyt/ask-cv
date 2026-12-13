@@ -28,7 +28,7 @@ export interface Degree {
   period: string;
 }
 
-export interface Content {
+interface Content {
   identity: { name: string; eyebrow: string; intro: string; spoken_languages: string[]; cv_last_updated: string };
   experience: Role[];
   skills: SkillEntry[];

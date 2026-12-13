@@ -10,7 +10,7 @@ function isDraft(value: unknown) {
   return typeof value === 'object' && value !== null && (value as { draft?: unknown }).draft === true;
 }
 
-export function withoutDrafts<T>(value: T): T {
+function withoutDrafts<T>(value: T): T {
   if (Array.isArray(value)) return value.filter((item) => !isDraft(item)).map(withoutDrafts) as T;
   if (typeof value !== 'object' || value === null) return value;
   const kept = Object.entries(value).filter(([, item]) => !isDraft(item));

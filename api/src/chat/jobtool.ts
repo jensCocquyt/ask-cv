@@ -27,7 +27,7 @@ const DESCRIPTION =
   "For a link to a job page in the visitor's message, pass that link as url, exactly as written. " +
   "When they ask to try again after a page couldn't be read, pass the link from their last message.";
 
-export interface JobFitRun {
+interface JobFitRun {
   checked?: Promise<JobFitResult>;
   pageError?: string;
 }

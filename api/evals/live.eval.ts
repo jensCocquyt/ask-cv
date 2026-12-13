@@ -146,7 +146,7 @@ function summary(label: string, rows: typeof timings): string {
   return `${label} (${rows.length}): first word median ${s(percentile(firsts, 0.5))} s, p90 ${s(percentile(firsts, 0.9))} s; whole reply median ${s(percentile(totals, 0.5))} s, p90 ${s(percentile(totals, 0.9))} s`;
 }
 
-/** Lowest share of cases that may pass their style checks before the run fails (Jens, 2026-12-10: about 3 misses in 61). */
+/** Lowest share of cases that may pass their style checks before the run fails (about 3 misses in 61). */
 const STYLE_MIN = styleMin(env.EVAL_STYLE_MIN);
 
 /** EVAL_STYLE_MIN as a share from 0 to 1; anything else (empty, a typo) keeps the default. */

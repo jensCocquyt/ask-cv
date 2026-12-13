@@ -3,7 +3,7 @@ import { Parser, type Handler } from 'htmlparser2';
 // htmlparser2 reads in one pass with no backtracking regex, so a crafted page can't hold the server.
 
 /** The same room as a vacancy pasted into the question. */
-export const MAX_JOB_TEXT = 12_000;
+const MAX_JOB_TEXT = 12_000;
 /** Less is a loading screen, a cookie wall or an empty posting. */
 const MIN_JOB_TEXT = 200;
 

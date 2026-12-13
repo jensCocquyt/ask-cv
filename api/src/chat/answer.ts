@@ -27,7 +27,7 @@ export interface Answer {
 /** Keeps how long the model took to start, null when it didn't. */
 export type TimedError = Error & { firstOutputMs?: number | null };
 
-export interface Timing {
+interface Timing {
   /** Per step, until its first output (thinking included). */
   model_first_ms: (number | null)[];
   model_step_ms: number[];

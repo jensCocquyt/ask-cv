@@ -6,7 +6,7 @@ export type VisitorMessage = { role: 'visitor'; text: string };
 export type Message = VisitorMessage | { role: 'assistant'; reply: ChatReply };
 
 /** Kept in sessionStorage, so it survives a reload. */
-export interface Visit {
+interface Visit {
   messages: Message[];
   /** "Start over" keeps it. */
   limited: boolean;

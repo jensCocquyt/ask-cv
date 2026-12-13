@@ -43,7 +43,7 @@ export interface Endpoint<T> {
 
 type Checked = { Variables: { startedAt: number; body: unknown } };
 
-export function json(status: number, body: unknown): Response {
+function json(status: number, body: unknown): Response {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 

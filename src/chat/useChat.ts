@@ -6,7 +6,7 @@ export type VisitorMessage = { role: 'visitor'; text: string };
 export type Message = VisitorMessage | { role: 'assistant'; reply: ChatReply };
 
 /** One visit: kept in sessionStorage, so it survives closing the chat and reloading the tab. */
-export interface Visit {
+interface Visit {
   messages: Message[];
   /** The function answered "Limit reached". "Start over" keeps it. */
   limited: boolean;

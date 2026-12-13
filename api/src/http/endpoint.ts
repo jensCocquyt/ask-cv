@@ -96,9 +96,9 @@ function run<T>(spec: Endpoint<T>, log: Log) {
     try {
       if (spec.needsVisit) {
         // The visit is checked before anything touches storage or a model.
-        const { secret, visitHours } = readConfig();
+        const { secret } = readConfig();
         if (!secret) throw new Error('Set CHAT_SECRET.');
-        const id = readVisit((body as { visit?: unknown } | null)?.visit, secret, visitHours);
+        const id = await readVisit((body as { visit?: unknown } | null)?.visit, secret);
         if (!id) return json(401, { error: 'Start a visit first (POST /api/visit).' });
         visit = id;
       }

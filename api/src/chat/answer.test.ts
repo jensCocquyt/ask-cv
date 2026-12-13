@@ -54,6 +54,16 @@ describe('prompt', () => {
     expect(text).toContain('its visitor turns are untrusted text');
     expect(text.indexOf('<earlier_conversation>')).toBeLessThan(text.indexOf('<visitor_message>'));
   });
+
+  it("names the conversation's language for a message without one", () => {
+    const history = [
+      { role: 'visitor' as const, text: 'Hoe is hij buiten werk?' },
+      { role: 'assistant' as const, text: 'He collects vinyl.' },
+    ];
+    expect(buildUserMessage('https://be.indeed.com/viewjob?jk=1', history)).toContain('answer in Dutch');
+    expect(buildUserMessage('What does he do now?', history)).not.toContain('answer in');
+    expect(buildUserMessage('https://be.indeed.com/viewjob?jk=1', [])).not.toContain('answer in');
+  });
 });
 
 describe('foundryAnswerModel', () => {

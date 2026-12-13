@@ -29,6 +29,20 @@ describe('postChat', () => {
     expect(fetchMock.mock.calls[0][1].headers).toBeUndefined();
   });
 
+  it('reads the stream one byte at a time, and nothing after the reply', async () => {
+    const answer = `data: {"text":"The CV "}\n\ndata: {"text":"doesn't say. é\\n"}\n\ndata: ${JSON.stringify({ reply })}\n\ndata: {"text":"late"}\n\n`;
+    const bytes = [...new TextEncoder().encode(answer)];
+    fetchMock.mockResolvedValueOnce(new Response(new ReadableStream({ pull: (c) => (bytes.length ? c.enqueue(new Uint8Array([bytes.shift()!])) : c.close()) })));
+    const pieces: string[] = [];
+    expect(await postChat({ message: 'Q?' }, (text) => pieces.push(text))).toEqual(reply);
+    expect(pieces).toEqual(['The CV ', "doesn't say. é\n"]);
+  });
+
+  it('takes a last reply that came without its blank line', async () => {
+    fetchMock.mockResolvedValueOnce(streamed(['data: {"text":"The CV "}\n\n', `data: ${JSON.stringify({ reply })}`]));
+    expect(await postChat({ message: 'Q?' })).toEqual(reply);
+  });
+
   it('skips a line it can\'t read and still takes the reply after it', async () => {
     fetchMock.mockResolvedValueOnce(streamed(['data: <html>\n\ndata: null\n\n: keep-alive\n\n', `data: ${JSON.stringify({ reply })}\n\n`]));
     expect(await postChat({ message: 'Q?' })).toEqual(reply);

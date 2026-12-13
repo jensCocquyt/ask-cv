@@ -39,10 +39,10 @@ export function originAllowed(origin: string, allowed: string[]): boolean {
 export function createApp(log: Log = jsonLog, origins = (process.env.ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean)) {
   const app = new Hono<Env>();
   const origin = (requested: string) => (originAllowed(requested, origins) ? requested : null);
+  app.use(perRequest(log));
+  app.onError(failed);
   app.use('/api/*', cors({ origin, allowMethods: ['GET', 'POST'], allowHeaders: ['Content-Type'], maxAge: 86400 }));
   app.get('/api/health', () => health());
-  app.use('/api/*', perRequest(log));
-  app.onError(failed);
   app.post('/api/visit', switchedOn, maxBytes(MAX_VISIT_BYTES), jsonBody, visit);
   app.post('/api/chat', switchedOn, maxBytes(MAX_CHAT_BYTES), jsonBody, requireVisit, chat);
   return app;

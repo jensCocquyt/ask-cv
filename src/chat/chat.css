@@ -103,6 +103,27 @@
   padding: var(--space-18) var(--space-14) var(--space-20);
   font-size: var(--size-chat);
   line-height: 1.55;
+  /* Thin and hidden until the pointer or focus is in the log, so it doesn't crowd the page scrollbar. */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.chat__log:hover,
+.chat__log:focus-within {
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+/* Older Safari has no scrollbar-color. */
+@supports not (scrollbar-color: auto) {
+  .chat__log::-webkit-scrollbar {
+    width: var(--scrollbar-size);
+  }
+  .chat__log::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: var(--radius);
+  }
+  .chat__log:hover::-webkit-scrollbar-thumb,
+  .chat__log:focus-within::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+  }
 }
 
 .bubble {

@@ -30,7 +30,7 @@ const DESCRIPTION =
   "When they ask to try again after a page couldn't be read, pass the link from their last message.";
 
 /** What a question's run of the tool left behind, for the answer and its log. */
-export interface JobFitRun {
+interface JobFitRun {
   checked?: Promise<JobFitResult>;
   pageError?: string;
 }

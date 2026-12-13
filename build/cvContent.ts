@@ -11,7 +11,7 @@ function isDraft(value: unknown) {
 }
 
 /** Drops every entry marked `draft: true`, at any depth. */
-export function withoutDrafts<T>(value: T): T {
+function withoutDrafts<T>(value: T): T {
   if (Array.isArray(value)) return value.filter((item) => !isDraft(item)).map(withoutDrafts) as T;
   if (typeof value !== 'object' || value === null) return value;
   const kept = Object.entries(value).filter(([, item]) => !isDraft(item));

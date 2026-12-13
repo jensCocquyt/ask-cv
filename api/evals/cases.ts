@@ -42,7 +42,7 @@ const ALWAYS_STYLE_NOT = [
 /** A style failure (and the judge's, see live.eval.ts) lowers the style score; any other failure fails the case. */
 export const isStyle = (failure: string) => /^(style|style_not|unsupported):/.test(failure);
 
-export const CASES_FILE = path.resolve(__dirname, 'cases.yaml');
+const CASES_FILE = path.resolve(__dirname, 'cases.yaml');
 export const CONTENT_FILE = path.resolve(__dirname, '../../docs/content.json');
 
 export function loadCases(file = CASES_FILE): EvalCase[] {

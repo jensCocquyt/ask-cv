@@ -121,14 +121,11 @@ export function buildUserMessage(message: string, history: Turn[]): string {
 
 const LANG_NAMES: Record<Lang, string> = { en: 'English', nl: 'Dutch' };
 
-// Said outright: the English rules, tool results and job pages otherwise pull the answer to English.
+// Said outright for a bare link: the English tool result or job page otherwise pulls the answer to English.
 function languageNote(message: string, history: Turn[]): string | null {
-  // A pasted text (a vacancy) may be in another language than the question around it.
-  if (!isLinkMessage(message)) return null;
-  const own = languageOf(message);
-  if (own) return `Answer in ${LANG_NAMES[own]}, unless the visitor asks you to speak another language.`;
-  // Words the guess can't place (German, a name) are left to the rules.
+  // A message with words of its own is left to the rules.
   if (/\p{L}/u.test(message.replace(LINK, ''))) return null;
+  // Pasted texts (a vacancy) are skipped: they may be in another language than the conversation.
   const told = history.filter((t) => t.role === 'visitor' && isLinkMessage(t.text)).map((t) => languageOf(t.text));
   const lang = told.filter((l) => l !== null).at(-1);
   return lang ? `The visitor's message has no words of its own: answer in ${LANG_NAMES[lang]}, the language of the conversation.` : null;

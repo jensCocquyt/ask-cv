@@ -55,26 +55,23 @@ describe('prompt', () => {
     expect(text.indexOf('<earlier_conversation>')).toBeLessThan(text.indexOf('<visitor_message>'));
   });
 
-  it('names the language to answer in when it can tell', () => {
+  it("names the conversation's language for a bare link", () => {
     const history = [
       { role: 'visitor' as const, text: 'Hoe is hij buiten werk?' },
       { role: 'assistant' as const, text: 'He collects vinyl.' },
     ];
-    expect(buildUserMessage('Met welke cloud heeft Jens gewerkt?', [])).toContain('Answer in Dutch');
-    expect(buildUserMessage('What does he do now?', history)).toContain('Answer in English');
-    // A bare link keeps the conversation's language.
-    expect(buildUserMessage('https://be.indeed.com/viewjob?jk=1', history)).toContain('answer in Dutch, the language of the conversation');
-    expect(buildUserMessage('https://be.indeed.com/viewjob?jk=1', [])).not.toMatch(/answer in/i);
-    // German is left to the rules (it gets English), also after Dutch.
-    expect(buildUserMessage('Welche Programmiersprachen kennt Jens?', history)).not.toMatch(/answer in/i);
-    // So is a pasted text: a Dutch vacancy can come with an English question.
+    const link = 'https://be.indeed.com/viewjob?jk=1';
+    expect(buildUserMessage(link, history)).toContain('answer in Dutch, the language of the conversation');
+    expect(buildUserMessage(link, [])).not.toContain('answer in');
+    // A message with words of its own is left to the rules.
+    expect(buildUserMessage('What does he do now?', history)).not.toContain('answer in');
+    // A pasted Dutch vacancy doesn't set the language of an English conversation.
     const vacancy = `Would he fit this?\n\n${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}`;
-    expect(buildUserMessage(vacancy, [])).not.toMatch(/answer in/i);
     const pasted = [
       { role: 'visitor' as const, text: 'What does he do now?' },
       { role: 'visitor' as const, text: vacancy },
     ];
-    expect(buildUserMessage('https://be.indeed.com/viewjob?jk=1', pasted)).toContain('answer in English, the language of the conversation');
+    expect(buildUserMessage(link, pasted)).toContain('answer in English, the language of the conversation');
   });
 });
 

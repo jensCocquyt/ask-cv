@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { TimedError, AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
@@ -35,13 +36,19 @@ export interface Asked {
 
 /** Validates the body, and throws with the reason a 400 gives. Earlier turns are never taken from it. */
 export function parseRequest(body: unknown, limits: ChatConfig['limits']): Asked {
-  const { message, conversation = 0 } = (body ?? {}) as Record<string, unknown>;
-  if (typeof message !== 'string' || !message.trim()) throw new Error('"message" must be a non-empty string.');
-  if (message.length > limits.messageChars) throw new Error(`"message" is longer than ${limits.messageChars} characters.`);
-  if (!Number.isInteger(conversation) || (conversation as number) < 0 || (conversation as number) > MAX_CONVERSATION) {
-    throw new Error(`"conversation" must be a whole number from 0 to ${MAX_CONVERSATION}.`);
-  }
-  return { message: message.trim(), conversation: conversation as number };
+  const empty = '"message" must be a non-empty string.';
+  const conversation = `"conversation" must be a whole number from 0 to ${MAX_CONVERSATION}.`;
+  const schema = z.object({
+    message: z
+      .string(empty)
+      .refine((message) => message.trim(), empty)
+      .max(limits.messageChars, `"message" is longer than ${limits.messageChars} characters.`),
+    conversation: z.number(conversation).int(conversation).min(0, conversation).max(MAX_CONVERSATION, conversation).default(0),
+  });
+  const isObject = typeof body === 'object' && body !== null && !Array.isArray(body);
+  const parsed = schema.safeParse(isObject ? body : {});
+  if (!parsed.success) throw new Error(parsed.error.issues[0].message);
+  return { message: parsed.data.message.trim(), conversation: parsed.data.conversation };
 }
 
 export interface Outcome {

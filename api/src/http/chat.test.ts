@@ -1,3 +1,4 @@
+import { Hono } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { foundryAnswerModel } from '../chat/answer';
 import { readConfig } from '../chat/config';
@@ -6,21 +7,47 @@ import { quota } from '../chat/quota';
 import { memoryCounters } from '../chat/store';
 import { issueVisit } from '../chat/visit';
 import type { ChatEvent, ChatReply } from '../chat/types';
-import { chat, answerStream } from './chat';
+import { chat as spec, answerStream } from './chat';
+import { endpoint, type Log } from './endpoint';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 function req(body: string): Request {
   return new Request('http://localhost/api/chat', { method: 'POST', body });
 }
 const request = () => req(JSON.stringify({ message: 'Hi', visit: issueVisit('s3cret') }));
+const chat = (request: Request, log: Log) => new Hono().post('/api/chat', ...endpoint(spec, log)).request(request);
+
+type Work = Parameters<typeof answerStream>[1];
+
+function streamed(work: Work) {
+  return new Hono().get('/', (c) => answerStream(c, work, context)).request('/');
+}
+
+async function eventsIn(res: Response): Promise<ChatEvent[]> {
+  const text = await res.text();
+  return text.split('\n\n').filter(Boolean).map((event) => JSON.parse(event.replace(/^data: /, '')));
+}
 
 describe('answerStream', () => {
   const reply: ChatReply = { tag: 'not_in_cv', answer: "The CV doesn't say.", requirements: [], suggestions: [] };
 
-  async function eventsOf(work: Parameters<typeof answerStream>[0]): Promise<ChatEvent[]> {
-    const text = await new Response(answerStream(work, context) as unknown as BodyInit).text();
-    return text.split('\n\n').filter(Boolean).map((event) => JSON.parse(event.replace(/^data: /, '')));
+  async function eventsOf(work: Work): Promise<ChatEvent[]> {
+    return eventsIn(await streamed(work));
   }
+
+  it('sends server-sent events that proxies pass on as they are written', async () => {
+    const res = await streamed(async () => ({ reply, saved: undefined }));
+    expect(res.headers.get('Content-Type')).toBe('text/event-stream');
+    expect(res.headers.get('Cache-Control')).toBe('no-store, no-transform');
+    expect(await res.text()).toBe(`data: ${JSON.stringify({ reply })}\n\n`);
+  });
+
+  it('ends the stream only once the bookkeeping is saved', async () => {
+    let saved = false;
+    const res = await streamed(async () => ({ reply, saved: new Promise((resolve) => setTimeout(resolve, 20)).then(() => (saved = true)) }));
+    await res.text();
+    expect(saved).toBe(true);
+  });
 
   it('sends the text as it is written, then the reply', async () => {
     const events = await eventsOf(async (onText) => {
@@ -41,14 +68,15 @@ describe('answerStream', () => {
 
   it('finishes the work when the visitor has left', async () => {
     let done = false;
-    const stream = answerStream(async (onText) => {
+    const res = await streamed(async (onText) => {
       await new Promise((resolve) => setTimeout(resolve, 5));
       onText('late');
       done = true;
       return { reply, saved: undefined };
-    }, context);
-    stream.destroy(new Error('gone'));
+    });
+    await res.body!.cancel();
     await vi.waitFor(() => expect(done).toBe(true));
+    expect(context.warn).toHaveBeenCalledWith('the answer stream broke');
   });
 });
 
@@ -81,9 +109,7 @@ describe('a streamed answer, from the model to the browser', () => {
       history: { read: async () => [], add: async () => {} },
       log: () => {},
     };
-    const stream = answerStream((onText) => answerQuestion({ message: 'Name?', conversation: 0 }, deps, onText), context);
-    const text = await new Response(stream as unknown as BodyInit).text();
-    return text.split('\n\n').filter(Boolean).map((event) => JSON.parse(event.replace(/^data: /, '')));
+    return eventsIn(await streamed((onText) => answerQuestion({ message: 'Name?', conversation: 0 }, deps, onText)));
   }
 
   it('sends the answer in pieces that add up to it, then the checked reply', async () => {

@@ -1,17 +1,32 @@
-import { Readable } from 'node:stream';
+import { Hono } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { issueVisit } from '../chat/visit';
-import { endpoint, ipHop, once } from './endpoint';
+import { endpoint, ipHop, once, type Endpoint, type Log } from './endpoint';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 function req(body: string): Request {
   return new Request('http://localhost/api/t', { method: 'POST', body });
 }
 
-function spec(over: Partial<Parameters<typeof endpoint<number>>[0]> = {}) {
+function spec(over: Partial<Endpoint<number>> = {}) {
   const ready = vi.fn(() => 1);
   const handle = vi.fn(async () => [200, { ok: true }] as [number, unknown]);
-  return { ready, handle, handler: endpoint({ name: 't', maxBytes: 1000, needsVisit: true, ready, handle, unavailable: { error: 'down' }, ...over }) };
+  const full: Endpoint<number> = { name: 't', maxBytes: 1000, needsVisit: true, ready, handle, unavailable: { error: 'down' }, ...over };
+  const handler = async (request: Request, log: Log) => new Hono().post('/api/t', ...endpoint(full, log)).request(request);
+  return { ready, handle, handler };
+}
+
+function chunked(chunks: string[], length?: number) {
+  let read = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (read === chunks.length) return controller.close();
+      controller.enqueue(new TextEncoder().encode(chunks[read++]));
+    },
+  }, { highWaterMark: 0 });
+  const headers = length === undefined ? undefined : { 'content-length': String(length) };
+  const request = new Request('http://localhost/api/t', { method: 'POST', body, headers, duplex: 'half' } as RequestInit);
+  return { request, read: () => read };
 }
 
 describe('once', () => {
@@ -71,6 +86,33 @@ describe('endpoint', () => {
     expect(ready).not.toHaveBeenCalled();
   });
 
+  it('refuses a declared length over the cap without reading the body', async () => {
+    on();
+    const { handler } = spec({ needsVisit: false });
+    const r = chunked(['{}'], 5000);
+    const res = await handler(r.request, context);
+    expect(res.status).toBe(413);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(await res.json()).toEqual({ error: 'The request is too large.' });
+    expect(r.read()).toBe(0);
+  });
+
+  it('stops reading a chunked body once it passes the cap', async () => {
+    on();
+    const { handler } = spec({ needsVisit: false });
+    const r = chunked(['x'.repeat(600), 'x'.repeat(600), 'x'.repeat(600)]);
+    expect((await handler(r.request, context)).status).toBe(413);
+    expect(r.read()).toBeLessThan(3);
+  });
+
+  it('counts bytes, not characters', async () => {
+    on();
+    const { handler, handle } = spec({ needsVisit: false, maxBytes: 7 });
+    expect((await handler(chunked(['"', 'é'.repeat(3), '"']).request, context)).status).toBe(413);
+    expect((await handler(chunked(['"é', 'é"']).request, context)).status).toBe(200);
+    expect(handle.mock.calls[0][0].body).toBe('éé');
+  });
+
   it('checks the visit before setup or the handler run', async () => {
     on();
     const { handler, ready, handle } = spec();
@@ -91,10 +133,10 @@ describe('endpoint', () => {
     expect(handle.mock.calls[0][0].visit).toBe(visit.split('.')[0]);
   });
 
-  it('sends a stream from the handler as server-sent events', async () => {
+  it('passes a Response from the handler through as it is', async () => {
     on();
-    const lines = Readable.from([Buffer.from('data: {"text":"Hi"}\n\n')]);
-    const { handler } = spec({ needsVisit: false, handle: async () => lines });
+    const stream = new Response('data: {"text":"Hi"}\n\n', { headers: { 'Content-Type': 'text/event-stream' } });
+    const { handler } = spec({ needsVisit: false, handle: async () => stream });
     const res = await handler(req('{}'), context);
     expect(res.status).toBe(200);
     expect(res.headers.get('Content-Type')).toBe('text/event-stream');

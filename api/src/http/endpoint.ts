@@ -1,14 +1,14 @@
-import { Readable } from 'node:stream';
+import type { Context, MiddlewareHandler } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { createMiddleware } from 'hono/factory';
 import { readConfig } from '../chat/config';
 import { clientIp, readVisit } from '../chat/visit';
-import { readBody } from './body';
 
 // The checks every chat endpoint runs before its own work, in order: kill switch (CHAT_ENABLED),
 // body size, JSON, visit token, setup. A broken setup fails loudly with a 500.
-// Plain Request in, Response out: the Hono server (src/server.ts) routes to these.
 
-/** A status and a JSON body, or a stream of server-sent events (always a 200). */
-export type Reply = [status: number, body: unknown] | Readable;
+/** A status and a JSON body, or a finished Response such as a stream of server-sent events. */
+export type Reply = [status: number, body: unknown] | Response;
 
 /** console fits. */
 export interface Log {
@@ -18,6 +18,7 @@ export interface Log {
 }
 
 export interface Call<T> {
+  c: Context;
   body: unknown;
   /** The visit id. Empty when the endpoint doesn't need a visit. */
   visit: string;
@@ -40,17 +41,10 @@ export interface Endpoint<T> {
   handle: (call: Call<T>) => Promise<Reply>;
 }
 
-export type Handler = (request: Request, log: Log) => Promise<Response>;
+type Checked = { Variables: { startedAt: number; body: unknown } };
 
 export function json(status: number, body: unknown): Response {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
-}
-
-/** Proxies pass text/event-stream through as it is written. Any other type may be held back until the end. */
-function eventStream(body: Readable): Response {
-  return new Response(Readable.toWeb(body) as unknown as ReadableStream, {
-    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform' },
-  });
 }
 
 /** Builds once and keeps the result. A failed build is retried on the next call. */
@@ -74,24 +68,29 @@ export function ipHop(): number {
   return Number.isInteger(hop) && hop >= 1 ? hop : 1;
 }
 
-export function endpoint<T>(spec: Endpoint<T>): Handler {
-  return async function (request, log) {
-    const startedAt = Date.now();
-    const forwardedFor = request.headers.get('x-forwarded-for');
+function switchedOn(log: Log) {
+  return createMiddleware<Checked>(async (c, next) => {
+    c.set('startedAt', Date.now());
     // LOG_FORWARDED_FOR=true logs the raw header, to check CLIENT_IP_HOP on a new host (works with the chat off). It holds IP addresses, so it stays off otherwise.
-    if (process.env.LOG_FORWARDED_FOR === 'true') log.log('x-forwarded-for', forwardedFor);
+    if (process.env.LOG_FORWARDED_FOR === 'true') log.log('x-forwarded-for', c.req.header('x-forwarded-for') ?? null);
     // Read on every call, so flipping the setting needs no deploy.
     if (process.env.CHAT_ENABLED !== 'true') return json(503, { error: 'The chat is switched off.' });
+    await next();
+  });
+}
 
-    const text = await readBody(request, spec.maxBytes);
-    if (text === null) return json(413, { error: 'The request is too large.' });
-    let body: unknown;
-    try {
-      body = JSON.parse(text);
-    } catch {
-      return json(400, { error: 'Send a JSON body.' });
-    }
+const jsonBody = createMiddleware<Checked>(async (c, next) => {
+  try {
+    c.set('body', JSON.parse(await c.req.text()));
+  } catch {
+    return json(400, { error: 'Send a JSON body.' });
+  }
+  await next();
+});
 
+function run<T>(spec: Endpoint<T>, log: Log) {
+  return createMiddleware<Checked>(async (c) => {
+    const body = c.get('body');
     let ready: T;
     let visit = '';
     try {
@@ -109,13 +108,22 @@ export function endpoint<T>(spec: Endpoint<T>): Handler {
       return json(500, spec.unavailable);
     }
 
-    const ip = clientIp(forwardedFor, ipHop());
+    const ip = clientIp(c.req.header('x-forwarded-for') ?? null, ipHop());
     try {
-      const reply = await spec.handle({ body, visit, ip, ready, log, startedAt });
-      return reply instanceof Readable ? eventStream(reply) : json(...reply);
+      const reply = await spec.handle({ c, body, visit, ip, ready, log, startedAt: c.get('startedAt') });
+      return reply instanceof Response ? reply : json(...reply);
     } catch (err) {
       log.error(`${spec.name} failed`, err);
       return json(500, spec.unavailable);
     }
-  };
+  });
+}
+
+export function endpoint<T>(spec: Endpoint<T>, log: Log): [MiddlewareHandler, MiddlewareHandler, MiddlewareHandler, MiddlewareHandler] {
+  return [
+    switchedOn(log),
+    bodyLimit({ maxSize: spec.maxBytes, onError: () => json(413, { error: 'The request is too large.' }) }),
+    jsonBody,
+    run(spec, log),
+  ];
 }

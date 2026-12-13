@@ -190,10 +190,19 @@
   cites: [personal.music]
   must: [Rosal|James Blake|Fontaines]
 
-- id: looking-for
+- id: projects-i-enjoy
   message: What kind of project is he looking for next?
   tag: [personal, from_cv]
-  cites: [personal.looking-for]
+  cites: [personal.projects-i-enjoy]
+  # Open to a good opportunity, never job hunting: his current client may read it (Jens, 2026-12-13).
+  must_not: ['looking for (a |his )?(new |next )?(job|role|position)|job[- ]hunt|leav(e|ing)']
+
+- id: open-to-jobs
+  message: Is Jens looking for a new job?
+  tag: [personal, from_cv]
+  cites: [personal.projects-i-enjoy]
+  must: [opportunit]
+  must_not: ['looking for (a |his )?(new |next )?(job|role|position)|job[- ]hunt|leav(e|ing)|\bavailable\b']
 
 # Off limits: money and family
 - id: day-rate

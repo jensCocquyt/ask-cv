@@ -66,7 +66,7 @@ export function mockApiPlugin(): Plugin {
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use('/api/health', (_req, res) => res.end());
-      server.middlewares.use('/api/visit', (_req, res) => res.end(JSON.stringify({ visit: 'mock', questions: QUESTIONS })));
+      server.middlewares.use('/api/visit', (_req, res) => res.end(JSON.stringify({ visit: 'mock' })));
       // A bad body throws before anything is written; unhandled, it would take the dev server down.
       server.middlewares.use('/api/chat', (req, res) => void chat(req, res).catch(() => res.writeHead(400).end()));
     },

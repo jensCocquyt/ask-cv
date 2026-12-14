@@ -8,11 +8,8 @@ export type Message = VisitorMessage | { role: 'assistant'; reply: ChatReply };
 /** Kept in sessionStorage, so it survives a reload. */
 interface Visit {
   messages: Message[];
-  /** "Start over" keeps the visit limit; a pause (per-IP or daily limit) ends with "Start over" or a reload. */
-  limited: boolean;
-  paused?: boolean;
-  /** Which limit it was, in the API's words. */
-  limitNote?: string;
+  /** Set by a limit reply, with its text. A visit limit lasts; a pause (per-IP or daily limit) ends with "Start over" or a reload. */
+  stopped?: { tag: 'limit' | 'paused'; note: string };
   pending: boolean;
   writing: string;
   /** Counts up on "Start over". */
@@ -24,18 +21,24 @@ type Action = { type: 'ask'; question?: VisitorMessage } | { type: 'text'; text:
 const KEY = 'ask-jens.visit';
 
 export function loadVisit(): Visit {
-  const empty = { messages: [], limited: false, pending: false, writing: '', conversation: 0 };
+  const empty = { messages: [], pending: false, writing: '', conversation: 0 };
   try {
     const saved: Visit | null = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
     if (!saved || !Array.isArray(saved.messages) || !saved.messages.every(isMessage)) return empty;
+    const stopped = lasting(saved.stopped);
     // A reload while waiting lost the reply: show it as failed, so "Try again" picks the question up.
-    const lost = (!saved.limited || saved.paused) && saved.messages.at(-1)?.role === 'visitor';
+    const lost = !stopped && saved.messages.at(-1)?.role === 'visitor';
+    const messages: Message[] = lost ? [...saved.messages, { role: 'assistant', reply: noAnswer }] : saved.messages;
     const conversation = Number.isInteger(saved.conversation) ? saved.conversation : 0;
-    const limit = saved.paused ? { limited: false, paused: false, limitNote: undefined } : {};
-    return { ...saved, ...limit, conversation, pending: false, writing: '', messages: lost ? [...saved.messages, { role: 'assistant', reply: noAnswer }] : saved.messages };
+    return { messages, stopped, conversation, pending: false, writing: '' };
   } catch {
     return empty;
   }
+}
+
+/** Only a visit limit outlasts a reload or "Start over". */
+function lasting(stopped: Visit['stopped']): Visit['stopped'] {
+  return stopped?.tag === 'limit' && typeof stopped.note === 'string' ? stopped : undefined;
 }
 
 function isMessage(m: Message) {
@@ -66,17 +69,17 @@ function reduce(visit: Visit, action: Action): Visit {
     case 'reply':
       // The limit message is the panel's own, shown once below the conversation.
       if (action.reply.tag === 'limit' || action.reply.tag === 'paused') {
-        return { ...visit, pending: false, writing: '', limited: true, paused: action.reply.tag === 'paused', limitNote: action.reply.answer };
+        return { ...visit, pending: false, writing: '', stopped: { tag: action.reply.tag, note: action.reply.answer } };
       }
       return { ...visit, pending: false, writing: '', messages: [...visit.messages, { role: 'assistant', reply: action.reply }] };
     case 'reset':
-      return { ...visit, ...(visit.paused && { limited: false, paused: false, limitNote: undefined }), messages: [], writing: '', conversation: visit.conversation + 1 };
+      return { ...visit, stopped: lasting(visit.stopped), messages: [], writing: '', conversation: visit.conversation + 1 };
   }
 }
 
 /** With no question, retries the last one. */
 async function ask(visit: Visit, dispatch: Dispatch<Action>, question?: VisitorMessage) {
-  if (visit.pending || visit.limited) return;
+  if (visit.pending || visit.stopped) return;
   const messages = question ? [...visit.messages, question] : withoutFailedReply(visit.messages);
   const last = messages.at(-1);
   if (last?.role !== 'visitor') return;

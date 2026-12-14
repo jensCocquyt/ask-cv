@@ -30,8 +30,7 @@ describe('POST /api/visit', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ success: true })));
     const res = await visit(req({ turnstile: 't' }), context);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { visit: string; questions: number };
-    expect(body.questions).toBe(30);
+    const body = (await res.json()) as { visit: string };
     expect(await readVisit(body.visit, 's3cret')).not.toBeNull();
   });
 

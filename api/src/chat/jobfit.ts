@@ -60,7 +60,12 @@ export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], 
     } catch (err) {
       const error = err instanceof Error ? `${err.name}: ${err.message}`.slice(0, 300) : String(err);
       // A failed call may still be billed, and its usage isn't reported: it is counted at its most.
-      const usage = { input_tokens: system.length + vacancy.length, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: config.maxTokens };
+      const usage = {
+        input_tokens: system.length + vacancy.length,
+        cached_input_tokens: 0,
+        cache_write_tokens: 0,
+        output_tokens: config.maxTokens,
+      };
       return { requirements: null, error, usage };
     }
   };

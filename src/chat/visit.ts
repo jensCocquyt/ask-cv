@@ -1,7 +1,6 @@
-import { QUESTIONS_PER_VISIT } from './copy';
 import { apiUrl } from './apiUrl';
 
-// POST /api/visit { turnstile } → { visit, questions }. A 401 on a question means the visit expired.
+// POST /api/visit { turnstile } → { visit }. A 401 on a question means the visit expired.
 
 interface Turnstile {
   render(el: HTMLElement, options: Record<string, unknown>): string;
@@ -15,7 +14,6 @@ declare global {
 }
 
 const KEY = 'ask-jens.token';
-const QUESTIONS_KEY = 'ask-jens.questions';
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 // An Invisible widget's key; locally Cloudflare's test key, which always passes.
 const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || (import.meta.env.PROD ? '' : '1x00000000000000000000BB');
@@ -79,24 +77,14 @@ async function newVisit(): Promise<string> {
     body: JSON.stringify({ turnstile }),
   });
   if (!res.ok) throw new Error(`POST /api/visit: ${res.status}`);
-  const { visit, questions } = (await res.json()) as { visit: string; questions?: number };
+  const { visit } = (await res.json()) as { visit: string };
   token = visit;
   try {
     sessionStorage.setItem(KEY, visit);
-    if (questions) sessionStorage.setItem(QUESTIONS_KEY, String(questions));
   } catch {
     // Without storage the token lasts until the tab reloads.
   }
   return visit;
-}
-
-/** The limit /api/visit reported, or content.json's number. */
-export function questionsPerVisit(): number {
-  try {
-    return Number(sessionStorage.getItem(QUESTIONS_KEY)) || QUESTIONS_PER_VISIT;
-  } catch {
-    return QUESTIONS_PER_VISIT;
-  }
 }
 
 function stored(): string | null {

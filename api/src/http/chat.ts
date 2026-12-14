@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 import { stream } from 'hono/streaming';
 import { foundryAnswerModel } from '../chat/answer';
 import { loggedFetch } from '../chat/calls';
-import { readConfig } from '../chat/config';
+import { requiredConfig } from '../chat/config';
 import { loadContent } from '../chat/content';
 import { buildSystemPrompt } from '../chat/prompt';
 import { answerQuestion, noAnswer, parseRequest, questionDeadline, type Answered, type Asked, type ChatDeps, type OnText } from '../chat/handle';
@@ -13,7 +13,7 @@ import type { TableClient } from '@azure/data-tables';
 import { openTable, tableCounters, type Counters } from '../chat/store';
 import type { ChatEvent } from '../chat/types';
 import { hashIp } from '../chat/visit';
-import { ipOf, once, type Env, type Log } from './middleware';
+import { ipOf, jsonLog, once, type Env, type Log } from './middleware';
 
 // Old rows are purged by the nightly workflow (purge-questions.yml).
 
@@ -26,16 +26,15 @@ type Ready = Omit<ChatDeps, 'log' | 'quota' | 'record' | 'history'> & {
 
 /** A missing setting or content.json throws here. */
 async function build(): Promise<Ready> {
-  const config = readConfig();
+  const config = requiredConfig('storage', 'secret');
   const content = loadContent();
-  if (!config.storage || !config.secret) throw new Error('Set STORAGE_ACCOUNT_URL (or STORAGE_CONNECTION_STRING) and CHAT_SECRET.');
   const { storage } = config;
   const [counters, questions, turns] = await Promise.all(['counters', 'questions', 'turns'].map((name) => openTable(storage, name)));
   return {
     config,
     content,
     systemChars: buildSystemPrompt(content).length,
-    answer: foundryAnswerModel(config.answer, content, loggedFetch((message, data) => console.warn(JSON.stringify({ level: 'warn', message, data })))),
+    answer: foundryAnswerModel(config.answer, content, loggedFetch(jsonLog.warn)),
     counters: tableCounters(counters),
     questions,
     turns,

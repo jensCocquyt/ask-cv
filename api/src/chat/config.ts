@@ -70,3 +70,17 @@ export function readConfig(env: Env = process.env) {
 }
 
 export type ChatConfig = ReturnType<typeof readConfig>;
+
+const REQUIRED = {
+  storage: 'STORAGE_ACCOUNT_URL (or STORAGE_CONNECTION_STRING)',
+  secret: 'CHAT_SECRET',
+  turnstileSecret: 'TURNSTILE_SECRET_KEY',
+} as const;
+
+/** readConfig, throwing for each of these settings that is missing. */
+export function requiredConfig<K extends keyof typeof REQUIRED>(...keys: K[]): ChatConfig & Record<K, string> {
+  const config = readConfig();
+  const missing = keys.filter((key) => !config[key]);
+  if (missing.length) throw new Error(`Set ${missing.map((key) => REQUIRED[key]).join(' and ')}.`);
+  return config as ChatConfig & Record<K, string>;
+}

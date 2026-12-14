@@ -1,5 +1,5 @@
 import { createHmac, randomUUID } from 'node:crypto';
-import { sign as jwtSign, verify } from 'hono/jwt';
+import { sign, verify } from 'hono/jwt';
 
 // The bot check runs once per visit; every chat request carries the signed token.
 
@@ -13,12 +13,10 @@ export async function verifyTurnstile(token: string, ip: string | undefined, sec
   return ((await res.json()) as { success?: unknown }).success === true;
 }
 
-const sign = (secret: string, data: string) => createHmac('sha256', secret).update(data).digest('base64url');
-
 /** A signed JWT (HS256) whose subject is the visit id. It expires after `hours`. */
 export async function issueVisit(secret: string, hours: number, now = Date.now()): Promise<string> {
   const iat = Math.floor(now / 1000);
-  return jwtSign({ sub: randomUUID(), iat, exp: iat + hours * 3600 }, secret, 'HS256');
+  return sign({ sub: randomUUID(), iat, exp: iat + hours * 3600 }, secret, 'HS256');
 }
 
 /** Null when the token is forged or expired. */
@@ -32,7 +30,7 @@ export async function readVisit(token: unknown, secret: string): Promise<string 
   }
 }
 
-/** The Function App appends the client last, with a port (measured 2026-12-04). Earlier entries can be forged. */
+/** The Function App appends the client last, with a port (measured). Earlier entries can be forged. */
 export function clientIp(forwardedFor: string | null, fromEnd = 1): string | undefined {
   const hops = forwardedFor?.split(',').map((hop) => hop.trim()).filter(Boolean) ?? [];
   // A single entry is what the one hop in front saw (run locally).
@@ -44,4 +42,4 @@ export function clientIp(forwardedFor: string | null, fromEnd = 1): string | und
 }
 
 /** IP addresses are only stored as a keyed hash. */
-export const hashIp = (ip: string, secret: string) => sign(secret, `ip:${ip}`).slice(0, 32);
+export const hashIp = (ip: string, secret: string) => createHmac('sha256', secret).update(`ip:${ip}`).digest('base64url').slice(0, 32);

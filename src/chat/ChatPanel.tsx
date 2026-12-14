@@ -154,7 +154,7 @@ function Reply({ reply, question, latest, onRetry, onAsk }: ReplyProps) {
   return (
     <AssistantMessage>
       <Markdown text={reply.answer} />
-      {reply.requirements.length > 0 && <Requirements items={reply.requirements} lang={guessLanguage([reply.answer])} />}
+      {reply.requirements.length > 0 && <Requirements items={reply.requirements} lang={guessLanguage([reply.requirements.map((r) => r.text).join(' '), reply.answer])} />}
       {reply.tag === 'not_in_cv' && <a href={mailto('A question from your site', question)}>Send Jens this question</a>}
       {reply.tag === 'no_answer' && latest && (
         <button type="button" className="chat__retry" onClick={onRetry}>

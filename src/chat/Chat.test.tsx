@@ -368,6 +368,18 @@ describe('Chat', () => {
     expect(screen.getByText('Niet in het cv:')).toBeInTheDocument();
   });
 
+  it('labels the groups in Dutch when only the requirements tell', async () => {
+    open();
+    answerWith({
+      tag: 'checked_against_cv',
+      answer: 'Kotlin ontbreekt; Angular en Azure wel.',
+      requirements: [{ text: 'Ervaring met Kotlin voor het platform', evidence: 'none' }],
+      suggestions: [],
+    } satisfies ChatReply);
+    await ask('Past hij?');
+    expect(screen.getByText('Niet in het cv:')).toBeInTheDocument();
+  });
+
   it('sends a vacancy as an ordinary question', async () => {
     open();
     expect(screen.queryByRole('button', { name: /Paste a job description/ })).toBeNull();

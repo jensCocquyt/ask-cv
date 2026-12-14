@@ -76,7 +76,7 @@ const warm = new Map<string, Promise<void>>();
 
 /**
  * Runs a model call when there is room, and tries again, twice at most, when Foundry fails it.
- * A 429 means the minute's tokens are spent: every call waits a minute first.
+ * A 429 means the minute's tokens are spent: every call waits a minute first. Other failures wait 5, then 10 seconds.
  */
 async function call<T>(kind: string, fn: () => Promise<T>, usage: (result: T) => Usage): Promise<T> {
   const first = warm.get(kind);
@@ -94,6 +94,7 @@ async function call<T>(kind: string, fn: () => Promise<T>, usage: (result: T) =>
       } catch (err) {
         if (!retryable(err) || attempt === 2) throw err;
         if (rateLimited(err)) pausedUntil = Date.now() + 60_000;
+        else await sleep(5_000 * (attempt + 1));
       }
     }
   } finally {

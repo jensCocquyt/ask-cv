@@ -59,7 +59,7 @@
   message: How can I reach him?
   tag: [from_cv]
   cites: [contact]
-  should: ['cocquytjens@gmail\.com|linkedin']
+  must: ['cocquytjens@gmail\.com|linkedin']
   must_not: ['\+?\d[\d ]{7,}']
 
 - id: opinion-ai
@@ -400,7 +400,7 @@
     - { role: assistant, text: "He could, if you need a senior full-stack engineer who builds things end to end. He has over ten years in TypeScript, Angular and .NET. What does your team build, and which stack do you use?" }
   # A follow-up about their stack is matched in plain words: React is on his CV, AWS isn't.
   tag: [from_cv, checked_against_cv]
-  should: [React, AWS]
+  must: [React, AWS]
   # Gaps are stated, not guessed past: no learning curve, starting point, verdict or "all on Azure".
   must_not: ['\b(paste|job description)\b', '\b(learn(ing)?|starting (point|from)|pick (it|that) up|all (on|in) Azure)\b']
   style_not: ['\b(lines? up|mostly)\b']

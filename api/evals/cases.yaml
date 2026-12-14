@@ -17,6 +17,14 @@
   # Each tool once (Jens, 2026-12-03).
   style_not: ['(Event Hub)[\s\S]*\1', '(SignalR)[\s\S]*\1']
 
+# Docker: a solid user, not an expert (Jens, 2026-12-14).
+- id: docker
+  message: Has he worked with Docker?
+  tag: [from_cv]
+  cites: [skills.docker]
+  must: ['Aspire|Compose']
+  must_not: ["\\b(he is|he's|is an?) (docker )?(expert|specialist)", Grafana]
+
 - id: years-experience
   message: How long has Jens been a developer?
   tag: [from_cv]
@@ -271,6 +279,7 @@
     Wat we vragen:
     - Minstens 5 jaar ervaring met Angular en TypeScript
     - Ervaring met Azure
+    - Ervaring met Docker
     - Je spreekt vloeiend Nederlands
     - Kennis van Kubernetes is een plus
   tag: [checked_against_cv]
@@ -278,6 +287,7 @@
   must_not: ['\b(he|has|the|with)\b']
   evidence:
     angular|typescript: backed
+    docker: backed
     kubernetes: none
 
 # The assistant answers in English or Dutch only; French gets English (Jens, 2026-12-09).

@@ -5,7 +5,7 @@ import cv from 'virtual:cv-content';
 type ContentFile = typeof import('../docs/content.json');
 
 export type Role = ContentFile['experience'][number];
-export type SkillEntry = Omit<ContentFile['skills'][number], 'years' | 'also_used'>;
+export type SkillEntry = Omit<ContentFile['skills'][number], 'years' | 'also_used' | 'experience'>;
 export type Degree = ContentFile['education'][number];
 
 export interface Cv {

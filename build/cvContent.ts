@@ -24,7 +24,7 @@ const FIELDS: Record<string, string[]> = {
 };
 
 // Only the assistant reads these.
-const ASSISTANT_ONLY: Record<string, string[]> = { skills: ['years', 'also_used'] };
+const ASSISTANT_ONLY: Record<string, string[]> = { skills: ['years', 'also_used', 'experience'] };
 
 function pick(section: string, value: unknown) {
   const hidden = ASSISTANT_ONLY[section];

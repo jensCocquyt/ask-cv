@@ -443,5 +443,18 @@ describe('stored visit', () => {
     sessionStorage.setItem('ask-jens.visit', JSON.stringify({ messages: [{ role: 'assistant', reply: { tag: 'from_cv' } }] }));
     expect(loadVisit().messages).toEqual([]);
   });
-});
 
+  it('keeps a visit limit across a reload, and drops a pause or a malformed stop', () => {
+    const question = { role: 'visitor', text: 'Who is he?' };
+    function reload(stopped: unknown) {
+      sessionStorage.setItem('ask-jens.visit', JSON.stringify({ messages: [question], stopped, conversation: 2 }));
+      return loadVisit();
+    }
+    expect(reload({ tag: 'limit', note: 'That is the limit.' })).toMatchObject({ stopped: { tag: 'limit', note: 'That is the limit.' }, messages: [question] });
+    // A pause ends with the reload, and the question that was waiting gets "Try again".
+    const paused = reload({ tag: 'paused', note: 'Pausing.' });
+    expect(paused.stopped).toBeUndefined();
+    expect(paused.messages.at(-1)).toMatchObject({ role: 'assistant', reply: { tag: 'no_answer' } });
+    expect(reload({ tag: 'limit' }).stopped).toBeUndefined();
+  });
+});

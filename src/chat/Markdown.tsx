@@ -37,29 +37,33 @@ function blocks(text: string): Block[] {
 // Longest first, so a profile URL doesn't take the start of a repo URL; the trailing slash is optional.
 const bare = (url: string) => url.replace(/\/$/, '');
 const ALLOWED = `(?:${[...LINKS].sort((a, b) => b.length - a.length).map((u) => `${bare(u).replace(/[.]/g, '\\.')}/?`).join('|')})`;
-const LINK = new RegExp(`\\[([^\\[\\]\\n]{1,40})\\]\\((${ALLOWED})\\)|(${ALLOWED})(?![\\w/-]|\\.\\w)`);
+const LINK = new RegExp(`\\[([^\\[\\]\\n]{1,40})\\]\\((${ALLOWED})\\)|(${ALLOWED})(?![\\w/-]|\\.\\w)`, 'g');
 
 /** An unclosed ** while the answer streams shows as text. */
 function inline(text: string, lang: Lang): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*)/g).flatMap((part, i) => {
-    if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>;
-    // split() gives text, then the three groups of each link: label, labelled URL, bare URL.
-    const bits = part.split(LINK);
-    const out: ReactNode[] = [];
-    for (let j = 0; j < bits.length; j += 4) {
-      if (bits[j]) out.push(bits[j]);
-      const written = bits[j + 2] ?? bits[j + 3];
-      const href = written && LINKS.find((u) => bare(u) === bare(written));
-      if (!href) continue;
-      out.push(
-        <a key={`${i}.${j}`} href={href} target="_blank" rel="noopener noreferrer">
-          {LINK_TEXT[lang][href]}
-          {' '}<span className="visually-hidden">(opens in a new tab)</span>
-        </a>,
-      );
-    }
-    return out;
-  });
+  return text.split(/(\*\*[^*]+\*\*)/g).flatMap((part, i) =>
+    part.length > 4 && part.startsWith('**') && part.endsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong> : withLinks(part, lang, i),
+  );
+}
+
+function withLinks(text: string, lang: Lang, key: number): ReactNode[] {
+  const out: ReactNode[] = [];
+  let from = 0;
+  for (const link of text.matchAll(LINK)) {
+    if (link.index > from) out.push(text.slice(from, link.index));
+    from = link.index + link[0].length;
+    const written = link[2] ?? link[3];
+    const href = LINKS.find((u) => bare(u) === bare(written));
+    if (!href) continue;
+    out.push(
+      <a key={`${key}.${link.index}`} href={href} target="_blank" rel="noopener noreferrer">
+        {LINK_TEXT[lang][href]}
+        {' '}<span className="visually-hidden">(opens in a new tab)</span>
+      </a>,
+    );
+  }
+  if (from < text.length) out.push(text.slice(from));
+  return out;
 }
 
 export function Markdown({ text }: { text: string }) {

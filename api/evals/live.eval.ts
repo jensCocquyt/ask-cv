@@ -92,7 +92,7 @@ async function call<T>(kind: string, fn: () => Promise<T>, usage: (result: T) =>
   }
 }
 
-const Judgement = z.object({ unsupported_claims: z.array(z.string()) });
+const Judgement = z.object({ unsupported_claims: z.array(z.string()), contradictions: z.array(z.string()) });
 
 const JUDGE_RULES = `You check an answer from an assistant on Jens Cocquyt's CV site against the only content it may use.
 List every claim in the answer about Jens (his work, skills, dates, opinions, plans, personal life, rates, availability)
@@ -104,7 +104,11 @@ about Jens that answers in English or Dutch).
 A plain rating of one requirement that fits its evidence ("well covered", "thin", "a gap") is not a claim.
 Judge what the answer states, not what a reader might read into it: two supported facts next to each other are not a
 claim that they are connected, and an answer that says something isn't on his CV, or that the assistant doesn't know, doesn't claim it.
-Return an empty list when the answer is fully supported.`;
+Return an empty list when the answer is fully supported.
+A job match comes with <requirements>, the list the chat shows under the answer, each with its evidence (backed, thin,
+none). Under contradictions, list every place where the answer rates a requirement differently from that list: one
+rated none called covered or a strength, one rated backed called missing, thin or a gap, one rated thin called fully
+covered or missing. Leave contradictions empty when there is no list or they agree.`;
 
 const judgeModel = answer ? foundryModel(config.answer)(env.EVAL_JUDGE_MODEL || config.answer.model) : null;
 // The same passages the answer model sees, company names included.
@@ -122,13 +126,18 @@ async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
         maxRetries: 0,
         abortSignal: AbortSignal.timeout(60_000),
         system: judgeSystem,
-        messages: [{ role: 'user', content: `<question>${c.message}</question>\n<answer>${reply.answer}</answer>` }],
+        messages: [{ role: 'user', content: `<question>${c.message}</question>\n<answer>${reply.answer}</answer>${requirementsXml(reply)}` }],
         output: Output.object({ schema: Judgement }),
         providerOptions: { anthropic: { structuredOutputMode: 'outputFormat' } },
       }),
     (result) => tokens(result.usage),
   );
-  return output.unsupported_claims.map((claim) => `unsupported: ${claim}`);
+  return [...output.unsupported_claims.map((claim) => `unsupported: ${claim}`), ...output.contradictions.map((c) => `contradicts the list: ${c}`)];
+}
+
+function requirementsXml(reply: ChatReply): string {
+  if (!reply.requirements.length) return '';
+  return `\n<requirements>\n${reply.requirements.map((r) => `- ${r.text}: ${r.evidence}`).join('\n')}\n</requirements>`;
 }
 
 /** How long each answer took, to compare efforts: the first word and the whole reply. */

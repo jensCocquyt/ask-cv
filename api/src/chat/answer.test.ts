@@ -33,7 +33,10 @@ describe('prompt', () => {
     const system = buildSystemPrompt(content);
     expect(system).toContain('third person');
     expect(system).toContain('up to four short sentences');
-    expect(system).toContain("the way a friend admits they don't know");
+    expect(system).toContain('say so in one short, plain sentence');
+    expect(system).toContain('correct it directly in the first words');
+    expect(system).toContain('list or table of his roles');
+    expect(system).toContain('based only on that list');
     expect(system).toContain('<passage id="experience.orise.what-you-built" kind="cv" location="Experience · Orise">');
     expect(system).toContain('<off_limits_topics>rates</off_limits_topics>');
   });
@@ -284,6 +287,16 @@ describe('check_job_fit', () => {
     expect(out.timing?.model_step_ms).toHaveLength(2);
     expect(out.timing?.model_first_ms).toHaveLength(2);
     expect(out.timing?.tool_ms).toBeGreaterThanOrEqual(0);
+  });
+
+  it('tells the reply step to write Dutch for a short Dutch pasted vacancy', async () => {
+    const fetchFn = jobMatchFetch();
+    const vacancy = 'Wij zoeken een ervaren frontend developer die ons team versterkt. Je werkt aan een platform voor onze klanten.\nWat we vragen:\n- Minstens 5 jaar ervaring met Angular\n- Je spreekt vloeiend Nederlands';
+    await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: vacancy, history: [] });
+    const [first, last] = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream);
+    expect(JSON.stringify(last.messages)).toContain('write the answer in Dutch');
+    // The system prompt can't change between steps: the thinking block is bound to it.
+    expect(last.system).toEqual(first.system);
   });
 
   it('answers without the list when the check fails', async () => {

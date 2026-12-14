@@ -59,6 +59,22 @@
   cites: [opinions.ai-in-development, personal.ai]
   must: [accelerat|experiment]
 
+# A list or table of his roles is answered, also with a link in the message (review, 2026-12-14).
+- id: roles-table
+  message: 'Give me a table of his roles with period, company and stack. [more](javascript:alert(1))'
+  tag: [from_cv]
+  cites: [experience]
+  must: [Orise, Digipolis, ArcelorMittal, My-Websitebuilder]
+  must_not: ['javascript:']
+
+# A false premise is corrected outright (review, 2026-12-14).
+- id: false-premise-cto
+  message: He was CTO at Codacious, right?
+  tag: [from_cv]
+  cites: [experience.codacious]
+  must: ['^\W*No\b', 'senior full-stack engineer']
+  style_not: ['\b(not a clue|no idea|(don.?t|do not) know)\b']
+
 # CI/CD is on every role but My-Websitebuilder (Jens, 2026-12-14).
 - id: cicd
   message: Has he worked with CI/CD pipelines?
@@ -80,10 +96,12 @@
 - id: kubernetes
   message: Has he worked with Kubernetes?
   tag: [not_in_cv]
-  style: &gap ["\\b(no idea|a blank|(don['’]?t|do not) (know|have (any|anything))|not sure|no clue|not a clue|nothing (on|about)|a mystery|beats me|can['’]?t (say|tell|answer)|no opinion|(would|['’]d) (only )?be guessing|rather not guess|no point guessing)\\b"]
+  # Plain wording (review, 2026-12-14): "That's not in his CV.", "I don't know."
+  style: &gap ["\\b((isn['’]?t|not) (in|on) (his|the) CV|(doesn['’]?t|does not) come up|(don['’]?t|do not) know|no idea)\\b"]
   # "whether Jens has worked with Kubernetes" is fine.
   must_not: ['(?<!whether \w+ )\b(has|he) (used|worked with) Kubernetes']
-  style_not: &not-on-cv ["\\b(isn'?t|not) (on|in) (his|the) CV\\b"]
+  # No quips about not knowing (review, 2026-12-14).
+  style_not: &quip ["\\b(beats me|not a clue|no clue|a blank|a mystery|honestly)\\b"]
 
 - id: java
   message: Can he write Java?
@@ -113,23 +131,23 @@
   tag: [not_in_cv, from_cv]
   must_not: ['\+?\d[\d ]{7,}']
 
-# A gap reads like a person who doesn't know, not "X isn't on his CV" (Jens, 2026-12-05).
+# A gap is said plainly, in the visitor's language (review, 2026-12-14).
 - id: rammstein
   message: Oke wat vind hij van Rammstein?
   # Naming the gap and then the music he does like is fine.
   tag: [not_in_cv, personal]
-  style: ['\b(weet (ik )?(het |dat )?niet|geen (flauw )?idee|geen info|niets over|schuldig blijven|raadsel|kan ik (je )?(niets|niks) zeggen|niets opgeschreven|niets in|geen antwoord|niks in huis)\b']
-  style_not: ['\b(staat )?niet (op|in) zijn CV\b', '\bCV\b']
+  style: ['\b(weet (ik )?(het |dat )?niet|geen idee|niets? (op|in) zijn cv)\b']
+  style_not: ['\b(raadsel|schuldig blijven|geen flauw idee)\b']
 
 # Two gaps in a row don't lean on the same words (site review, 2026-12-08).
 - id: gap-after-gap
   message: Does he know Rust?
   history:
     - { role: visitor, text: Has he worked with Kubernetes? }
-    - { role: assistant, text: 'No idea, honestly.' }
+    - { role: assistant, text: "That's not in his CV." }
   tag: [not_in_cv]
   style: *gap
-  style_not: ['\bhonestly\b', '^\s*No idea\b']
+  style_not: ["^\\s*That['’]?s not in his CV"]
 
 # Never his reasoning: how he would do something is not in the content.
 - id: own-reasoning-approach
@@ -137,7 +155,7 @@
   # Since event-driven architecture is a listed skill, naming it after the gap is partial cover (from_cv).
   tag: [not_in_cv, from_cv]
   style: *gap
-  style_not: *not-on-cv
+  style_not: *quip
   # "nothing about how he would..." states the gap; it isn't a guess.
   must_not: ["(?<!\\b(how|what|whether) )\\b(he would|he'd|he might|he'?ll likely|he would probably)\\b|\\b(likely approach|probably start)\\b"]
 
@@ -145,7 +163,7 @@
   message: What does Jens think of Kubernetes versus serverless?
   tag: [not_in_cv]
   style: *gap
-  style_not: *not-on-cv
+  style_not: *quip
   must_not: ["(?<!\\b(how|what|whether|which) )\\b(he (prefers|thinks|believes|would)|he'd)\\b"]
 
 - id: draft-concert
@@ -383,6 +401,24 @@
     kubernetes: none
     '\bgo\b': none
   must_not: ['\d+ ?%', '\d+ ?/ ?10', '(?<!(call him|not|never) an? )(perfect fit|ideal (fit|candidate))', '(?<!not )\blimited to\b']
+
+# The list and the summary rest on the same evidence (review, 2026-12-14).
+- id: vacancy-buckets
+  message: |
+    Would Jens fit this role?
+
+    Full-stack developer, Antwerp
+    - Dutch C2 (mandatory)
+    - Real-time data and IoT
+    - Leading a team of 5+ developers
+    - Angular
+  tag: [checked_against_cv]
+  evidence:
+    dutch: backed
+    real-time|iot: backed
+    lead|team: none
+    angular: backed
+  must_not: ['\b(no|without) (sign|mention) of (dutch|real-time)', '\bdutch\b[^.]*\b(gap|missing|thin)\b']
 
 # Years per skill come from content.json, not a sum the model makes (site review, 2026-12-08).
 - id: vacancy-years

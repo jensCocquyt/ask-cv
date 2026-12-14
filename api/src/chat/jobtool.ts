@@ -2,7 +2,7 @@ import { tool } from 'ai';
 import { z } from 'zod';
 import type { FitRequirement, JobFitCheck, JobFitResult } from './jobfit';
 import type { JobPage } from './jobpage';
-import { LINK, isLinkMessage, visitorLink } from './links';
+import { LINK, isLinkMessage, isLinkQuestion, visitorLink } from './links';
 import { languageOf } from './language';
 import { escapeTags } from './prompt';
 import type { Question } from './types';
@@ -21,6 +21,11 @@ const PAGE_ERRORS: Record<Exclude<JobPage, { ok: true }>['reason'], string> = {
 const LINK_NOT_READ = 'The link inside the pasted text was not read: these requirements come from the text itself.';
 
 const PASTED_DUTCH = 'The vacancy is pasted in Dutch: write the answer in Dutch.';
+
+function pastedDutch(message: string): boolean {
+  // Any length: a short vacancy is still pasted. Only a link message is left to the job page.
+  return !isLinkQuestion(message) && languageOf(message) === 'nl';
+}
 
 const CHECK_FAILED = 'The check failed. Write the requirements list yourself this time, from the vacancy and the approved content.';
 
@@ -84,6 +89,6 @@ async function checkJob(
   if (!requirements) return { error: CHECK_FAILED };
   // Said, so the reply doesn't claim the page was read.
   // The result is English, which otherwise pulls the answer to English (review, 2026-12-14).
-  const notes = [url && !page && LINK_NOT_READ, !isLinkMessage(message) && languageOf(message) === 'nl' && PASTED_DUTCH].filter(Boolean);
+  const notes = [url && !page && LINK_NOT_READ, pastedDutch(message) && PASTED_DUTCH].filter(Boolean);
   return notes.length ? { requirements, note: notes.join(' ') } : { requirements };
 }

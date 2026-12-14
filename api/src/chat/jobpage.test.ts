@@ -48,19 +48,23 @@ describe('refuseUrl', () => {
 });
 
 describe('jobPageAgent', () => {
-  /** Connects through the agent with a fake DNS answer; the address check fails before any connection. */
-  function connect(address: string) {
-    const lookup = ((_host: string, options: { all?: boolean }, callback: (...args: unknown[]) => void) => {
-      const family = isIP(address);
-      return options.all ? callback(null, [{ address, family }]) : callback(null, address, family);
+  /** A fake DNS answer, given asynchronously like the real one. */
+  function answer(...addresses: string[]) {
+    return ((_host: string, options: { all?: boolean }, callback: (...args: unknown[]) => void) => {
+      const list = addresses.map((address) => ({ address, family: isIP(address) }));
+      setImmediate(() => (options.all ? callback(null, list) : callback(null, list[0].address, list[0].family)));
     }) as never;
-    const socket = jobPageAgent.createConnection({ host: 'jobs.example.com', port: 443, lookup });
-    return new Promise<string>((resolve) => {
-      // A refused address fails at once; past the check, any connect result (or none within 300 ms) means allowed.
-      socket.setTimeout(300, () => resolve('allowed'));
-      socket.once('connect', () => resolve('allowed'));
-      socket.once('error', (err: Error) => resolve(/is not allowed/.test(err.message) ? err.message : 'allowed'));
-    }).finally(() => socket.destroy());
+  }
+
+  /** The agent's verdict on one address, taken at the lookup: the socket is closed before it connects. */
+  function check(address: string) {
+    const socket = jobPageAgent.createConnection({ host: 'jobs.example.com', port: 443, lookup: answer(address), autoSelectFamily: false });
+    return new Promise<string>((resolve) =>
+      socket.once('lookup', (err: Error | null) => {
+        socket.destroy();
+        resolve(err ? err.message : 'allowed');
+      }),
+    );
   }
 
   it('refuses private, loopback, link-local, metadata, reserved and mapped addresses', async () => {
@@ -88,12 +92,19 @@ describe('jobPageAgent', () => {
       '2002:a00:1::1',
       '2001::1',
     ]) {
-      expect(await connect(a), a).toMatch(/is not allowed/);
+      expect(await check(a), a).toMatch(/is not allowed/);
     }
   });
 
   it('allows public addresses', async () => {
-    for (const a of ['93.184.216.34', '20.50.1.1']) expect(await connect(a), a).toBe('allowed');
+    for (const a of ['93.184.216.34', '20.50.1.1']) expect(await check(a), a).toBe('allowed');
+  });
+
+  it('refuses a host when any of its addresses is private', async () => {
+    // All addresses are looked up and checked, as Node does by default (autoSelectFamily).
+    const socket = jobPageAgent.createConnection({ host: 'jobs.example.com', port: 443, lookup: answer('93.184.216.34', '10.0.0.5') });
+    const err = await new Promise<Error>((resolve) => socket.once('error', resolve));
+    expect(err.message).toMatch(/is not allowed/);
   });
 
   it('stops a real request to a host that resolves to loopback', async () => {

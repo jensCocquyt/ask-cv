@@ -28,10 +28,14 @@ export const LINK_TEXT: Record<Lang, Record<string, string>> = {
   en: {
     'https://github.com/jensCocquyt/ask-cv': 'ask-cv on GitHub',
     'https://www.discogs.com/user/jens.cocquyt/collection': 'his Discogs collection',
+    'https://www.linkedin.com/in/jenscocquyt/': 'his LinkedIn profile',
+    'https://github.com/jensCocquyt/': 'his GitHub profile',
   },
   nl: {
     'https://github.com/jensCocquyt/ask-cv': 'ask-cv op GitHub',
     'https://www.discogs.com/user/jens.cocquyt/collection': 'zijn Discogs-collectie',
+    'https://www.linkedin.com/in/jenscocquyt/': 'zijn LinkedIn-profiel',
+    'https://github.com/jensCocquyt/': 'zijn GitHub-profiel',
   },
 };
 export const LINKS = Object.keys(LINK_TEXT.en);

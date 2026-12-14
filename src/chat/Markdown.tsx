@@ -34,7 +34,9 @@ function blocks(text: string): Block[] {
 }
 
 // Only these URLs become links, always with copy.ts's label: a pasted vacancy can't steer a link's target or text.
-const ALLOWED = `(?:${LINKS.map((u) => u.replace(/[.]/g, '\\.')).join('|')})`;
+// Longest first, so a profile URL doesn't take the start of a repo URL; the trailing slash is optional.
+const bare = (url: string) => url.replace(/\/$/, '');
+const ALLOWED = `(?:${[...LINKS].sort((a, b) => b.length - a.length).map((u) => `${bare(u).replace(/[.]/g, '\\.')}/?`).join('|')})`;
 const LINK = new RegExp(`\\[([^\\[\\]\\n]{1,40})\\]\\((${ALLOWED})\\)|(${ALLOWED})(?![\\w/-]|\\.\\w)`);
 
 /** An unclosed ** while the answer streams shows as text. */
@@ -46,7 +48,8 @@ function inline(text: string, lang: Lang): ReactNode[] {
     const out: ReactNode[] = [];
     for (let j = 0; j < bits.length; j += 4) {
       if (bits[j]) out.push(bits[j]);
-      const href = bits[j + 2] ?? bits[j + 3];
+      const written = bits[j + 2] ?? bits[j + 3];
+      const href = written && LINKS.find((u) => bare(u) === bare(written));
       if (!href) continue;
       out.push(
         <a key={`${i}.${j}`} href={href} target="_blank" rel="noopener noreferrer">

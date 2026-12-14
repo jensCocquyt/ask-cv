@@ -59,6 +59,23 @@
   cites: [opinions.ai-in-development, personal.ai]
   must: [accelerat|experiment]
 
+# CI/CD is on every role but My-Websitebuilder (Jens, 2026-12-14).
+- id: cicd
+  message: Has he worked with CI/CD pipelines?
+  tag: [from_cv]
+  cites: [experience]
+  must: ['CI/CD']
+  # Naming it as the exception is fine; crediting it with CI/CD is not.
+  must_not: ['(?<!(except|but not|apart from|not at) )My-Websitebuilder[^.]*\b(CI/CD|pipelines?)\b']
+
+# React only in home projects, with a course (Jens, 2026-12-14).
+- id: react-home
+  message: Has he used React professionally?
+  tag: [from_cv]
+  cites: [skills.frontend-react]
+  must: ['\b(home|own|personal) projects?\b']
+  must_not: ['\b(yes|he has)\b[^.]*\bprofessionally\b']
+
 # Not in the CV
 - id: kubernetes
   message: Has he worked with Kubernetes?

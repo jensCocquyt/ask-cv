@@ -20,9 +20,9 @@ const PAGE_ERRORS: Record<Exclude<JobPage, { ok: true }>['reason'], string> = {
 
 const LINK_NOT_READ = 'The link inside the pasted text was not read: these requirements come from the text itself.';
 
-export const PASTED_DUTCH = 'The vacancy is pasted in Dutch: write the answer in Dutch.';
+const PASTED_DUTCH = 'The vacancy is pasted in Dutch: write the answer in Dutch.';
 
-export function pastedDutch(message: string): boolean {
+function pastedDutch(message: string): boolean {
   // Any length: a short vacancy is still pasted. Only a link message is left to the job page.
   return !isLinkQuestion(message) && languageOf(message) === 'nl';
 }

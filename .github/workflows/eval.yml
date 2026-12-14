@@ -34,10 +34,10 @@ permissions:
   actions: read # main's latest result
   id-token: write # OIDC login to Azure, when there is no key
 
-# One run at a time, the rest wait their turn: runs side by side go over Foundry's tokens a minute.
+# A new push replaces a pull request's older run.
 concurrency:
-  group: eval
-  queue: max
+  group: eval-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   eval:
@@ -45,6 +45,10 @@ jobs:
     # Pull requests from forks get no secrets.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    # One eval at a time across pull requests, the rest wait their turn: runs side by side go over Foundry's tokens a minute.
+    concurrency:
+      group: eval
+      queue: max
     timeout-minutes: 30
     env:
       ANTHROPIC_FOUNDRY_RESOURCE: ${{ secrets.ANTHROPIC_FOUNDRY_RESOURCE }}

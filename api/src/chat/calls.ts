@@ -42,12 +42,21 @@ export function loggedFetch(warn: (message: string, data: Record<string, unknown
     if (res.ok) return res;
     const retryAfter = res.headers.get('retry-after');
     warn('model call failed', { status: res.status, headers_ms: Date.now() - started, retry_after: retryAfter });
-    if (!(Number(retryAfter) > MAX_RETRY_WAIT_S)) return res;
+    if (retryWaitMs(res.headers) <= MAX_RETRY_WAIT_S * 1000) return res;
     const headers = new Headers(res.headers);
     headers.delete('retry-after');
     headers.delete('retry-after-ms');
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
   };
+}
+
+/** As the AI SDK reads it; a header it can't read counts as long. */
+function retryWaitMs(headers: Headers): number {
+  const ms = headers.get('retry-after-ms');
+  const seconds = headers.get('retry-after');
+  if (ms !== null) return Number(ms) || Infinity;
+  if (seconds === null) return 0;
+  return Number.isNaN(Number(seconds)) ? Date.parse(seconds) - Date.now() || Infinity : Number(seconds) * 1000;
 }
 
 /** Foundry's tokens-per-minute limit, after the AI SDK's retry. */

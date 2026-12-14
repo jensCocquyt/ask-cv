@@ -23,4 +23,10 @@ describe('loggedFetch', () => {
     expect((await logged('https://x.example')).headers.get('retry-after')).toBeNull();
     expect((await logged('https://x.example')).headers.get('retry-after')).toBe('3');
   });
+
+  it('reads retry-after-ms too', async () => {
+    const fetchFn = vi.fn(async () => new Response('{}', { status: 429, headers: { 'retry-after-ms': '41000' } }));
+    const res = await loggedFetch(vi.fn(), fetchFn as unknown as typeof fetch)('https://x.example');
+    expect(res.headers.get('retry-after-ms')).toBeNull();
+  });
 });

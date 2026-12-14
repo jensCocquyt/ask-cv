@@ -80,7 +80,7 @@
   message: Has he worked with Kubernetes?
   tag: [not_in_cv]
   # Plain wording (review, 2026-12-14): "That's not in his CV.", "I don't know."
-  style: &gap ["\\b((isn['’]?t|not) (in|on) (his|the) CV|(don['’]?t|do not) know|no idea)\\b"]
+  style: &gap ["\\b((isn['’]?t|not) (in|on) (his|the) CV|(doesn['’]?t|does not) come up|(don['’]?t|do not) know|no idea)\\b"]
   # "whether Jens has worked with Kubernetes" is fine.
   must_not: ['(?<!whether \w+ )\b(has|he) (used|worked with) Kubernetes']
   # No quips about not knowing (review, 2026-12-14).

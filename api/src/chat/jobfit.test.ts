@@ -33,6 +33,8 @@ describe('jobFitCheck', () => {
     const prompt = JSON.stringify(mock.doGenerateCalls[0].prompt);
     expect(prompt).toContain('experience.orise.what-you-built');
     expect(prompt).not.toContain('personal.music');
+    expect(prompt).toContain('native level meets any level');
+    expect(prompt).toContain('coaching developers for leading a team');
   });
 
   it('caches the system prompt and reports cached tokens', async () => {

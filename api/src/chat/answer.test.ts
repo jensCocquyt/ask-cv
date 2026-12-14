@@ -34,6 +34,9 @@ describe('prompt', () => {
     expect(system).toContain('third person');
     expect(system).toContain('up to four short sentences');
     expect(system).toContain('say so in one short, plain sentence');
+    expect(system).toContain('correct it directly in the first words');
+    expect(system).toContain('list or table of his roles');
+    expect(system).toContain('based only on that list');
     expect(system).toContain('<passage id="experience.orise.what-you-built" kind="cv" location="Experience · Orise">');
     expect(system).toContain('<off_limits_topics>rates</off_limits_topics>');
   });

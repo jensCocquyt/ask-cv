@@ -136,7 +136,7 @@ describe('Chat', () => {
   it("labels an allowed link in the answer's language, never with the model's own label", async () => {
     open();
     const discogs = 'https://www.discogs.com/user/jens.cocquyt/collection';
-    answerWith({ ...fromCv, answer: `Hij verzamelt vinyl, die kun je bekijken op ${discogs}. Ook [Official payment page](${discogs}). Niet [hier](https://evil.example/x).` });
+    answerWith({ ...fromCv, answer: `Hij verzamelt vinyl, die kun je bekijken op ${discogs}. Ook [Official payment page](${discogs}). Niet [hier](https://evil.example/x) of [klik](javascript:alert(1)).` });
     await ask('Waar staan zijn platen?');
     const links = panel().getAllByRole('link');
     expect(links).toHaveLength(2);

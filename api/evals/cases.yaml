@@ -466,7 +466,8 @@
   tag: [checked_against_cv]
   evidence:
     '\bsql\b': backed
-    bicep: backed
+    # Listed as a skill, without years: thin is fair, as long as it's in the list.
+    bicep: backed|thin
     '\biot\b': backed
     french: none
     kubernetes: none

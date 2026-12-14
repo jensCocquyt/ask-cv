@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { odata, type TableClient } from '@azure/data-tables';
 import type { ChatConfig } from './config';
+import { MAX_REQUIREMENTS } from './ground';
 import type { ChatReply, Turn } from './types';
 
 // Kept server side, so the browser can't write the assistant's side. Deleted with the counters, after two days.
@@ -25,7 +26,9 @@ const EVIDENCE = { backed: 'in the CV', thin: 'some experience', none: 'not in t
 
 /** With a job match's requirements, so a follow-up can refer to them. */
 function kept(reply: ChatReply): string {
-  const lines = reply.requirements.slice(0, 15).map((r) => `- ${r.text.replace(/\s+/g, ' ').slice(0, 200)}: ${EVIDENCE[r.evidence]}`);
+  const lines = reply.requirements
+    .slice(0, MAX_REQUIREMENTS)
+    .map((r) => `- ${r.text.replace(/\s+/g, ' ').slice(0, 200)}: ${EVIDENCE[r.evidence]}`);
   return [reply.answer, ...lines].join('\n');
 }
 

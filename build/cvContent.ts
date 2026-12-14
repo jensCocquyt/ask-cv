@@ -55,7 +55,8 @@ export function headTags(data: Record<string, unknown>, siteUrl?: string): HtmlT
     meta({ property: 'og:type', content: 'profile' }),
     meta({ property: 'og:title', content: title }),
     meta({ property: 'og:description', content: intro as string }),
-    meta({ name: 'twitter:card', content: 'summary_large_image' }),
+    // The large card only with the image, which needs SITE_URL.
+    meta({ name: 'twitter:card', content: siteUrl ? 'summary_large_image' : 'summary' }),
     ...(siteUrl ? linkTags(siteUrl, title) : []),
   ];
 }
@@ -70,7 +71,7 @@ function linkTags(siteUrl: string, title: string): HtmlTagDescriptor[] {
     { tag: 'meta', attrs: { property: 'og:image', content: new URL('/og-card.png', siteUrl).href }, injectTo: 'head' },
     { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' }, injectTo: 'head' },
     { tag: 'meta', attrs: { property: 'og:image:height', content: '630' }, injectTo: 'head' },
-    { tag: 'meta', attrs: { property: 'og:image:alt', content: title }, injectTo: 'head' },
+    { tag: 'meta', attrs: { property: 'og:image:alt', content: `${title}: name, intro line and portrait` }, injectTo: 'head' },
   ];
 }
 

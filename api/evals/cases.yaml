@@ -65,7 +65,8 @@
   tag: [from_cv]
   cites: [experience]
   must: ['CI/CD']
-  must_not: ['My-Websitebuilder']
+  # Naming it as the exception is fine; crediting it with CI/CD is not.
+  must_not: ['(?<!(except|but not|apart from|not at) )My-Websitebuilder[^.]*\b(CI/CD|pipelines?)\b']
 
 # React only in home projects, with a course (Jens, 2026-12-14).
 - id: react-home

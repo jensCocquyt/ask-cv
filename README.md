@@ -4,8 +4,6 @@ My portfolio and CV site, with an AI assistant that answers visitors' questions 
 
 **Live:** https://jenscocquyt.dev
 
-![The CV page with the chat open, answering "Has he built anything real-time?"](docs/images/screenshot.png)
-
 ## What it does
 
 - A one-page CV, rendered from a single content file (`docs/content.json`).

@@ -23,7 +23,6 @@ export function App() {
   );
 }
 
-// Selected work is left out until Jens supplies it.
 function Page() {
   const { identity, contact } = content;
   return (

@@ -2,7 +2,18 @@
 
 import type { Lang } from './language';
 
-export const FIXED: Record<Lang, { noAnswer: string; pageTimedOut: string; busy: string; ipLimit: string; closed: string; blank: string; outside: string; tryInstead: string[] }> = {
+interface Fixed {
+  noAnswer: string;
+  pageTimedOut: string;
+  busy: string;
+  ipLimit: string;
+  closed: string;
+  blank: string;
+  outside: string;
+  tryInstead: string[];
+}
+
+export const FIXED: Record<Lang, Fixed> = {
   en: {
     noAnswer: 'I drifted off mid-answer. Try me again?',
     // When a question with a job link runs out of time.

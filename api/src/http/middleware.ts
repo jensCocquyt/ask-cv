@@ -1,7 +1,7 @@
 import type { Context, ErrorHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { createMiddleware } from 'hono/factory';
-import { readConfig } from '../chat/config';
+import { requiredConfig } from '../chat/config';
 import { clientIp, readVisit } from '../chat/visit';
 
 // In order: kill switch, body size, JSON, visit token. A thrown error ends in app.onError as a loud 500.
@@ -11,6 +11,17 @@ export interface Log {
   warn(message: string, ...data: unknown[]): void;
   error(message: string, ...data: unknown[]): void;
 }
+
+/** One JSON line per entry, which Log Analytics splits into fields. */
+function line(level: string, message: string, data: unknown[]) {
+  const fields = data.map((d) => (d instanceof Error ? { error: d.message, stack: d.stack } : d));
+  return JSON.stringify({ level, message, ...(fields.length ? { data: fields.length === 1 ? fields[0] : fields } : {}) });
+}
+export const jsonLog: Log = {
+  log: (message, ...data) => console.log(line('info', message, data)),
+  warn: (message, ...data) => console.warn(line('warn', message, data)),
+  error: (message, ...data) => console.error(line('error', message, data)),
+};
 
 export type Env = {
   Variables: {
@@ -83,8 +94,7 @@ export const jsonBody = createMiddleware<Env>(async (c, next) => {
 
 /** Runs before anything touches storage or a model. */
 export const requireVisit = createMiddleware<Env>(async (c, next) => {
-  const { secret } = readConfig();
-  if (!secret) throw new Error('Set CHAT_SECRET.');
+  const { secret } = requiredConfig('secret');
   const id = await readVisit((c.get('body') as { visit?: unknown } | null)?.visit, secret);
   if (!id) return c.json({ error: 'Start a visit first (POST /api/visit).' }, 401);
   c.set('visit', id);

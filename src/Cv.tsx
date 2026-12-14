@@ -31,7 +31,7 @@ function Skills({ skills }: { skills: SkillEntry[] }) {
             {entries.map((entry, i) => (
               <Fragment key={entry.id}>
                 {i > 0 && ', '}
-                <span id={`skills.${entry.id}`} tabIndex={-1}>
+                <span id={`skills.${entry.id}`}>
                   {entry.skills.join(', ')}
                 </span>
               </Fragment>
@@ -55,7 +55,7 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
   const rest = role.built ? role.responsibilities : role.responsibilities?.slice(1);
   const relation = role.relation !== 'employer' ? role.relation : undefined;
   return (
-    <li className={client ? 'row role-row client' : 'row role-row'} id={passage} tabIndex={-1}>
+    <li className={client ? 'row role-row client' : 'row role-row'} id={passage}>
       <details>
         <summary>
           <span className="role-line">
@@ -128,7 +128,7 @@ export function Cv({ experience, skills, education, languages }: { experience: R
         <h2 id="education-title">Education</h2>
         <ul className="rows">
           {education.map((degree) => (
-            <li className="row degree-row" key={degree.id} id={`education.${degree.id}`} tabIndex={-1}>
+            <li className="row degree-row" key={degree.id} id={`education.${degree.id}`}>
               <span className="date">{degree.period}</span>
               <strong>{degree.degree}</strong>
               <span className="meta">{degree.school}</span>
@@ -139,7 +139,7 @@ export function Cv({ experience, skills, education, languages }: { experience: R
       <section aria-labelledby="languages-title">
         <h2 id="languages-title">Languages</h2>
         <ul className="rows">
-          <li className="row language-row" id="identity.spoken-languages" tabIndex={-1}>
+          <li className="row language-row" id="identity.spoken-languages">
             {languages.join(' · ')}
           </li>
         </ul>

@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '@api/chat/types';
-import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY_BEFORE_LINK, PRIVACY_LINK, READING_LINK, SLOW_WAIT, STARTERS, THINKING, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
+import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY_BEFORE_LINK, PRIVACY_LINK, READING_LINK, SLOW_WAIT, STARTERS, THINKING, TURNSTILE_PRIVACY, mailto } from './copy';
 import { isLinkQuestion } from '@api/chat/links';
 import { guessLanguage, type Lang } from '@api/chat/language';
 import { warmUp } from './api';
 import { Markdown } from './Markdown';
-import { questionsPerVisit } from './visit';
 import type { Message, useChat } from './useChat';
 
 type ChatState = ReturnType<typeof useChat>;
@@ -27,7 +26,8 @@ const GROUPS: Record<Lang, [Evidence, string][]> = {
 export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => void }) {
   const { visit, send, retry, startOver } = chat;
   const log = useRef<HTMLDivElement>(null);
-  const limited = visit.limited;
+  const { stopped } = visit;
+  const limited = Boolean(stopped);
   const last = visit.messages.at(-1);
   const waiting = visit.pending && !visit.writing;
   const slow = useSlowWait(waiting);
@@ -87,9 +87,9 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
             <Markdown text={visit.writing} />
           </div>
         )}
-        {limited && (
+        {stopped && (
           <AssistantMessage>
-            <p>{visit.limitNote ?? limitText(questionsPerVisit())}</p>
+            <p>{stopped.note}</p>
             <a href={mailto('A question about your CV')}>Email Jens</a>
           </AssistantMessage>
         )}
@@ -154,7 +154,7 @@ function Reply({ reply, question, latest, onRetry, onAsk }: ReplyProps) {
   return (
     <AssistantMessage>
       <Markdown text={reply.answer} />
-      {reply.requirements.length > 0 && <Requirements items={reply.requirements} lang={guessLanguage([reply.requirements.map((r) => r.text).join(' '), reply.answer])} />}
+      {reply.requirements.length > 0 && <Requirements items={reply.requirements} lang={requirementsLanguage(reply)} />}
       {reply.tag === 'not_in_cv' && <a href={mailto('A question from your site', question)}>Send Jens this question</a>}
       {reply.tag === 'no_answer' && latest && (
         <button type="button" className="chat__retry" onClick={onRetry}>
@@ -170,6 +170,11 @@ function Reply({ reply, question, latest, onRetry, onAsk }: ReplyProps) {
       )}
     </AssistantMessage>
   );
+}
+
+// The labels follow the requirements, which the fit check writes in the vacancy's language.
+function requirementsLanguage(reply: ChatReply): Lang {
+  return guessLanguage([reply.requirements.map((r) => r.text).join(' '), reply.answer]);
 }
 
 function Requirements({ items, lang }: { items: Requirement[]; lang: Lang }) {

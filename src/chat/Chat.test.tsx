@@ -56,7 +56,7 @@ describe('Chat', () => {
   it('starts the visit as soon as the chat opens, before the first question', async () => {
     sessionStorage.clear();
     window.turnstile = { render: (_el, options) => ((options.callback as (t: string) => void)('ts'), 'w1'), remove: () => {} };
-    respond(200, { visit: 'v9', questions: 30 });
+    respond(200, { visit: 'v9' });
     open();
     await vi.waitFor(() => expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/visit']));
     delete window.turnstile;
@@ -326,7 +326,7 @@ describe('Chat', () => {
     window.turnstile = { render: (_el, options) => ((options.callback as (t: string) => void)('ts'), 'w1'), remove: () => {} };
     open();
     respond(401, { error: 'Start a visit first (POST /api/visit).' });
-    respond(200, { visit: 'v2', questions: 30 });
+    respond(200, { visit: 'v2' });
     answerWith(fromCv);
     await ask('How did he build this chatbot?');
 
@@ -334,7 +334,6 @@ describe('Chat', () => {
     expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/chat', '/api/visit', '/api/chat']);
     expect(sentBody(1)).toEqual({ turnstile: 'ts' });
     expect(sentBody(2).visit).toBe('v2');
-    expect(sessionStorage.getItem('ask-jens.questions')).toBe('30');
     delete window.turnstile;
   });
 
@@ -444,5 +443,18 @@ describe('stored visit', () => {
     sessionStorage.setItem('ask-jens.visit', JSON.stringify({ messages: [{ role: 'assistant', reply: { tag: 'from_cv' } }] }));
     expect(loadVisit().messages).toEqual([]);
   });
-});
 
+  it('keeps a visit limit across a reload, and drops a pause or a malformed stop', () => {
+    const question = { role: 'visitor', text: 'Who is he?' };
+    function reload(stopped: unknown) {
+      sessionStorage.setItem('ask-jens.visit', JSON.stringify({ messages: [question], stopped, conversation: 2 }));
+      return loadVisit();
+    }
+    expect(reload({ tag: 'limit', note: 'That is the limit.' })).toMatchObject({ stopped: { tag: 'limit', note: 'That is the limit.' }, messages: [question] });
+    // A pause ends with the reload, and the question that was waiting gets "Try again".
+    const paused = reload({ tag: 'paused', note: 'Pausing.' });
+    expect(paused.stopped).toBeUndefined();
+    expect(paused.messages.at(-1)).toMatchObject({ role: 'assistant', reply: { tag: 'no_answer' } });
+    expect(reload({ tag: 'limit' }).stopped).toBeUndefined();
+  });
+});

@@ -25,19 +25,18 @@ afterEach(() => {
 describe('visitToken', () => {
   it('shares one bot check between concurrent callers', async () => {
     render.mockImplementation((_el, o: Options) => (setTimeout(() => o.callback('ts')), 'w'));
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ visit: 'v1', questions: 25 })));
-    const { visitToken, questionsPerVisit } = await load();
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ visit: 'v1' })));
+    const { visitToken } = await load();
 
     expect(await Promise.all([visitToken(), visitToken({ renew: true })])).toEqual(['v1', 'v1']);
     expect(render).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(questionsPerVisit()).toBe(25);
   });
 
   it.each(['timeout-callback', 'expired-callback', 'unsupported-callback', 'error-callback'])('rejects on %s and recovers', async (event) => {
     render.mockImplementationOnce((_el, o: Options) => (setTimeout(() => o[event]()), 'w'));
     render.mockImplementationOnce((_el, o: Options) => (setTimeout(() => o.callback('ts')), 'w'));
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ visit: 'v2', questions: 30 })));
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ visit: 'v2' })));
     const { visitToken } = await load();
 
     await expect(visitToken()).rejects.toThrow();

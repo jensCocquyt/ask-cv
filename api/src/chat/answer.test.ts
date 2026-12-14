@@ -289,6 +289,17 @@ describe('check_job_fit', () => {
     expect(out.timing?.tool_ms).toBeGreaterThanOrEqual(0);
   });
 
+  it('tells the reply step to write Dutch for a Dutch pasted vacancy', async () => {
+    const fetchFn = jobMatchFetch();
+    const vacancy = 'Wij zoeken een ervaren frontend developer die ons team versterkt. Je werkt aan een platform voor onze klanten.\nWat we vragen:\n- Minstens 5 jaar ervaring met Angular\n- Je spreekt vloeiend Nederlands';
+    await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: vacancy, history: [] });
+    const [first, last] = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream);
+    expect(JSON.stringify(first.system)).not.toContain('write the answer in Dutch');
+    expect(JSON.stringify(last.system)).toContain('write the answer in Dutch');
+    // The cached system prompt stays first, so the cache still hits.
+    expect(last.system[0]).toEqual(first.system[0]);
+  });
+
   it('answers without the list when the check fails', async () => {
     const fetchFn = jobMatchFetch(1, { checkFails: true });
     const out = await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: 'Fit for this role?', history: [] });

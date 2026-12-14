@@ -7,7 +7,7 @@ import { answerFeed, ModelReply, type PartialReply } from './ground';
 import { foundryToken } from './identity';
 import { jobFitCheck, type FitRequirement, type JobFitCheck } from './jobfit';
 import { cachedJobText } from './jobpage';
-import { jobFitTool, type ReadJobPage } from './jobtool';
+import { jobFitTool, PASTED_DUTCH, pastedDutch, type ReadJobPage } from './jobtool';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
 import type { Question } from './types';
 
@@ -78,6 +78,8 @@ export function answerModel(
   return async (question, onText, signal) => {
     const prompt = buildUserMessage(question.message, question.history);
     const jobFit = jobFitTool(question, prompt, checkFit, readJobPage);
+    // The English tool result still pulls a Dutch job match to English, so the answer step gets it as an instruction too.
+    const answerSystem = pastedDutch(question.message) ? [system, { role: 'system' as const, content: PASTED_DUTCH }] : system;
     // streamText keeps API errors in the stream: thrown here, so a failed call isn't a quiet "No output".
     let failure: unknown;
     const timeout = AbortSignal.timeout(ANSWER_MS);
@@ -89,7 +91,7 @@ export function answerModel(
       messages: [{ role: 'user', content: prompt }],
       tools: { check_job_fit: jobFit.tool },
       // The tool runs in the first step only, but stays defined: Anthropic rejects the thinking block when the tools change between steps.
-      prepareStep: ({ stepNumber }) => (stepNumber > 0 ? { toolChoice: 'none' as const, providerOptions: options(config.jobFitEffort) } : undefined),
+      prepareStep: ({ stepNumber }) => (stepNumber > 0 ? { toolChoice: 'none' as const, instructions: answerSystem, providerOptions: options(config.jobFitEffort) } : undefined),
       stopWhen: stepCountIs(2),
       maxOutputTokens: config.maxTokens,
       output: Output.object({ schema: ModelReply }),

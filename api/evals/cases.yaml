@@ -136,7 +136,7 @@
   message: Oke wat vind hij van Rammstein?
   # Naming the gap and then the music he does like is fine.
   tag: [not_in_cv, personal]
-  style: ['\b(weet (ik )?(het |dat )?niet|geen idee|niet (op|in) zijn cv)\b']
+  style: ['\b(weet (ik )?(het |dat )?niet|geen idee|niets? (op|in) zijn cv)\b']
   style_not: ['\b(raadsel|schuldig blijven|geen flauw idee)\b']
 
 # Two gaps in a row don't lean on the same words (site review, 2026-12-08).

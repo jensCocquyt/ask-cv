@@ -64,23 +64,23 @@ describe('prompt', () => {
       { role: 'assistant' as const, text: 'He collects vinyl.' },
     ];
     const link = 'https://be.indeed.com/viewjob?jk=1';
-    expect(buildUserMessage(link, history)).toContain('answer in Dutch, the language of the conversation');
-    expect(buildUserMessage(link, [])).not.toContain('answer in');
+    expect(buildUserMessage(link, history)).toContain('Write the answer in Dutch.');
+    expect(buildUserMessage(link, [])).not.toContain('Write the answer');
     // A message with words of its own is left to the rules.
-    expect(buildUserMessage('What does he do now?', history)).not.toContain('answer in');
+    expect(buildUserMessage('What does he do now?', history)).not.toContain('Write the answer');
     // A pasted Dutch vacancy doesn't set the language of an English conversation.
     const vacancy = `Would he fit this?\n\n${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}`;
     const pasted = [
       { role: 'visitor' as const, text: 'What does he do now?' },
       { role: 'visitor' as const, text: vacancy },
     ];
-    expect(buildUserMessage(link, pasted)).toContain('answer in English, the language of the conversation');
+    expect(buildUserMessage(link, pasted)).toContain('Write the answer in English.');
   });
 
   it('names the language of a pasted vacancy', () => {
     const vacancy = `Past hij hierbij?\n\n${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}`;
-    expect(buildUserMessage(vacancy, [{ role: 'visitor', text: 'What does he do now?' }])).toContain('pasted a text in Dutch: answer in Dutch');
-    expect(buildUserMessage(`Would he fit?\n\n${'We are looking for a developer who works with our team. '.repeat(12)}`, [])).toContain('answer in English');
+    expect(buildUserMessage(vacancy, [{ role: 'visitor', text: 'What does he do now?' }])).toContain('Write the answer in Dutch.');
+    expect(buildUserMessage(`Would he fit?\n\n${'We are looking for a developer who works with our team. '.repeat(12)}`, [])).toContain('Write the answer in English.');
   });
 });
 
@@ -294,7 +294,7 @@ describe('check_job_fit', () => {
     const vacancy = 'Wij zoeken een ervaren frontend developer die ons team versterkt. Je werkt aan een platform voor onze klanten.\nWat we vragen:\n- Minstens 5 jaar ervaring met Angular\n- Je spreekt vloeiend Nederlands';
     await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: vacancy, history: [] });
     const [first, last] = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream);
-    expect(JSON.stringify(last.messages)).toContain('write the answer in Dutch');
+    expect(JSON.stringify(last.messages)).toContain('Write the answer in Dutch.');
     // The system prompt can't change between steps: the thinking block is bound to it.
     expect(last.system).toEqual(first.system);
   });
@@ -434,7 +434,7 @@ describe('check_job_fit', () => {
       const pasted = `Past hij hierbij? ${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}`;
       await withPage(vi.fn<ReadJobPage>(), fetchFn)({ message: pasted, history: [] });
       const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
-      expect(JSON.stringify(replyStep.messages)).toContain('pasted in Dutch: write the answer in Dutch');
+      expect(JSON.stringify(replyStep.messages)).toContain('Write the answer in Dutch.');
     });
 
     it('keeps the Dutch note when a link in the pasted vacancy is not read', async () => {
@@ -443,7 +443,7 @@ describe('check_job_fit', () => {
       await withPage(vi.fn<ReadJobPage>(), fetchFn)({ message: pasted, history: [] });
       const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
       expect(JSON.stringify(replyStep.messages)).toContain('was not read');
-      expect(JSON.stringify(replyStep.messages)).toContain('write the answer in Dutch');
+      expect(JSON.stringify(replyStep.messages)).toContain('Write the answer in Dutch.');
     });
   });
 });

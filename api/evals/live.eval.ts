@@ -185,15 +185,31 @@ function share(value: string | undefined, fallback: number): number {
 }
 
 /** What a run saves (EVAL_RESULTS) and what the next run compares with (EVAL_BASELINE): the workflow keeps main's. */
-interface Results {
-  score: number;
-  failed: string[];
+const Results = z.object({
+  score: z.number().min(0).max(1),
+  /** Each failed case's checks, as failureKey() gives them. */
+  failed: z.record(z.string(), z.array(z.string())),
+});
+type Results = z.infer<typeof Results>;
+
+const baseline = readBaseline(env.EVAL_BASELINE);
+const scored = new Map<string, string[]>();
+const failed: Results['failed'] = {};
+
+function readBaseline(file: string | undefined): Results | null {
+  if (!file || !existsSync(file)) return null;
+  try {
+    return Results.parse(JSON.parse(readFileSync(file, 'utf8')));
+  } catch (err) {
+    console.log(`::warning::Main's result in ${file} is unreadable, so nothing is compared with main: ${err}`);
+    return null;
+  }
 }
 
-const baseline: Results | null =
-  env.EVAL_BASELINE && existsSync(env.EVAL_BASELINE) ? JSON.parse(readFileSync(env.EVAL_BASELINE, 'utf8')) : null;
-const scored = new Map<string, string[]>();
-const failed = new Set<string>();
+/** A failure without the parts that differ between runs: the judge's wording, the streamed text, the dropped reply. */
+function failureKey(failure: string): string {
+  return /^(contradicts the list|streamed|dropped reply|error):/.test(failure) ? failure.slice(0, failure.indexOf(':')) : failure;
+}
 
 afterAll(() => {
   if (!timings.length) return;
@@ -296,15 +312,16 @@ describe.skipIf(!answer)('eval (live models)', () => {
   for (const c of cases) {
     it.concurrent(c.id, async () => {
       const result = await twoOfThree(c).catch((err) => {
-        failed.add(c.id);
+        failed[c.id] = ['error'];
         scored.set(c.id, [`error: ${err}`]);
         throw err;
       });
       scored.set(c.id, result.scored);
       if (!result.failures.length) return;
-      failed.add(c.id);
-      // Not this change's doing: report it, don't fail on it.
-      if (baseline?.failed.includes(c.id)) {
+      const keys = [...new Set(result.failures.filter((f) => !/^\(run \d\)$/.test(f) && !isContext(f)).map(failureKey))];
+      failed[c.id] = keys;
+      // Not this change's doing when main failed the same checks: report it, don't fail on it.
+      if (baseline?.failed[c.id] && keys.every((k) => baseline.failed[c.id].includes(k))) {
         console.log(`::warning::${c.id} fails on main too\n  ${result.failures.join('\n  ')}`);
         return;
       }
@@ -318,7 +335,7 @@ describe.skipIf(!answer)('eval (live models)', () => {
     const missed = [...scored].filter(([, failures]) => failures.length);
     for (const [id, failures] of missed) console.log(`scored ${id}:\n  ${failures.join('\n  ')}`);
     const score = (cases.length - missed.length) / cases.length;
-    if (env.EVAL_RESULTS) writeFileSync(env.EVAL_RESULTS, JSON.stringify({ score, failed: [...failed] } satisfies Results));
+    if (env.EVAL_RESULTS) writeFileSync(env.EVAL_RESULTS, JSON.stringify({ score, failed } satisfies Results));
 
     // Never under SCORE_MIN, so the bar can't sink a little with every merge.
     const min = Math.max(SCORE_MIN, baseline ? baseline.score - SCORE_SLACK : 0);
@@ -326,7 +343,7 @@ describe.skipIf(!answer)('eval (live models)', () => {
       ? `main ${percent(baseline.score)} minus ${percent(SCORE_SLACK)}, at least ${percent(SCORE_MIN)}`
       : 'no result from main';
     console.log(`score ${cases.length - missed.length}/${cases.length} (${percent(score)}), minimum ${percent(min)} (${against})`);
-    const fixed = baseline?.failed.filter((id) => !failed.has(id) && scored.has(id)) ?? [];
+    const fixed = Object.keys(baseline?.failed ?? {}).filter((id) => !failed[id] && scored.has(id));
     if (fixed.length) console.log(`pass here, fail on main: ${fixed.join(', ')}`);
     expect(score).toBeGreaterThanOrEqual(min);
   });

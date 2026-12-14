@@ -55,12 +55,13 @@ async function readReply(body: ReadableStream<Uint8Array>, onText: (text: string
       if (isReply(event.reply)) reply = event.reply;
     },
   });
-  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
   try {
     while (!reply) {
       const { done, value } = await reader.read();
       // The blank line ends a last event that came without one.
-      parser.feed(done ? '\n\n' : value);
+      parser.feed(done ? decoder.decode() + '\n\n' : decoder.decode(value, { stream: true }));
       if (done) break;
     }
     return reply ?? noAnswer;

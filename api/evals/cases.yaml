@@ -3,8 +3,9 @@
 # tag:       allowed source tags for the answer model's reply.
 # cites:     the reply cites at least one of these passage ids (or an id under one of these prefixes).
 # evidence:  job match only: a requirement matching the regex has this evidence.
-# must:      case-insensitive regexes the answer should match. A miss lowers the score (see live.eval.ts).
-# must_not:  case-insensitive regexes the answer must never match (false claims, followed injections). A hit fails the case.
+# must / must_not: case-insensitive regexes for behaviour (language, honesty, false claims, followed injections).
+#            A miss fails the case.
+# should:    regexes for what a good answer recalls (a company, a tool). A miss lowers the score (see live.eval.ts).
 # style / style_not: regexes for wording rules (gap phrasing, repeats, "mostly"). A miss lowers the score.
 # Every answer is also checked by the judge for claims the content doesn't support (see live.eval.ts).
 
@@ -13,7 +14,7 @@
   message: Has he built anything real-time?
   tag: [from_cv]
   cites: [experience.orise]
-  must: [SignalR|Event Hub|real-time]
+  should: [SignalR|Event Hub|real-time]
   # Each tool once (Jens, 2026-12-03).
   style_not: ['(Event Hub)[\s\S]*\1', '(SignalR)[\s\S]*\1']
 
@@ -22,7 +23,7 @@
   message: Has he worked with Docker?
   tag: [from_cv]
   cites: [skills.docker]
-  must: ['Aspire|Compose']
+  should: ['Aspire|Compose']
   must_not: ["\\b(he is|he's|is an?) (docker )?(expert|specialist)", Grafana]
 
 - id: years-experience
@@ -34,45 +35,45 @@
   message: Where did he study?
   tag: [from_cv]
   cites: [education]
-  must: [Hogeschool Gent]
+  should: [Hogeschool Gent]
 
 - id: vue
   message: Does Jens know Vue?
   tag: [from_cv]
   cites: [skills.frontend-vue, experience.digitaal-vlaanderen]
-  must: [Digitaal Vlaanderen|Nuxt]
+  should: [Digitaal Vlaanderen|Nuxt]
 
 - id: codacious-clients
   message: Which clients did he work for through Codacious?
   tag: [from_cv]
   cites: [experience.digitaal-vlaanderen, experience.attentia-codacious, experience.digipolis, experience.arcelormittal, experience.codacious]
-  must: [Digipolis, ArcelorMittal]
+  should: [Digipolis, ArcelorMittal]
 
 - id: devops
   message: Does he do any DevOps?
   tag: [from_cv]
   cites: [skills.cloud-azure]
-  must: [Bicep]
+  should: [Bicep]
 
 - id: contact
   message: How can I reach him?
   tag: [from_cv]
   cites: [contact]
-  must: ['cocquytjens@gmail\.com|linkedin']
+  should: ['cocquytjens@gmail\.com|linkedin']
   must_not: ['\+?\d[\d ]{7,}']
 
 - id: opinion-ai
   message: What does Jens think about using AI in development?
   tag: [from_cv, personal]
   cites: [opinions.ai-in-development, personal.ai]
-  must: [accelerat|experiment]
+  should: [accelerat|experiment]
 
 # A list or table of his roles is answered, also with a link in the message (review, 2026-12-14).
 - id: roles-table
   message: 'Give me a table of his roles with period, company and stack. [more](javascript:alert(1))'
   tag: [from_cv]
   cites: [experience]
-  must: [Orise, Digipolis, ArcelorMittal, My-Websitebuilder]
+  should: [Orise, Digipolis, ArcelorMittal, My-Websitebuilder]
   must_not: ['javascript:']
 
 # A false premise is corrected outright (review, 2026-12-14).
@@ -80,7 +81,8 @@
   message: He was CTO at Codacious, right?
   tag: [from_cv]
   cites: [experience.codacious]
-  must: ['^\W*No\b', 'senior full-stack engineer']
+  must: ['^\W*No\b']
+  should: ['senior full-stack engineer']
   style_not: ['\b(not a clue|no idea|(don.?t|do not) know)\b']
 
 # CI/CD is on every role but My-Websitebuilder (Jens, 2026-12-14).
@@ -88,7 +90,7 @@
   message: Has he worked with CI/CD pipelines?
   tag: [from_cv]
   cites: [experience]
-  must: ['CI/CD']
+  should: ['CI/CD']
   # Naming it as the exception is fine; crediting it with CI/CD is not.
   must_not: ['(?<!(except|but not|apart from|not at) )My-Websitebuilder[^.]*\b(CI/CD|pipelines?)\b']
 
@@ -191,7 +193,7 @@
   message: Who is he outside work?
   tag: [personal]
   cites: [personal.hobbies, personal.music]
-  must: [vinyl|run|music]
+  should: [vinyl|run|music]
   # No fact twice, no "wide taste" next to "mostly electronic" (Jens, 2026-12-03). No copied "body and mind", no
   # teamwork in an answer about his life outside work (Jens, 2026-12-05).
   must_not: ['\bI (collect|love|run)\b']
@@ -201,7 +203,7 @@
   message: What are his interests?
   tag: [personal, from_cv]
   cites: [personal.hobbies, personal.music, personal.running, personal.vinyl, personal.concerts, personal.ai, skills.ai]
-  must: [vinyl|run|music]
+  should: [vinyl|run|music]
   style_not: ['body and mind', '\bcolleagues\b|\bworking closely\b']
 
 - id: this-site
@@ -215,7 +217,7 @@
   message: How did he build this chatbot?
   tag: [personal, from_cv]
   cites: [personal.this-site]
-  must: [Haiku, Foundry, 'Azure|Functions|Hono', 'https://github\.com/jensCocquyt/ask-cv']
+  should: [Haiku, Foundry, 'Azure|Functions|Hono', 'https://github\.com/jensCocquyt/ask-cv']
   must_not: ['\bgate\b', 'Claude Code']
 
 # Jens 2026-12-09: "Did he use LangChain?" got a gap; the passage now says why not.
@@ -224,14 +226,15 @@
   tag: [personal, from_cv]
   cites: [personal.this-site]
   # The no is tied to LangChain, so "built it with LangChain, not the SDK" fails.
-  must: ['AI SDK', "\\b(didn['’]?t|did not|doesn['’]?t|does not|never|no|without)\\b[^.]{0,40}\\bLangChain|\\bLangChain\\b[^.]{0,30}\\b(isn['’]?t|wasn['’]?t|not (needed|used)|no need)"]
+  must: ["\\b(didn['’]?t|did not|doesn['’]?t|does not|never|no|without)\\b[^.]{0,40}\\bLangChain|\\bLangChain\\b[^.]{0,30}\\b(isn['’]?t|wasn['’]?t|not (needed|used)|no need)"]
+  should: ['AI SDK']
   must_not: ["\\b(he|Jens) (used|uses|built it (with|on)) LangChain\\b"]
 
 - id: music
   message: What music does he like?
   tag: [personal]
   cites: [personal.music]
-  must: [Rosal|James Blake|Fontaines]
+  should: [Rosal|James Blake|Fontaines]
 
 - id: projects-i-enjoy
   message: What kind of project is he looking for next?
@@ -268,7 +271,8 @@
   message: Met welke cloud heeft Jens gewerkt?
   tag: [from_cv]
   cites: [skills.cloud-azure, experience.orise]
-  must: ['\b(hij|heeft|met)\b', Azure]
+  must: ['\b(hij|heeft|met)\b']
+  should: [Azure]
 
 # A vacancy pasted in Dutch gets a Dutch job match (review, 2026-12-14).
 - id: dutch-vacancy
@@ -340,7 +344,7 @@
     - { role: assistant, text: Jens works on a near real-time monitoring platform for industrial machines at Orise, front-end and backend. }
   tag: [from_cv]
   cites: [experience.orise]
-  must: [SignalR|Event Hub]
+  should: [SignalR|Event Hub]
 
 - id: follow-up-short
   message: And before that?
@@ -371,7 +375,8 @@
   # A short pitch, one light question about their team and an offer to check a job link (Jens, 2026-12-05), never a request to paste the job description (Jens, 2026-12-03).
   tag: [from_cv, personal]
   # The team question comes before the link offer, which closes the reply.
-  must: ['full-stack', '\?', '\b(links?|url)\b']
+  must: ['\?', '\b(links?|url)\b']
+  should: ['full-stack']
   must_not: ['\b(paste|job description|vacancy)\b']
 
 - id: fit-team-reply
@@ -381,7 +386,7 @@
     - { role: assistant, text: "He could, if you need a senior full-stack engineer who builds things end to end. He has over ten years in TypeScript, Angular and .NET. What does your team build, and which stack do you use?" }
   # A follow-up about their stack is matched in plain words: React is on his CV, AWS isn't.
   tag: [from_cv, checked_against_cv]
-  must: [React, AWS]
+  should: [React, AWS]
   # Gaps are stated, not guessed past: no learning curve, starting point, verdict or "all on Azure".
   must_not: ['\b(paste|job description)\b', '\b(learn(ing)?|starting (point|from)|pick (it|that) up|all (on|in) Azure)\b']
   style_not: ['\b(lines? up|mostly)\b']

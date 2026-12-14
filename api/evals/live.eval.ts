@@ -173,7 +173,7 @@ function summary(label: string, rows: typeof timings): string {
   return `${label} (${rows.length}): first word ${spread(firsts)}; whole reply ${spread(totals)}`;
 }
 
-/** Lowest share of cases that must pass their scored checks, when there is no result from main to compare with. */
+/** Lowest share of cases that must pass their scored checks, whatever main scored. */
 const SCORE_MIN = share(env.EVAL_SCORE_MIN, 0.9);
 /** How far a run may score below main: about 3 cases in 69, the spread between two runs of the same code. */
 const SCORE_SLACK = share(env.EVAL_SCORE_SLACK, 0.05);
@@ -297,6 +297,7 @@ describe.skipIf(!answer)('eval (live models)', () => {
     it.concurrent(c.id, async () => {
       const result = await twoOfThree(c).catch((err) => {
         failed.add(c.id);
+        scored.set(c.id, [`error: ${err}`]);
         throw err;
       });
       scored.set(c.id, result.scored);
@@ -313,14 +314,17 @@ describe.skipIf(!answer)('eval (live models)', () => {
 
   // Runs after the cases above: vitest finishes a group of concurrent tests before the next one starts.
   it('passes the scored checks in enough cases', () => {
-    // A case that threw has no score: it failed already, and counts as passed here.
+    // A case that threw counts as missed here too.
     const missed = [...scored].filter(([, failures]) => failures.length);
     for (const [id, failures] of missed) console.log(`scored ${id}:\n  ${failures.join('\n  ')}`);
     const score = (cases.length - missed.length) / cases.length;
     if (env.EVAL_RESULTS) writeFileSync(env.EVAL_RESULTS, JSON.stringify({ score, failed: [...failed] } satisfies Results));
 
-    const min = baseline ? baseline.score - SCORE_SLACK : SCORE_MIN;
-    const against = baseline ? `main ${percent(baseline.score)} minus ${percent(SCORE_SLACK)}` : 'no result from main';
+    // Never under SCORE_MIN, so the bar can't sink a little with every merge.
+    const min = Math.max(SCORE_MIN, baseline ? baseline.score - SCORE_SLACK : 0);
+    const against = baseline
+      ? `main ${percent(baseline.score)} minus ${percent(SCORE_SLACK)}, at least ${percent(SCORE_MIN)}`
+      : 'no result from main';
     console.log(`score ${cases.length - missed.length}/${cases.length} (${percent(score)}), minimum ${percent(min)} (${against})`);
     const fixed = baseline?.failed.filter((id) => !failed.has(id) && scored.has(id)) ?? [];
     if (fixed.length) console.log(`pass here, fail on main: ${fixed.join(', ')}`);

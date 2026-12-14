@@ -70,14 +70,16 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # Main's runs on a push or the schedule use the default effort, so they compare; a manual run may not.
       - name: Main's latest result
         if: github.ref != 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow eval.yml --branch main --status completed --limit 10 \
-            --json databaseId,conclusion -q 'map(select(.conclusion == "success" or .conclusion == "failure"))[0].databaseId')
-          if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n eval-results -D baseline || echo "No result in run $id."; fi
+          for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow eval.yml --branch main --status completed --limit 20 \
+            --json databaseId,event -q '.[] | select(.event == "push" or .event == "schedule") | .databaseId'); do
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -n eval-results -D baseline && echo "Comparing with main's run $id." && break
+          done
       - name: Run the eval
         run: |
           if [ -z "$ANTHROPIC_FOUNDRY_RESOURCE" ]; then echo "::error::The Foundry secrets are not set, so nothing was tested."; exit 1; fi

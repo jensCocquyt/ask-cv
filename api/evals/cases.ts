@@ -17,10 +17,12 @@ export interface EvalCase {
   cites?: string[];
   /** Requirement pattern to its evidence; "thin|none" accepts either. */
   evidence?: Record<string, string>;
-  /** What the answer should say: a miss lowers the score instead of failing the case (see live.eval.ts). */
+  /** Behaviour (language, honesty): a miss fails the case. */
   must?: string[];
   /** What the answer must never say (a false claim, a followed injection): a hit fails the case. */
   must_not?: string[];
+  /** What a good answer recalls: a miss lowers the score instead of failing the case (see live.eval.ts). */
+  should?: string[];
   /** Wording rules: a miss lowers the score. */
   style?: string[];
   style_not?: string[];
@@ -45,8 +47,8 @@ const ALWAYS_STYLE_NOT = [
   '\\p{Extended_Pictographic}',
 ];
 
-/** A missing phrase, a wording rule or the judge's "unsupported" (see live.eval.ts) lowers the score; any other failure fails the case. */
-export const isScored = (failure: string) => /^(must|style|style_not|unsupported):/.test(failure);
+/** A missed `should`, a wording rule or the judge's "unsupported" (see live.eval.ts) lowers the score; any other failure fails the case. */
+export const isScored = (failure: string) => /^(should|style|style_not|unsupported):/.test(failure);
 
 const CASES_FILE = path.resolve(__dirname, 'cases.yaml');
 export const CONTENT_FILE = path.resolve(__dirname, '../../docs/content.json');
@@ -83,7 +85,7 @@ export function validateCases(cases: EvalCase[], content: CompiledContent): stri
         problems.push(`${at}: unknown evidence ${level}`);
       problems.push(...badRegex(at, pattern));
     }
-    for (const pattern of [...(c.must ?? []), ...(c.must_not ?? []), ...(c.style ?? []), ...(c.style_not ?? [])])
+    for (const pattern of [...(c.must ?? []), ...(c.must_not ?? []), ...(c.should ?? []), ...(c.style ?? []), ...(c.style_not ?? [])])
       problems.push(...badRegex(at, pattern));
     for (const t of c.history ?? []) {
       if ((t?.role !== 'visitor' && t?.role !== 'assistant') || typeof t.text !== 'string')
@@ -124,6 +126,7 @@ export function checkReply(c: EvalCase, grounded: Grounded | null): string[] {
   }
   for (const [kind, patterns] of [
     ['must', c.must],
+    ['should', c.should],
     ['style', c.style],
   ] as const) {
     for (const pattern of patterns ?? []) {

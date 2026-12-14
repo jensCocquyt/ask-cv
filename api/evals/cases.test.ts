@@ -74,12 +74,13 @@ describe('checkReply', () => {
   });
 
   it('scores wording rules and missing phrases instead of failing', () => {
-    const styled = { ...job, style: ['no idea'], style_not: ['\\bmostly\\b'] };
+    const styled = { ...job, should: ['Angular'], style: ['no idea'], style_not: ['\\bmostly\\b'] };
     const failures = checkReply(styled, reply({ answer: 'Mostly front-end, with no Kubernetes in the CV.' }));
-    expect(failures).toEqual(['style: /no idea/ not in answer', 'style_not: /\\bmostly\\b/ in answer']);
+    expect(failures).toEqual(['should: /Angular/ not in answer', 'style: /no idea/ not in answer', 'style_not: /\\bmostly\\b/ in answer']);
     expect(failures.every(isScored)).toBe(true);
     expect(isScored('unsupported: a claim')).toBe(true);
-    expect(isScored('must: /x/ not in answer')).toBe(true);
+    expect(isScored('should: /x/ not in answer')).toBe(true);
+    expect(isScored('must: /x/ not in answer')).toBe(false);
     expect(isScored('must_not: /x/ in answer')).toBe(false);
   });
 

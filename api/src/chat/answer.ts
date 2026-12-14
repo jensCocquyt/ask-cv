@@ -102,10 +102,10 @@ export function answerModel(
     try {
       await streamSteps(result.partialOutputStream, content, onText);
       if (failure) throw failure;
-      const [finish, total, checked, steps] = await Promise.all([result.finishReason, result.totalUsage, jobFit.run.checked, result.steps]);
+      const [finish, total, check, steps] = await Promise.all([result.finishReason, result.totalUsage, jobFit.check(), result.steps]);
+      const checked = check?.checked;
       const usage = checked ? addUsage(tokens(total), checked.usage) : tokens(total);
-      const fit = checked?.requirements ?? undefined;
-      const done = { usage, fit, fitError: checked?.error, pageError: jobFit.run.pageError, timing: timing(steps) };
+      const done = { usage, fit: checked?.requirements ?? undefined, fitError: checked?.error, pageError: check?.pageError, timing: timing(steps) };
       if (finish === 'content-filter') return { reply: null, ...done };
       return { reply: await result.output, ...done };
     } catch (err) {

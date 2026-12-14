@@ -63,6 +63,9 @@ export function foundryAnswerModel(config: ChatConfig['answer'], content: Compil
 
 const ANSWER_MS = 40_000;
 
+// onChunk also sees start, abort and error chunks.
+const OUTPUT = new Set(['text-delta', 'reasoning-delta', 'tool-input-start', 'tool-call']);
+
 export function answerModel(
   model: LanguageModel,
   config: ChatConfig['answer'],
@@ -95,7 +98,7 @@ export function answerModel(
       maxRetries: 1,
       abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       onError: ({ error }) => void (failure = error),
-      onChunk: () => void (firstOutputMs ??= Date.now() - started),
+      onChunk: ({ chunk }) => void (OUTPUT.has(chunk.type) && (firstOutputMs ??= Date.now() - started)),
     });
     try {
       await streamSteps(result.partialOutputStream, content, onText);

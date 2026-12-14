@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { AnswerModel } from './answer';
+import { isRateLimited } from './calls';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import { FIXED, limitText } from './copy';
@@ -165,7 +166,9 @@ async function ask(
     return { reply: grounded?.reply ?? noAnswer(lang), passages: grounded?.passages ?? [], cost };
   } catch (err) {
     const timedOut = deadline.aborted || (err as Error).name === 'TimeoutError';
-    log('answer failed', { error: (err as Error).message, timed_out: timedOut });
+    const rateLimited = isRateLimited(err);
+    log('answer failed', { error: (err as Error).message, timed_out: timedOut, rate_limited: rateLimited });
+    if (rateLimited) return { reply: chatReply('notice', FIXED[lang].busy), passages: [] };
     const pageTimedOut = timedOut && isLinkQuestion(question.message);
     return { reply: pageTimedOut ? chatReply('no_answer', FIXED[lang].pageTimedOut) : noAnswer(lang), passages: [] };
   }

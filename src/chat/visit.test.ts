@@ -13,7 +13,7 @@ async function load() {
 beforeEach(() => {
   sessionStorage.clear();
   render = vi.fn<(el: HTMLElement, options: Options) => string>();
-  window.turnstile = { render: render as never, remove: () => {} };
+  window.turnstile = { render, remove: () => {} } as unknown as Turnstile.Turnstile;
   fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
 });

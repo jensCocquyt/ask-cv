@@ -53,11 +53,17 @@ function open() {
   fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
 }
 
+/** Only the two calls the site makes. */
+function fakeTurnstile(run: (options?: Turnstile.RenderParameters) => void) {
+  const render = (_el: unknown, options?: Turnstile.RenderParameters) => (run(options), 'w1');
+  window.turnstile = { render, remove: () => {} } as Partial<Turnstile.Turnstile> as Turnstile.Turnstile;
+}
+
 describe('Chat', () => {
   // First, before another test leaves a visit token in the module.
   it('starts the visit as soon as the chat opens, before the first question', async () => {
     sessionStorage.clear();
-    window.turnstile = { render: (_el, options) => ((options.callback as (t: string) => void)('ts'), 'w1'), remove: () => {} };
+    fakeTurnstile((options) => options?.callback?.('ts'));
     respond(200, { visit: 'v9' });
     open();
     await vi.waitFor(() => expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/visit']));
@@ -284,7 +290,7 @@ describe('Chat', () => {
     sessionStorage.clear();
     vi.resetModules();
     const fresh = await import('../App');
-    window.turnstile = { render: (_el, options) => ((options['error-callback'] as () => void)(), 'w1'), remove: () => {} };
+    fakeTurnstile((options) => options?.['error-callback']?.('failed'));
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     render(<fresh.App />);
     fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
@@ -299,7 +305,7 @@ describe('Chat', () => {
     sessionStorage.clear();
     vi.resetModules();
     const fresh = await import('../App');
-    window.turnstile = { render: (_el, options) => ((options.callback as (t: string) => void)('ts'), 'w1'), remove: () => {} };
+    fakeTurnstile((options) => options?.callback?.('ts'));
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     fetchMock.mockResolvedValue(new Response('{}', { status: 429 }));
     render(<fresh.App />);
@@ -343,7 +349,7 @@ describe('Chat', () => {
   });
 
   it('gets a new visit token after a 401 and asks again', async () => {
-    window.turnstile = { render: (_el, options) => ((options.callback as (t: string) => void)('ts'), 'w1'), remove: () => {} };
+    fakeTurnstile((options) => options?.callback?.('ts'));
     open();
     respond(401, { error: 'Start a visit first (POST /api/visit).' });
     respond(200, { visit: 'v2' });

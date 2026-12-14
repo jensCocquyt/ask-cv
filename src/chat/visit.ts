@@ -2,14 +2,9 @@ import { apiUrl } from './apiUrl';
 
 // POST /api/visit { turnstile } → { visit }. A 401 on a question means the visit expired.
 
-interface Turnstile {
-  render(el: HTMLElement, options: Record<string, unknown>): string;
-  remove(id: string): void;
-}
-
 declare global {
   interface Window {
-    turnstile?: Turnstile;
+    turnstile?: Turnstile.Turnstile;
   }
 }
 
@@ -43,7 +38,7 @@ async function turnstileToken(): Promise<string> {
   await loadScript();
   const turnstile = window.turnstile!;
   const box = document.getElementById('turnstile-box') ?? document.body;
-  let id = '';
+  let id: string | null | undefined;
   return new Promise<string>((resolve, reject) => {
     id = turnstile.render(box, {
       sitekey: SITE_KEY,

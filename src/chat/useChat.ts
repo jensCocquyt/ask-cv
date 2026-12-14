@@ -10,6 +10,8 @@ interface Visit {
   messages: Message[];
   /** "Start over" keeps it. */
   limited: boolean;
+  /** Which limit it was, in the API's words. */
+  limitNote?: string;
   pending: boolean;
   writing: string;
   /** Counts up on "Start over". */
@@ -61,7 +63,7 @@ function reduce(visit: Visit, action: Action): Visit {
       return { ...visit, writing: visit.writing + action.text };
     case 'reply':
       // The limit message is the panel's own, shown once below the conversation.
-      if (action.reply.tag === 'limit') return { ...visit, pending: false, writing: '', limited: true };
+      if (action.reply.tag === 'limit') return { ...visit, pending: false, writing: '', limited: true, limitNote: action.reply.answer };
       return { ...visit, pending: false, writing: '', messages: [...visit.messages, { role: 'assistant', reply: action.reply }] };
     case 'reset':
       return { ...visit, messages: [], writing: '', conversation: visit.conversation + 1 };

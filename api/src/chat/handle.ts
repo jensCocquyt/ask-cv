@@ -78,11 +78,25 @@ function failed(log: ChatDeps['log'], what: string) {
   return (err: unknown) => log(what, { error: (err as Error).message });
 }
 
+/** Each limit says which one it is; only a storage failure is "No answer". */
 function stoppedReply(admitted: Admission | void, config: ChatConfig, lang: Lang): ChatReply {
-  if (admitted === 'visit') return reply('limit', limitText(config.quota.perVisit));
-  if (admitted === 'busy') return reply('no_answer', FIXED[lang].busy);
-  return noAnswer(lang);
+  switch (admitted) {
+    case 'visit':
+      return reply('limit', limitText(config.quota.perVisit, lang));
+    case 'ip':
+      return reply('limit', FIXED[lang].ipLimit);
+    case 'site':
+    case 'budget':
+      return reply('limit', FIXED[lang].closed);
+    case 'busy':
+      return reply('notice', FIXED[lang].busy);
+    default:
+      return noAnswer(lang);
+  }
 }
+
+/** "?" or only emoji: nothing to answer. */
+const isBlank = (message: string) => !/[\p{L}\p{N}]/u.test(message);
 
 /** Every failure becomes "No answer". The bookkeeping goes on in `saved`. */
 export async function answerQuestion(
@@ -105,6 +119,11 @@ export async function answerQuestion(
   const turns = await history.read(conversation).catch(failed(log, 'reading the turns failed'));
   const question = { message, history: turns ?? [] };
   const lang = guessLanguage([...question.history.filter((t) => t.role === 'visitor').map((t) => t.text), message]);
+  if (isBlank(message)) {
+    // Counts toward the visit, but costs nothing.
+    const saved = quota.spend(-reserved).catch(failed(log, 'booking the cost failed'));
+    return { reply: reply('notice', FIXED[lang].blank, FIXED[lang].tryInstead), saved };
+  }
   const outcome = await ask(question, deps, deadline, lang, onText);
   const sent = systemChars + message.length + question.history.reduce((chars, turn) => chars + turn.text.length, 0);
   const cost = outcome.cost ?? Math.min(reserved, failedCost(sent, config));

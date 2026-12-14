@@ -230,21 +230,24 @@ describe('handleChat with the free checks', () => {
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('from_cv');
   });
 
-  it('gives "No answer" without a model call past the per-IP or site-wide limit', async () => {
-    for (const settings of [{ QUESTIONS_PER_IP_HOUR: '1' }, { QUESTIONS_PER_DAY: '1' }]) {
+  it('names the per-IP or site-wide limit, without a model call', async () => {
+    for (const [settings, answer] of [
+      [{ QUESTIONS_PER_IP_HOUR: '1' }, FIXED.en.ipLimit],
+      [{ QUESTIONS_PER_DAY: '1' }, FIXED.en.closed],
+    ] as const) {
       const config = readConfig(settings);
       const counters = memoryCounters();
       const d = (visit: string) => deps({ config, quota: quota(counters, config.quota, { visit, ipHash: 'ip' }) });
       await handleChat({ message: 'One' }, d('a'));
       const second = d('b');
-      expect((await handleChat({ message: 'Two' }, second)).tag).toBe('no_answer');
+      expect(await handleChat({ message: 'Two' }, second)).toMatchObject({ tag: 'limit', answer });
       expect(second.answer).not.toHaveBeenCalled();
     }
   });
 
-  it('gives "No answer" without a model call when the day is over budget', async () => {
+  it('says the day is over without a model call when the budget is used up', async () => {
     const d = deps({ config: readConfig({ DAILY_BUDGET_USD: '0.000001' }) });
-    expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
+    expect(await handleChat({ message: 'Name?' }, d)).toMatchObject({ tag: 'limit', answer: FIXED.en.closed });
     expect(d.answer).not.toHaveBeenCalled();
   });
 
@@ -254,8 +257,24 @@ describe('handleChat with the free checks', () => {
     const d = (visit: string) => deps({ config, quota: quota(counters, config.quota, { visit, ipHash: visit }) });
     await handleChat({ message: 'One' }, d('a'));
     const second = d('b');
-    expect(await handleChat({ message: 'Two' }, second)).toMatchObject({ tag: 'no_answer', answer: FIXED.en.busy });
+    expect(await handleChat({ message: 'Two' }, second)).toMatchObject({ tag: 'notice', answer: FIXED.en.busy });
     expect(second.answer).not.toHaveBeenCalled();
+  });
+
+  it('asks for a question when the message has no words, without a model call or a cost', async () => {
+    const counters = memoryCounters();
+    for (const message of ['?', '👍🏻', '...']) {
+      const d = deps({ config, quota: quota(counters, config.quota, { visit: message, ipHash: 'ip' }) });
+      expect(await handleChat({ message }, d)).toMatchObject({ tag: 'notice', answer: FIXED.en.blank, suggestions: FIXED.en.tryInstead });
+      expect(d.answer).not.toHaveBeenCalled();
+      expect(d.record).not.toHaveBeenCalled();
+    }
+    expect([...counters.values].find(([k]) => k.endsWith('/spend'))?.[1]).toBe(0);
+  });
+
+  it('asks for a question in the language of the conversation', async () => {
+    const history: History = { read: vi.fn(async () => [{ role: 'visitor' as const, text: 'Wat doet hij nu?' }]), add: vi.fn(async () => {}) };
+    expect((await handleChat({ message: '?' }, deps({ history }))).answer).toBe(FIXED.nl.blank);
   });
 });
 

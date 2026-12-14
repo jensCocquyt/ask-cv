@@ -1,5 +1,5 @@
 import type { ChatReply, ChatRequest } from '@api/chat/types';
-import { BOT_CHECK_FAILED, NO_ANSWER } from './copy';
+import { BOT_CHECK_FAILED, INVALID_MESSAGE, NO_ANSWER } from './copy';
 import { apiUrl } from './apiUrl';
 import { BOT_CHECK, visitToken } from './visit';
 
@@ -7,6 +7,7 @@ export type Question = Omit<ChatRequest, 'visit'>;
 
 export const noAnswer: ChatReply = { tag: 'no_answer', answer: NO_ANSWER, requirements: [], suggestions: [] };
 const botCheckFailed: ChatReply = { ...noAnswer, answer: BOT_CHECK_FAILED };
+const invalid: ChatReply = { ...noAnswer, tag: 'notice', answer: INVALID_MESSAGE };
 
 /** Wakes the API and runs the bot check while the visitor types. */
 export function warmUp() {
@@ -36,6 +37,7 @@ export async function postChat(question: Question, onText: (text: string) => voi
       await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
       res = await post('/api/chat', question);
     }
+    if (res?.status === 400) return invalid;
     return res?.ok && res.body ? await readReply(res.body, onText) : noAnswer;
   } catch {
     return noAnswer;
@@ -63,7 +65,7 @@ async function readReply(body: ReadableStream<Uint8Array>, onText: (text: string
   }
 }
 
-const TAGS = new Set<string>(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'assistant', 'no_answer', 'limit']);
+const TAGS = new Set<string>(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'assistant', 'no_answer', 'notice', 'limit']);
 
 /** Guards against a malformed body or a stored reply from an older build. */
 export function isReply(x: unknown): x is ChatReply {

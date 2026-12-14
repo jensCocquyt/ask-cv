@@ -18,8 +18,8 @@ export interface Question {
   history: Turn[];
 }
 
-/** The panel shows no tag, but acts on it: not_in_cv gets "Send Jens this question", no_answer "Try again", limit closes the composer. */
-export type SourceTag = 'from_cv' | 'checked_against_cv' | 'not_in_cv' | 'personal' | 'outside' | 'assistant' | 'no_answer' | 'limit';
+/** The panel shows no tag, but acts on it: not_in_cv gets "Send Jens this question", no_answer "Try again", limit closes the composer, notice gets neither. */
+export type SourceTag = 'from_cv' | 'checked_against_cv' | 'not_in_cv' | 'personal' | 'outside' | 'assistant' | 'no_answer' | 'notice' | 'limit';
 
 export type Evidence = 'backed' | 'thin' | 'none';
 

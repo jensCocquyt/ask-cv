@@ -38,6 +38,8 @@ export const LINKS = Object.keys(LINK_TEXT.en);
 
 export const STARTERS = ['How did he build this chatbot?', 'Would Jens fit our team?', 'Who is he outside work?'];
 export { MAX_MESSAGE_CHARS, NO_ANSWER, limitText } from '@api/chat/copy';
+/** The API turned the message down (a 400): asking the same again won't help. */
+export const INVALID_MESSAGE = "I couldn't read that message. Try rewording it.";
 export const BOT_CHECK_FAILED = "The bot check didn't load, so I can't answer. A content blocker may be stopping it.";
 
 /** Mail clients refuse mailto links much past 2000 characters, so a long body is cut. */

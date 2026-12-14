@@ -55,18 +55,22 @@ export function headTags(data: Record<string, unknown>, siteUrl?: string): HtmlT
     meta({ property: 'og:type', content: 'profile' }),
     meta({ property: 'og:title', content: title }),
     meta({ property: 'og:description', content: intro as string }),
-    meta({ name: 'twitter:card', content: 'summary' }),
-    ...(siteUrl ? linkTags(siteUrl) : []),
+    meta({ name: 'twitter:card', content: 'summary_large_image' }),
+    ...(siteUrl ? linkTags(siteUrl, title) : []),
   ];
 }
 
 /** Canonical and og: URLs must be absolute, so only with SITE_URL. */
-function linkTags(siteUrl: string): HtmlTagDescriptor[] {
+function linkTags(siteUrl: string, title: string): HtmlTagDescriptor[] {
   const home = new URL('/', siteUrl).href;
   return [
     { tag: 'link', attrs: { rel: 'canonical', href: home }, injectTo: 'head' },
     { tag: 'meta', attrs: { property: 'og:url', content: home }, injectTo: 'head' },
-    { tag: 'meta', attrs: { property: 'og:image', content: new URL('/portrait.jpg', siteUrl).href }, injectTo: 'head' },
+    // public/og-card.png, the share card (1200x630).
+    { tag: 'meta', attrs: { property: 'og:image', content: new URL('/og-card.png', siteUrl).href }, injectTo: 'head' },
+    { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' }, injectTo: 'head' },
+    { tag: 'meta', attrs: { property: 'og:image:height', content: '630' }, injectTo: 'head' },
+    { tag: 'meta', attrs: { property: 'og:image:alt', content: title }, injectTo: 'head' },
   ];
 }
 

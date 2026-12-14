@@ -414,6 +414,13 @@ details[open] .chevron {
     padding: 0 var(--gutter-phone) var(--ask-clearance-phone);
   }
 
+  /* The links move under the eyebrow when they don't fit beside it, so the eyebrow keeps one line. */
+  .top-bar {
+    flex-wrap: wrap;
+    column-gap: var(--space-14);
+    row-gap: 0;
+  }
+
   .top-links {
     gap: var(--space-14);
   }
@@ -479,15 +486,11 @@ details[open] .chevron {
     grid-row: 1;
   }
 
+  /* Under the company, also while the row is closed (review, 2026-12-14) */
   .built {
-    display: none;
     grid-column: 1 / -1;
     grid-row: 2;
     margin-top: var(--tag-gap);
-  }
-
-  details[open] .built {
-    display: block;
   }
 
   .role-card,

@@ -58,7 +58,9 @@ describe('headTags', () => {
     const find = (tags: ReturnType<typeof headTags>, key: string) => tags.find((t) => t.attrs?.property === key || t.attrs?.rel === key)?.attrs;
     expect(find(headTags(content), 'og:image')).toBeUndefined();
     const tags = headTags(content, 'https://example.org');
-    expect(find(tags, 'og:image')?.content).toBe('https://example.org/portrait.jpg');
+    expect(find(tags, 'og:image')?.content).toBe('https://example.org/og-card.png');
+    expect(find(tags, 'og:image:width')?.content).toBe('1200');
+    expect(find(tags, 'og:image:height')?.content).toBe('630');
     expect(find(tags, 'og:url')?.content).toBe('https://example.org/');
     expect(find(tags, 'canonical')?.href).toBe('https://example.org/');
   });

@@ -56,7 +56,8 @@ describe('jobPageAgent', () => {
     }) as never;
     const socket = jobPageAgent.createConnection({ host: 'jobs.example.com', port: 443, lookup });
     return new Promise<string>((resolve) => {
-      // Past the check: TCP connected, or a network or TLS error.
+      // A refused address fails at once; past the check, any connect result (or none within 300 ms) means allowed.
+      socket.setTimeout(300, () => resolve('allowed'));
       socket.once('connect', () => resolve('allowed'));
       socket.once('error', (err: Error) => resolve(/is not allowed/.test(err.message) ? err.message : 'allowed'));
     }).finally(() => socket.destroy());

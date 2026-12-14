@@ -1,4 +1,7 @@
-// A rough guess, only to pick the fixed copy's language. The model picks its own.
+// A rough guess from common words. The model picks its own language; this only names it where the model's pick goes wrong.
+
+import { LINK, isLinkMessage } from './links';
+import type { Turn } from './types';
 
 export type Lang = 'en' | 'nl';
 
@@ -27,4 +30,23 @@ export function guessLanguage(messages: string[]): Lang {
     if (lang) return lang;
   }
   return 'en';
+}
+
+const NAMES: Record<Lang, string> = { en: 'English', nl: 'Dutch' };
+
+/**
+ * The language to state outright, null to leave it to the prompt's rules.
+ * A pasted text gets its own language: the English tool result and job page otherwise pull the answer to English.
+ * A bare link gets the conversation's.
+ */
+export function statedLanguage(message: string, history: Turn[], pasted = !isLinkMessage(message)): Lang | null {
+  if (pasted) return languageOf(message);
+  if (/\p{L}/u.test(message.replace(LINK, ''))) return null;
+  // Pasted texts are skipped: they may be in another language than the conversation.
+  const told = history.filter((t) => t.role === 'visitor' && isLinkMessage(t.text)).map((t) => languageOf(t.text));
+  return told.filter((l) => l !== null).at(-1) ?? null;
+}
+
+export function answerIn(lang: Lang): string {
+  return `Write the answer in ${NAMES[lang]}.`;
 }

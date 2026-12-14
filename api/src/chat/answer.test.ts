@@ -64,23 +64,23 @@ describe('prompt', () => {
       { role: 'assistant' as const, text: 'He collects vinyl.' },
     ];
     const link = 'https://be.indeed.com/viewjob?jk=1';
-    expect(buildUserMessage(link, history)).toContain('answer in Dutch, the language of the conversation');
-    expect(buildUserMessage(link, [])).not.toContain('answer in');
+    expect(buildUserMessage(link, history)).toContain('Write the answer in Dutch.');
+    expect(buildUserMessage(link, [])).not.toContain('Write the answer');
     // A message with words of its own is left to the rules.
-    expect(buildUserMessage('What does he do now?', history)).not.toContain('answer in');
+    expect(buildUserMessage('What does he do now?', history)).not.toContain('Write the answer');
     // A pasted Dutch vacancy doesn't set the language of an English conversation.
     const vacancy = `Would he fit this?\n\n${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}`;
     const pasted = [
       { role: 'visitor' as const, text: 'What does he do now?' },
       { role: 'visitor' as const, text: vacancy },
     ];
-    expect(buildUserMessage(link, pasted)).toContain('answer in English, the language of the conversation');
+    expect(buildUserMessage(link, pasted)).toContain('Write the answer in English.');
   });
 
   it('names the language of a pasted vacancy', () => {
     const vacancy = `Past hij hierbij?\n\n${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}`;
-    expect(buildUserMessage(vacancy, [{ role: 'visitor', text: 'What does he do now?' }])).toContain('pasted a text in Dutch: answer in Dutch');
-    expect(buildUserMessage(`Would he fit?\n\n${'We are looking for a developer who works with our team. '.repeat(12)}`, [])).toContain('answer in English');
+    expect(buildUserMessage(vacancy, [{ role: 'visitor', text: 'What does he do now?' }])).toContain('Write the answer in Dutch.');
+    expect(buildUserMessage(`Would he fit?\n\n${'We are looking for a developer who works with our team. '.repeat(12)}`, [])).toContain('Write the answer in English.');
   });
 });
 
@@ -294,7 +294,7 @@ describe('check_job_fit', () => {
     const vacancy = 'Wij zoeken een ervaren frontend developer die ons team versterkt. Je werkt aan een platform voor onze klanten.\nWat we vragen:\n- Minstens 5 jaar ervaring met Angular\n- Je spreekt vloeiend Nederlands';
     await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: vacancy, history: [] });
     const [first, last] = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream);
-    expect(JSON.stringify(last.messages)).toContain('write the answer in Dutch');
+    expect(JSON.stringify(last.messages)).toContain('Write the answer in Dutch.');
     // The system prompt can't change between steps: the thinking block is bound to it.
     expect(last.system).toEqual(first.system);
   });
@@ -331,6 +331,12 @@ describe('check_job_fit', () => {
 
   describe('with a link', () => {
     const link = 'https://jobs.example.com/123';
+    /** What check_job_fit gave the answer step. */
+    function toolResult(fetchFn: ReturnType<typeof jobMatchFetch>): string {
+      const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
+      return JSON.stringify(replyStep.messages.flatMap((m: { content: unknown }) => m.content).filter((c: { type?: string }) => c?.type === 'tool_result'));
+    }
+
     function withPage(read: ReadJobPage, fetchFn: ReturnType<typeof jobMatchFetch>) {
       const model = foundryModel(config, fetchFn as unknown as typeof fetch)(config.model);
       return answerModel(model, config, content, jobFitCheck(model, config, content), read);
@@ -347,6 +353,13 @@ describe('check_job_fit', () => {
       expect(sent).toContain('job_page url=\\"https://jobs.example.com/123\\"');
       expect(sent).toContain('&lt;b&gt;Kubernetes');
       expect(JSON.stringify(check.system)).toContain('<job_page> was fetched from a link');
+    });
+
+    it("tells the answer step the conversation's language for a bare link", async () => {
+      const fetchFn = jobMatchFetch(1, { input: { url: link } });
+      const read = vi.fn<ReadJobPage>(async (url) => ({ ok: true, url, text: 'We need Kubernetes in production.' }));
+      await withPage(read, fetchFn)({ message: link, history: [{ role: 'visitor', text: 'Hoe is hij buiten werk?' }] });
+      expect(toolResult(fetchFn)).toContain('Write the answer in Dutch.');
     });
 
     it("reads only a link the visitor wrote, and reports a page it can't read", async () => {
@@ -434,7 +447,14 @@ describe('check_job_fit', () => {
       const pasted = `Past hij hierbij? ${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}`;
       await withPage(vi.fn<ReadJobPage>(), fetchFn)({ message: pasted, history: [] });
       const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
-      expect(JSON.stringify(replyStep.messages)).toContain('pasted in Dutch: write the answer in Dutch');
+      expect(JSON.stringify(replyStep.messages)).toContain('Write the answer in Dutch.');
+    });
+
+    it('tells the answer step to write English for a vacancy pasted in English', async () => {
+      const fetchFn = jobMatchFetch(1, { input: {} });
+      const pasted = `Would he fit this? ${'We are looking for a developer who works with our team on the platform. '.repeat(10)}`;
+      await withPage(vi.fn<ReadJobPage>(), fetchFn)({ message: pasted, history: [{ role: 'visitor', text: 'Hoe is hij buiten werk?' }] });
+      expect(toolResult(fetchFn)).toContain('Write the answer in English.');
     });
 
     it('keeps the Dutch note when a link in the pasted vacancy is not read', async () => {
@@ -443,7 +463,7 @@ describe('check_job_fit', () => {
       await withPage(vi.fn<ReadJobPage>(), fetchFn)({ message: pasted, history: [] });
       const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
       expect(JSON.stringify(replyStep.messages)).toContain('was not read');
-      expect(JSON.stringify(replyStep.messages)).toContain('write the answer in Dutch');
+      expect(JSON.stringify(replyStep.messages)).toContain('Write the answer in Dutch.');
     });
   });
 });

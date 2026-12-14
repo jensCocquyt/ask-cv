@@ -1,13 +1,13 @@
-import type { ChatReply, ChatRequest } from '@api/chat/types';
+import { chatReply, SOURCE_TAGS, type ChatReply, type ChatRequest } from '@api/chat/types';
 import { BOT_CHECK_FAILED, INVALID_MESSAGE, NO_ANSWER } from './copy';
 import { apiUrl } from './apiUrl';
 import { BOT_CHECK, visitToken } from './visit';
 
 export type Question = Omit<ChatRequest, 'visit'>;
 
-export const noAnswer: ChatReply = { tag: 'no_answer', answer: NO_ANSWER, requirements: [], suggestions: [] };
-const botCheckFailed: ChatReply = { ...noAnswer, answer: BOT_CHECK_FAILED };
-const invalid: ChatReply = { ...noAnswer, tag: 'notice', answer: INVALID_MESSAGE };
+export const noAnswer = chatReply('no_answer', NO_ANSWER);
+const botCheckFailed = chatReply('no_answer', BOT_CHECK_FAILED);
+const invalid = chatReply('notice', INVALID_MESSAGE);
 
 /** Wakes the API and runs the bot check while the visitor types. */
 export function warmUp() {
@@ -65,7 +65,7 @@ async function readReply(body: ReadableStream<Uint8Array>, onText: (text: string
   }
 }
 
-const TAGS = new Set<string>(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'assistant', 'no_answer', 'notice', 'paused', 'limit']);
+const TAGS = new Set<string>(SOURCE_TAGS);
 
 /** Guards against a malformed body or a stored reply from an older build. */
 export function isReply(x: unknown): x is ChatReply {

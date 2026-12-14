@@ -8,12 +8,9 @@ import { guessLanguage, type Lang } from './language';
 import { isLinkQuestion } from './links';
 import { groundReply } from './ground';
 import { answerCost, failedCost, worstCase, type Admission, type Quota } from './quota';
-import type { ChatReply, Question } from './types';
+import { chatReply, type ChatReply, type Question } from './types';
 
-function reply(tag: ChatReply['tag'], answer: string, suggestions: string[] = []): ChatReply {
-  return { tag, answer, requirements: [], suggestions };
-}
-export const noAnswer = (lang: Lang = 'en') => reply('no_answer', FIXED[lang].noAnswer);
+export const noAnswer = (lang: Lang = 'en') => chatReply('no_answer', FIXED[lang].noAnswer);
 
 export interface ChatDeps {
   config: ChatConfig;
@@ -82,14 +79,14 @@ function failed(log: ChatDeps['log'], what: string) {
 function stoppedReply(admitted: Admission | void, config: ChatConfig, lang: Lang): ChatReply {
   switch (admitted) {
     case 'visit':
-      return reply('limit', limitText(config.quota.perVisit, lang));
+      return chatReply('limit', limitText(config.quota.perVisit, lang));
     case 'ip':
-      return reply('paused', FIXED[lang].ipLimit);
+      return chatReply('paused', FIXED[lang].ipLimit);
     case 'site':
     case 'budget':
-      return reply('paused', FIXED[lang].closed);
+      return chatReply('paused', FIXED[lang].closed);
     case 'busy':
-      return reply('notice', FIXED[lang].busy);
+      return chatReply('notice', FIXED[lang].busy);
     default:
       return noAnswer(lang);
   }
@@ -122,7 +119,7 @@ export async function answerQuestion(
   if (isBlank(message)) {
     // Counts toward the visit, but costs nothing.
     const saved = quota.spend(-reserved).catch(failed(log, 'booking the cost failed'));
-    return { reply: reply('notice', FIXED[lang].blank, FIXED[lang].tryInstead), saved };
+    return { reply: chatReply('notice', FIXED[lang].blank, { suggestions: FIXED[lang].tryInstead }), saved };
   }
   const outcome = await ask(question, deps, deadline, lang, onText);
   const sent = systemChars + message.length + question.history.reduce((chars, turn) => chars + turn.text.length, 0);
@@ -164,6 +161,6 @@ async function ask(question: Question, { config, content, answer, log }: ChatDep
     const timedOut = deadline.aborted || (err as Error).name === 'TimeoutError';
     log('answer failed', { error: (err as Error).message, timed_out: timedOut, model_first_ms: (err as TimedError).firstOutputMs });
     const pageTimedOut = timedOut && isLinkQuestion(question.message);
-    return { reply: pageTimedOut ? reply('no_answer', FIXED[lang].pageTimedOut) : noAnswer(lang), passages: [] };
+    return { reply: pageTimedOut ? chatReply('no_answer', FIXED[lang].pageTimedOut) : noAnswer(lang), passages: [] };
   }
 }

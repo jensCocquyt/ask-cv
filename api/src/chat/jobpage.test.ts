@@ -1,6 +1,6 @@
-import type { LookupAddress } from 'node:dns';
+import { isIP } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
-import { cachedJobText, fetchJobText, guardedLookup, httpsGet, isPrivateAddress, linkedInGuestUrl, refuseUrl, type Get } from './jobpage';
+import { cachedJobText, fetchJobText, httpsGet, jobPageAgent, linkedInGuestUrl, refuseUrl, type Get } from './jobpage';
 
 const description = 'We build real-time dashboards with React and .NET. You have five years of experience with C# and Azure. '.repeat(3);
 const posting = (extra = '') =>
@@ -16,39 +16,6 @@ const posting = (extra = '') =>
       },
     ],
   })}</script></head><body><nav>Jobs Home</nav>${extra}<main><p>Other text</p></main></body></html>`;
-
-describe('isPrivateAddress', () => {
-  it('refuses private, loopback, link-local, metadata and mapped addresses', () => {
-    for (const a of [
-      '10.1.2.3',
-      '127.0.0.1',
-      '169.254.169.254',
-      '168.63.129.16',
-      '172.20.0.1',
-      '192.168.1.1',
-      '100.64.0.1',
-      '0.0.0.0',
-      '::1',
-      '::',
-      'fd00::1',
-      'fe80::1',
-      '::ffff:10.0.0.1',
-      '::ffff:127.0.0.1',
-      '2002:a00:1::1',
-      '2001::1',
-      '::ffff:7f00:1',
-      '::ffff:a00:1',
-      '::7f00:1',
-      'not-an-ip',
-    ]) {
-      expect(isPrivateAddress(a), a).toBe(true);
-    }
-  });
-
-  it('allows public addresses', () => {
-    for (const a of ['93.184.216.34', '20.50.1.1', '2606:4700::1111', '::ffff:5db8:d822']) expect(isPrivateAddress(a), a).toBe(false);
-  });
-});
 
 describe('refuseUrl', () => {
   it('allows a plain https link', () => expect(refuseUrl('https://jobs.example.com/123')).toBeNull());
@@ -80,28 +47,64 @@ describe('refuseUrl', () => {
   });
 });
 
-describe('guardedLookup', () => {
-  const resolver = (addresses: LookupAddress[]) =>
-    ((_host: string, _options: object, callback: (err: Error | null, addresses: LookupAddress[]) => void) =>
-      callback(null, addresses)) as never;
+describe('jobPageAgent', () => {
+  /** A fake DNS answer, given asynchronously like the real one. */
+  function answer(...addresses: string[]) {
+    return ((_host: string, options: { all?: boolean }, callback: (...args: unknown[]) => void) => {
+      const list = addresses.map((address) => ({ address, family: isIP(address) }));
+      setImmediate(() => (options.all ? callback(null, list) : callback(null, list[0].address, list[0].family)));
+    }) as never;
+  }
 
-  function look(addresses: LookupAddress[], all = false) {
-    return new Promise<{ err: Error | null; address: unknown }>((resolve) =>
-      guardedLookup(resolver(addresses))('jobs.example.com', { all }, (err: Error | null, address: unknown) => resolve({ err, address })),
+  /** The agent's verdict on one address, taken at the lookup: the socket is closed before it connects. */
+  function check(address: string) {
+    const socket = jobPageAgent.createConnection({ host: 'jobs.example.com', port: 443, lookup: answer(address), autoSelectFamily: false });
+    return new Promise<string>((resolve) =>
+      socket.once('lookup', (err: Error | null) => {
+        socket.destroy();
+        resolve(err ? err.message : 'allowed');
+      }),
     );
   }
 
-  it('passes a host whose addresses are all public', async () => {
-    expect((await look([{ address: '93.184.216.34', family: 4 }])).address).toBe('93.184.216.34');
-    expect((await look([{ address: '93.184.216.34', family: 4 }], true)).address).toEqual([{ address: '93.184.216.34', family: 4 }]);
+  it('refuses private, loopback, link-local, metadata, reserved and mapped addresses', async () => {
+    for (const a of [
+      '10.1.2.3',
+      '127.0.0.1',
+      '169.254.169.254',
+      '168.63.129.16',
+      '172.20.0.1',
+      '192.168.1.1',
+      '100.64.0.1',
+      '198.18.0.1',
+      '224.0.0.1',
+      '0.0.0.0',
+      '::1',
+      '::',
+      'fd00::1',
+      'fe80::1',
+      'ff02::1',
+      '::ffff:10.0.0.1',
+      '::ffff:127.0.0.1',
+      '::ffff:7f00:1',
+      '::7f00:1',
+      '64:ff9b::a00:1',
+      '2002:a00:1::1',
+      '2001::1',
+    ]) {
+      expect(await check(a), a).toMatch(/is not allowed/);
+    }
   });
 
-  it('fails a host with any private address', async () => {
-    const { err } = await look([
-      { address: '93.184.216.34', family: 4 },
-      { address: '10.0.0.5', family: 4 },
-    ]);
-    expect(err?.message).toContain('not allowed');
+  it('allows public addresses', async () => {
+    for (const a of ['93.184.216.34', '20.50.1.1']) expect(await check(a), a).toBe('allowed');
+  });
+
+  it('refuses a host when any of its addresses is private', async () => {
+    // All addresses are looked up and checked, as Node does by default (autoSelectFamily).
+    const socket = jobPageAgent.createConnection({ host: 'jobs.example.com', port: 443, lookup: answer('93.184.216.34', '10.0.0.5') });
+    const err = await new Promise<Error>((resolve) => socket.once('error', resolve));
+    expect(err.message).toMatch(/is not allowed/);
   });
 
   it('stops a real request to a host that resolves to loopback', async () => {

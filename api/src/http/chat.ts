@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import { stream } from 'hono/streaming';
+import { streamSSE } from 'hono/streaming';
 import { foundryAnswerModel } from '../chat/answer';
 import { loggedFetch } from '../chat/calls';
 import { requiredConfig } from '../chat/config';
@@ -78,25 +78,25 @@ export async function chat(c: Context<Env>): Promise<Response> {
 
 /** The stream ends once the bookkeeping is saved, so the rows and logs still land. */
 export function answerStream(c: Context, work: (onText: OnText) => Promise<Answered>, log: Log): Response {
-  // Proxies may hold back any other type until the end.
-  c.header('Content-Type', 'text/event-stream');
-  c.header('Cache-Control', 'no-store, no-transform');
-  return stream(c, async (events) => {
+  const res = streamSSE(c, async (events) => {
     // A visitor who leaves mid-answer must not take the worker down.
     events.onAbort(() => log.warn('the answer stream broke'));
     function send(event: ChatEvent) {
-      void events.write(`data: ${JSON.stringify(event)}\n\n`);
+      return events.writeSSE({ data: JSON.stringify(event) });
     }
     let answered: Answered;
     try {
-      answered = await work((text) => send({ text }));
+      answered = await work((text) => void send({ text }));
     } catch (err) {
       log.error('chat failed', err);
       answered = { reply: noAnswer(), saved: Promise.resolve() };
     }
-    send({ reply: answered.reply });
+    await send({ reply: answered.reply });
     await answered.saved;
   });
+  // no-transform: a proxy that compresses may hold the events back until the end.
+  res.headers.set('Cache-Control', 'no-store, no-transform');
+  return res;
 }
 
 /** Well above the largest valid request, far below anything abusive. */

@@ -1,3 +1,4 @@
+import { createParser } from 'eventsource-parser';
 import { chatReply, SOURCE_TAGS, type ChatReply, type ChatRequest } from '@api/chat/types';
 import { BOT_CHECK_FAILED, INVALID_MESSAGE, NO_ANSWER } from './copy';
 import { apiUrl } from './apiUrl';
@@ -45,21 +46,24 @@ export async function postChat(question: Question, onText: (text: string) => voi
 }
 
 async function readReply(body: ReadableStream<Uint8Array>, onText: (text: string) => void): Promise<ChatReply> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let rest = '';
+  let reply: ChatReply | undefined;
+  const parser = createParser({
+    onEvent({ data }) {
+      const event = parseEvent(data);
+      if (reply) return;
+      if (typeof event.text === 'string') onText(event.text);
+      if (isReply(event.reply)) reply = event.reply;
+    },
+  });
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
   try {
-    for (;;) {
+    while (!reply) {
       const { done, value } = await reader.read();
-      const lines = (rest + decoder.decode(value, { stream: !done })).split('\n');
-      rest = done ? '' : lines.pop()!;
-      for (const line of lines.filter((l) => l.startsWith('data:'))) {
-        const event = parseEvent(line.slice(5));
-        if (typeof event.text === 'string') onText(event.text);
-        if (isReply(event.reply)) return event.reply;
-      }
-      if (done) return noAnswer;
+      // The blank line ends a last event that came without one.
+      parser.feed(done ? '\n\n' : value);
+      if (done) break;
     }
+    return reply ?? noAnswer;
   } finally {
     reader.cancel().catch(() => {});
   }

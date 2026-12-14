@@ -2,7 +2,6 @@ import type { Lang } from '@api/chat/language';
 // Settings mirror docs/content.json; copy.test.ts keeps them in sync.
 
 export const EMAIL = 'cocquytjens@gmail.com';
-export const QUESTIONS_PER_VISIT = 30;
 export const RETENTION_DAYS = 30;
 /** Ends with "contact me.", which ChatPanel turns into an email link. */
 export const PRIVACY =
@@ -41,7 +40,7 @@ export const LINK_TEXT: Record<Lang, Record<string, string>> = {
 export const LINKS = Object.keys(LINK_TEXT.en);
 
 export const STARTERS = ['How did he build this chatbot?', 'Would Jens fit our team?', 'Who is he outside work?'];
-export { MAX_MESSAGE_CHARS, NO_ANSWER, limitText } from '@api/chat/copy';
+export { MAX_MESSAGE_CHARS, NO_ANSWER } from '@api/chat/copy';
 /** The API turned the message down (a 400: empty, too long, or a malformed request): asking the same again won't help. */
 export const INVALID_MESSAGE = "I couldn't take that message. Try a shorter one, or put it differently.";
 export const BOT_CHECK_FAILED = "The bot check didn't load, so I can't answer. A content blocker may be stopping it.";

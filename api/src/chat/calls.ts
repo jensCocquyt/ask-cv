@@ -1,6 +1,5 @@
 import type { LanguageModelUsage, SystemModelMessage } from 'ai';
 
-
 export interface Usage {
   /** All input tokens, cached ones included. */
   input_tokens: number;

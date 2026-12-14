@@ -331,6 +331,12 @@ describe('check_job_fit', () => {
 
   describe('with a link', () => {
     const link = 'https://jobs.example.com/123';
+    /** What check_job_fit gave the answer step. */
+    function toolResult(fetchFn: ReturnType<typeof jobMatchFetch>): string {
+      const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
+      return JSON.stringify(replyStep.messages.flatMap((m: { content: unknown }) => m.content).filter((c: { type?: string }) => c?.type === 'tool_result'));
+    }
+
     function withPage(read: ReadJobPage, fetchFn: ReturnType<typeof jobMatchFetch>) {
       const model = foundryModel(config, fetchFn as unknown as typeof fetch)(config.model);
       return answerModel(model, config, content, jobFitCheck(model, config, content), read);
@@ -347,6 +353,13 @@ describe('check_job_fit', () => {
       expect(sent).toContain('job_page url=\\"https://jobs.example.com/123\\"');
       expect(sent).toContain('&lt;b&gt;Kubernetes');
       expect(JSON.stringify(check.system)).toContain('<job_page> was fetched from a link');
+    });
+
+    it("tells the answer step the conversation's language for a bare link", async () => {
+      const fetchFn = jobMatchFetch(1, { input: { url: link } });
+      const read = vi.fn<ReadJobPage>(async (url) => ({ ok: true, url, text: 'We need Kubernetes in production.' }));
+      await withPage(read, fetchFn)({ message: link, history: [{ role: 'visitor', text: 'Hoe is hij buiten werk?' }] });
+      expect(toolResult(fetchFn)).toContain('Write the answer in Dutch.');
     });
 
     it("reads only a link the visitor wrote, and reports a page it can't read", async () => {
@@ -435,6 +448,13 @@ describe('check_job_fit', () => {
       await withPage(vi.fn<ReadJobPage>(), fetchFn)({ message: pasted, history: [] });
       const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
       expect(JSON.stringify(replyStep.messages)).toContain('Write the answer in Dutch.');
+    });
+
+    it('tells the answer step to write English for a vacancy pasted in English', async () => {
+      const fetchFn = jobMatchFetch(1, { input: {} });
+      const pasted = `Would he fit this? ${'We are looking for a developer who works with our team on the platform. '.repeat(10)}`;
+      await withPage(vi.fn<ReadJobPage>(), fetchFn)({ message: pasted, history: [{ role: 'visitor', text: 'Hoe is hij buiten werk?' }] });
+      expect(toolResult(fetchFn)).toContain('Write the answer in English.');
     });
 
     it('keeps the Dutch note when a link in the pasted vacancy is not read', async () => {

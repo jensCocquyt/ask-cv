@@ -18,8 +18,15 @@ export interface Question {
   history: Turn[];
 }
 
-/** The panel shows no tag, but acts on it: not_in_cv gets "Send Jens this question", no_answer "Try again", limit closes the composer for the visit, paused until "Start over" or a reload, notice gets neither. */
-export type SourceTag = 'from_cv' | 'checked_against_cv' | 'not_in_cv' | 'personal' | 'outside' | 'assistant' | 'no_answer' | 'notice' | 'paused' | 'limit';
+/** The tags the model writes. */
+export const MODEL_TAGS = ['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'assistant'] as const;
+
+/**
+ * The model's tags and the ones only the server sets. The panel shows no tag, but acts on it: not_in_cv gets "Send Jens this question",
+ * no_answer "Try again", limit closes the composer for the visit, paused until "Start over" or a reload, notice gets neither.
+ */
+export const SOURCE_TAGS = [...MODEL_TAGS, 'no_answer', 'notice', 'paused', 'limit'] as const;
+export type SourceTag = (typeof SOURCE_TAGS)[number];
 
 export type Evidence = 'backed' | 'thin' | 'none';
 
@@ -39,3 +46,7 @@ export interface ChatReply {
 
 /** Pieces of the answer, then the reply, which replaces them: text that fails the checks at the end doesn't stay. */
 export type ChatEvent = { text: string } | { reply: ChatReply };
+
+export function chatReply(tag: SourceTag, answer: string, more: Partial<Pick<ChatReply, 'requirements' | 'suggestions'>> = {}): ChatReply {
+  return { tag, answer, requirements: [], suggestions: [], ...more };
+}

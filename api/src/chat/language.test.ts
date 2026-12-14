@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guessLanguage, languageOf } from './language';
+import { guessLanguage, languageOf, statedLanguage } from './language';
 
 describe('languageOf', () => {
   it('tells English and Dutch apart', () => {
@@ -26,5 +26,27 @@ describe('guessLanguage', () => {
     expect(guessLanguage(['Hoe is hij buiten werk?', 'What does he do now?'])).toBe('en');
     expect(guessLanguage(['ok'])).toBe('en');
     expect(guessLanguage([])).toBe('en');
+  });
+});
+
+describe('statedLanguage', () => {
+  const dutch = [{ role: 'visitor' as const, text: 'Hoe is hij buiten werk?' }];
+  const link = 'https://jobs.example.com/1';
+
+  it('names a pasted text by its own language, and leaves a short question to the rules', () => {
+    const vacancy = 'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10);
+    expect(statedLanguage(vacancy, [])).toBe('nl');
+    expect(statedLanguage('What does he do now?', dutch)).toBeNull();
+  });
+
+  it('counts a short message as pasted when the caller says so (a job match without a link)', () => {
+    expect(statedLanguage('Wij zoeken een Angular developer met ervaring', [], true)).toBe('nl');
+    expect(statedLanguage('Wij zoeken een Angular developer met ervaring', [])).toBeNull();
+  });
+
+  it("gives a bare link the conversation's language", () => {
+    expect(statedLanguage(link, dutch)).toBe('nl');
+    expect(statedLanguage(link, [])).toBeNull();
+    expect(statedLanguage(`Past hij hierbij? ${link}`, dutch)).toBeNull();
   });
 });

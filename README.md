@@ -32,6 +32,7 @@ Built with Claude Code as a pair programmer, so many commits are authored by Cla
 - `docs/DESIGN.md`: source of truth for design and behaviour.
 - `src/styles/tokens.css`: design tokens. Use every colour and size through these variables.
 - `docs/content.json`: the only approved content about Jens. Nothing outside it may be shown or said.
+- TypeScript: the root stays on 6.0 until typescript-eslint supports 7 (it lints both packages with the root's TypeScript). The API builds with 7.
 
 ## Layout
 

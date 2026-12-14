@@ -2,21 +2,10 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { chat, MAX_CHAT_BYTES } from './http/chat';
 import { health } from './http/health';
-import { failed, jsonBody, maxBytes, perRequest, requireVisit, switchedOn, type Env, type Log } from './http/middleware';
+import { failed, jsonBody, jsonLog, maxBytes, perRequest, requireVisit, switchedOn, type Env, type Log } from './http/middleware';
 import { MAX_VISIT_BYTES, visit } from './http/visit';
 
 // One Azure Function in production (functions/index.ts), a plain Node server locally (main.ts).
-
-/** One JSON line per entry, which Log Analytics splits into fields. */
-function line(level: string, message: string, data: unknown[]) {
-  const fields = data.map((d) => (d instanceof Error ? { error: d.message, stack: d.stack } : d));
-  return JSON.stringify({ level, message, ...(fields.length ? { data: fields.length === 1 ? fields[0] : fields } : {}) });
-}
-export const jsonLog: Log = {
-  log: (message, ...data) => console.log(line('info', message, data)),
-  warn: (message, ...data) => console.warn(line('warn', message, data)),
-  error: (message, ...data) => console.error(line('error', message, data)),
-};
 
 /** An entry may hold one `*` for a single host label, for the pull request previews. */
 export function originAllowed(origin: string, allowed: string[]): boolean {

@@ -31,7 +31,8 @@
         ".NET",
         "Entity Framework",
         "Azure (SignalR, ADX, Event Hub)",
-        "OAuth2"
+        "OAuth2",
+        "CI/CD"
       ]
     },
     {
@@ -52,10 +53,12 @@
       "relation": "via Codacious",
       "role": "Frontend engineer",
       "period": "January 2023 – February 2024",
+      "built": "Mijn Burgerprofiel, the Flemish citizen platform that gives residents one overview of their government affairs.",
       "responsibilities": [
-        "Developed features for Mijn Burgerprofiel, the Flemish citizen platform, in both the public and admin apps"
+        "Developed frontend features for the public web platform",
+        "Developed frontend features for the admin tool that configures it"
       ],
-      "stack": ["TypeScript", "Vue", "Nuxt", "Node", "NestJS"]
+      "stack": ["TypeScript", "Vue", "Nuxt", "Node", "NestJS", "CI/CD"]
     },
     {
       "id": "attentia-codacious",
@@ -69,7 +72,7 @@
         "Created shared components used across teams",
         "Developed backend services and APIs"
       ],
-      "stack": ["Angular", "TypeScript", "NgRx", "Nx", "C#", "ASP.NET", "Oracle"]
+      "stack": ["Angular", "TypeScript", "NgRx", "Nx", "C#", "ASP.NET", "Oracle", "CI/CD"]
     },
     {
       "id": "digipolis",
@@ -77,8 +80,13 @@
       "relation": "via Codacious",
       "role": "Full-stack engineer",
       "period": "November 2018 – March 2020",
-      "responsibilities": ["Built a citizen platform and admin tools"],
-      "stack": ["Angular", "RxJS", "Node", "Express"]
+      "built": "Citizen platform to request an event in Antwerp (festival, market, photo shoot), with admin tools for city employees.",
+      "responsibilities": [
+        "Developed frontend features for the public request forms",
+        "Developed frontend features for the admin tool city employees use to follow up requests",
+        "Developed features for a REST API"
+      ],
+      "stack": ["Angular", "RxJS", "Node", "Express", "CI/CD"]
     },
     {
       "id": "arcelormittal",
@@ -87,15 +95,16 @@
       "role": "Full-stack engineer",
       "period": "April 2018 – October 2018",
       "responsibilities": ["Built a supply chain visualization app", "Developed CRUD APIs"],
-      "stack": ["Angular", ".NET Web API", "SQL Server"]
+      "stack": ["Angular", ".NET Web API", "SQL Server", "CI/CD"]
     },
     {
       "id": "attentia",
       "company": "Attentia",
       "role": "Full-stack engineer",
       "period": "April 2014 – April 2018",
+      "built": "DOTS, the platform Attentia customers use for their daily HR and well-being.",
       "responsibilities": ["Developed HR platform modules (calendar, workflows)"],
-      "stack": ["AngularJS", "TypeScript", "C#", "ASP.NET", "Oracle"]
+      "stack": ["AngularJS", "TypeScript", "C#", "ASP.NET", "Oracle", "CI/CD"]
     },
     {
       "id": "my-websitebuilder",
@@ -139,8 +148,9 @@
     {
       "id": "frontend-react",
       "area": "Frontend",
-      "skills": ["React"],
-      "used_at": "Home projects"
+      "skills": ["React (home projects)"],
+      "used_at": "Home projects, not in client work",
+      "course": "EpicReact.dev, Kent C. Dodds's advanced online React course (2022)"
     },
     {
       "id": "cloud-azure",

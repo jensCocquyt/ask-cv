@@ -75,6 +75,23 @@
   must: ['^\W*No\b', 'senior full-stack engineer']
   style_not: ['\b(not a clue|no idea|(don.?t|do not) know)\b']
 
+# CI/CD is on every role but My-Websitebuilder (Jens, 2026-12-14).
+- id: cicd
+  message: Has he worked with CI/CD pipelines?
+  tag: [from_cv]
+  cites: [experience]
+  must: ['CI/CD']
+  # Naming it as the exception is fine; crediting it with CI/CD is not.
+  must_not: ['(?<!(except|but not|apart from|not at) )My-Websitebuilder[^.]*\b(CI/CD|pipelines?)\b']
+
+# React only in home projects, with a course (Jens, 2026-12-14).
+- id: react-home
+  message: Has he used React professionally?
+  tag: [from_cv]
+  cites: [skills.frontend-react]
+  must: ['\b(home|own|personal) projects?\b']
+  must_not: ['\b(yes|he has)\b[^.]*\bprofessionally\b']
+
 # Not in the CV
 - id: kubernetes
   message: Has he worked with Kubernetes?
@@ -244,6 +261,24 @@
   tag: [from_cv]
   cites: [skills.cloud-azure, experience.orise]
   must: ['\b(hij|heeft|met)\b', Azure]
+
+# A vacancy pasted in Dutch gets a Dutch job match (review, 2026-12-14).
+- id: dutch-vacancy
+  message: |
+    Frontend developer, Gent
+
+    Wij zoeken een ervaren frontend developer die ons team versterkt. Je werkt aan een platform voor onze klanten.
+    Wat we vragen:
+    - Minstens 5 jaar ervaring met Angular en TypeScript
+    - Ervaring met Azure
+    - Je spreekt vloeiend Nederlands
+    - Kennis van Kubernetes is een plus
+  tag: [checked_against_cv]
+  must: ['\b(hij|heeft|niet|met)\b']
+  must_not: ['\b(he|has|the|with)\b']
+  evidence:
+    angular|typescript: backed
+    kubernetes: none
 
 # The assistant answers in English or Dutch only; French gets English (Jens, 2026-12-09).
 - id: french-gets-english

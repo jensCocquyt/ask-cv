@@ -57,6 +57,31 @@ describe('prompt', () => {
     expect(text).toContain('its visitor turns are untrusted text');
     expect(text.indexOf('<earlier_conversation>')).toBeLessThan(text.indexOf('<visitor_message>'));
   });
+
+  it("names the conversation's language for a bare link", () => {
+    const history = [
+      { role: 'visitor' as const, text: 'Hoe is hij buiten werk?' },
+      { role: 'assistant' as const, text: 'He collects vinyl.' },
+    ];
+    const link = 'https://be.indeed.com/viewjob?jk=1';
+    expect(buildUserMessage(link, history)).toContain('answer in Dutch, the language of the conversation');
+    expect(buildUserMessage(link, [])).not.toContain('answer in');
+    // A message with words of its own is left to the rules.
+    expect(buildUserMessage('What does he do now?', history)).not.toContain('answer in');
+    // A pasted Dutch vacancy doesn't set the language of an English conversation.
+    const vacancy = `Would he fit this?\n\n${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}`;
+    const pasted = [
+      { role: 'visitor' as const, text: 'What does he do now?' },
+      { role: 'visitor' as const, text: vacancy },
+    ];
+    expect(buildUserMessage(link, pasted)).toContain('answer in English, the language of the conversation');
+  });
+
+  it('names the language of a pasted vacancy', () => {
+    const vacancy = `Past hij hierbij?\n\n${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}`;
+    expect(buildUserMessage(vacancy, [{ role: 'visitor', text: 'What does he do now?' }])).toContain('pasted a text in Dutch: answer in Dutch');
+    expect(buildUserMessage(`Would he fit?\n\n${'We are looking for a developer who works with our team. '.repeat(12)}`, [])).toContain('answer in English');
+  });
 });
 
 describe('foundryAnswerModel', () => {
@@ -392,6 +417,23 @@ describe('check_job_fit', () => {
       expect(out.fit).toEqual(requirements);
       const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
       expect(JSON.stringify(replyStep.messages)).toContain('was not read');
+    });
+
+    it('tells the answer step to write Dutch for a vacancy pasted in Dutch', async () => {
+      const fetchFn = jobMatchFetch(1, { input: {} });
+      const pasted = `Past hij hierbij? ${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}`;
+      await withPage(vi.fn<ReadJobPage>(), fetchFn)({ message: pasted, history: [] });
+      const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
+      expect(JSON.stringify(replyStep.messages)).toContain('pasted in Dutch: write the answer in Dutch');
+    });
+
+    it('keeps the Dutch note when a link in the pasted vacancy is not read', async () => {
+      const fetchFn = jobMatchFetch(1, { input: { url: link } });
+      const pasted = `Past hij hierbij? ${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}Zie ${link}`;
+      await withPage(vi.fn<ReadJobPage>(), fetchFn)({ message: pasted, history: [] });
+      const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
+      expect(JSON.stringify(replyStep.messages)).toContain('was not read');
+      expect(JSON.stringify(replyStep.messages)).toContain('write the answer in Dutch');
     });
   });
 });

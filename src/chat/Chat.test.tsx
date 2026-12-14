@@ -133,6 +133,15 @@ describe('Chat', () => {
     expect(link).toHaveAccessibleName('ask-cv on GitHub (opens in a new tab)');
   });
 
+  it('labels the profile links, with or without the trailing slash', async () => {
+    open();
+    answerWith({ ...fromCv, answer: 'Find him on https://www.linkedin.com/in/jenscocquyt and https://github.com/jensCocquyt/.' });
+    await ask('How can I reach him?');
+    expect(panel().getByRole('link', { name: 'his LinkedIn profile (opens in a new tab)' })).toHaveAttribute('href', 'https://www.linkedin.com/in/jenscocquyt/');
+    expect(panel().getByRole('link', { name: 'his GitHub profile (opens in a new tab)' })).toHaveAttribute('href', 'https://github.com/jensCocquyt/');
+    expect(panel().queryByText(/linkedin\.com/)).toBeNull();
+  });
+
   it("labels an allowed link in the answer's language, never with the model's own label", async () => {
     open();
     const discogs = 'https://www.discogs.com/user/jens.cocquyt/collection';
@@ -390,6 +399,30 @@ describe('Chat', () => {
     await ask('Does he fit?');
     expect(screen.getByText('Not in the CV:').parentElement).toHaveTextContent('Not in the CV: Kotlin, Go');
     expect(panel().queryByRole('link')).toBeNull();
+  });
+
+  it('labels the groups in the language of a Dutch job match', async () => {
+    open();
+    answerWith({
+      tag: 'checked_against_cv',
+      answer: 'Hij past voor een groot deel, maar Kotlin komt niet voor in zijn werk.',
+      requirements: [{ text: 'Kotlin', evidence: 'none' }],
+      suggestions: [],
+    } satisfies ChatReply);
+    await ask('Past hij?');
+    expect(screen.getByText('Niet in het cv:')).toBeInTheDocument();
+  });
+
+  it('labels the groups in Dutch when only the requirements tell', async () => {
+    open();
+    answerWith({
+      tag: 'checked_against_cv',
+      answer: 'Kotlin, Angular, Azure.',
+      requirements: [{ text: 'Ervaring met Kotlin voor het platform', evidence: 'none' }],
+      suggestions: [],
+    } satisfies ChatReply);
+    await ask('Past hij?');
+    expect(screen.getByText('Niet in het cv:')).toBeInTheDocument();
   });
 
   it('sends a vacancy as an ordinary question', async () => {

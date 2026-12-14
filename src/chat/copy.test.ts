@@ -13,9 +13,9 @@ describe('chat copy', () => {
     expect(PRIVACY).toContain(`kept for ${RETENTION_DAYS} days`);
   });
 
-  it('links exactly the URLs in the published passages', () => {
+  it('links exactly the URLs in the published passages and the profiles', () => {
     const texts = [...content.personal, ...content.opinions].filter((p) => !('draft' in p && p.draft)).map((p) => p.text);
-    const urls = texts.flatMap((t) => t.match(/https:\/\/\S+[\w/]/g) ?? []);
+    const urls = [...texts.flatMap((t) => t.match(/https:\/\/\S+[\w/]/g) ?? []), content.contact.linkedin, content.contact.github];
     expect([...LINKS].sort()).toEqual([...new Set(urls)].sort());
   });
 });

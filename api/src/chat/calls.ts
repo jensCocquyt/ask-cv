@@ -1,4 +1,4 @@
-import type { LanguageModelUsage, SystemModelMessage } from 'ai';
+import { APICallError, RetryError, type LanguageModelUsage, type SystemModelMessage } from 'ai';
 
 export interface Usage {
   /** All input tokens, cached ones included. */
@@ -31,13 +31,27 @@ export function addUsage(a: Usage, b: Usage): Usage {
   };
 }
 
-/** The AI SDK retries a 429 or 529 without saying so. */
+// The AI SDK waits out a retry-after of up to 60 s, longer than a visitor will wait.
+const MAX_RETRY_WAIT_S = 5;
+
+/** The AI SDK retries a 429 or 529 without saying so. A longer retry-after is dropped, so it retries after its own short backoff. */
 export function loggedFetch(warn: (message: string, data: Record<string, unknown>) => void, fetchFn: typeof fetch = fetch): typeof fetch {
   return async function (input, init) {
     const started = Date.now();
     const res = await fetchFn(input, init);
-    if (!res.ok)
-      warn('model call failed', { status: res.status, headers_ms: Date.now() - started, retry_after: res.headers.get('retry-after') });
-    return res;
+    if (res.ok) return res;
+    const retryAfter = res.headers.get('retry-after');
+    warn('model call failed', { status: res.status, headers_ms: Date.now() - started, retry_after: retryAfter });
+    if (!(Number(retryAfter) > MAX_RETRY_WAIT_S)) return res;
+    const headers = new Headers(res.headers);
+    headers.delete('retry-after');
+    headers.delete('retry-after-ms');
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
   };
+}
+
+/** Foundry's tokens-per-minute limit, after the AI SDK's retry. */
+export function isRateLimited(err: unknown): boolean {
+  const last = RetryError.isInstance(err) ? err.lastError : err;
+  return APICallError.isInstance(last) && last.statusCode === 429;
 }

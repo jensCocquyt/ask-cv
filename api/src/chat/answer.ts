@@ -95,7 +95,7 @@ export function answerModel(
       maxRetries: 1,
       abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       onError: ({ error }) => void (failure = error),
-      onChunk: () => void (firstOutputMs ??= Date.now() - started),
+      onChunk: ({ chunk }) => void (chunk.type !== 'error' && (firstOutputMs ??= Date.now() - started)),
     });
     try {
       await streamSteps(result.partialOutputStream, content, onText);

@@ -1,3 +1,4 @@
+import { APICallError, RetryError } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 import type { AnswerModel } from './answer';
 import { readConfig } from './config';
@@ -117,6 +118,14 @@ describe('handleChat', () => {
       FIXED.nl.pageTimedOut,
     );
     expect((await handleChat({ message: 'Qui est-il en dehors du travail ?' }, deps({ answer: timedOut }))).answer).toBe(FIXED.en.noAnswer);
+  });
+
+  it('says the chat is busy when Foundry is rate limited', async () => {
+    const limited = async () => {
+      const lastError = new APICallError({ message: 'Too many requests', url: 'https://x', requestBodyValues: {}, statusCode: 429 });
+      throw new RetryError({ message: 'Failed after 2 attempts', reason: 'maxRetriesExceeded', errors: [lastError] });
+    };
+    expect(await handleChat({ message: 'Who is he?' }, deps({ answer: limited }))).toMatchObject({ tag: 'notice', answer: FIXED.en.busy });
   });
 
   it('takes earlier turns from the server, never from the request', async () => {

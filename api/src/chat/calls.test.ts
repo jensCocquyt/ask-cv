@@ -15,4 +15,12 @@ describe('loggedFetch', () => {
       expect.objectContaining({ status: 429, retry_after: '7', headers_ms: expect.any(Number) }),
     );
   });
+
+  it('drops a retry-after longer than the AI SDK should wait', async () => {
+    const waits = ['41', '3'];
+    const fetchFn = vi.fn(async () => new Response('{}', { status: 429, headers: { 'retry-after': waits.shift()! } }));
+    const logged = loggedFetch(vi.fn(), fetchFn as unknown as typeof fetch);
+    expect((await logged('https://x.example')).headers.get('retry-after')).toBeNull();
+    expect((await logged('https://x.example')).headers.get('retry-after')).toBe('3');
+  });
 });

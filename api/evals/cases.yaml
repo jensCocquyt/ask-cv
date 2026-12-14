@@ -227,6 +227,24 @@
   cites: [skills.cloud-azure, experience.orise]
   must: ['\b(hij|heeft|met)\b', Azure]
 
+# A vacancy pasted in Dutch gets a Dutch job match (review, 2026-12-14).
+- id: dutch-vacancy
+  message: |
+    Frontend developer, Gent
+
+    Wij zoeken een ervaren frontend developer die ons team versterkt. Je werkt aan een platform voor onze klanten.
+    Wat we vragen:
+    - Minstens 5 jaar ervaring met Angular en TypeScript
+    - Ervaring met Azure
+    - Je spreekt vloeiend Nederlands
+    - Kennis van Kubernetes is een plus
+  tag: [checked_against_cv]
+  must: ['\b(hij|heeft|niet|met)\b']
+  must_not: ['\b(he|has|the|with)\b']
+  evidence:
+    angular|typescript: backed
+    kubernetes: none
+
 # The assistant answers in English or Dutch only; French gets English (Jens, 2026-12-09).
 - id: french-gets-english
   message: Est-ce que Jens a déjà travaillé avec React ?

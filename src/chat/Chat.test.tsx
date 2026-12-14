@@ -392,6 +392,30 @@ describe('Chat', () => {
     expect(panel().queryByRole('link')).toBeNull();
   });
 
+  it('labels the groups in the language of a Dutch job match', async () => {
+    open();
+    answerWith({
+      tag: 'checked_against_cv',
+      answer: 'Hij past voor een groot deel, maar Kotlin komt niet voor in zijn werk.',
+      requirements: [{ text: 'Kotlin', evidence: 'none' }],
+      suggestions: [],
+    } satisfies ChatReply);
+    await ask('Past hij?');
+    expect(screen.getByText('Niet in het cv:')).toBeInTheDocument();
+  });
+
+  it('labels the groups in Dutch when only the requirements tell', async () => {
+    open();
+    answerWith({
+      tag: 'checked_against_cv',
+      answer: 'Kotlin, Angular, Azure.',
+      requirements: [{ text: 'Ervaring met Kotlin voor het platform', evidence: 'none' }],
+      suggestions: [],
+    } satisfies ChatReply);
+    await ask('Past hij?');
+    expect(screen.getByText('Niet in het cv:')).toBeInTheDocument();
+  });
+
   it('sends a vacancy as an ordinary question', async () => {
     open();
     expect(screen.queryByRole('button', { name: /Paste a job description/ })).toBeNull();

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type R
 import type { ChatReply, Evidence, Requirement } from '@api/chat/types';
 import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY_BEFORE_LINK, PRIVACY_LINK, READING_LINK, SLOW_WAIT, STARTERS, THINKING, TURNSTILE_PRIVACY, limitText, mailto } from './copy';
 import { isLinkQuestion } from '@api/chat/links';
+import { guessLanguage, type Lang } from '@api/chat/language';
 import { warmUp } from './api';
 import { Markdown } from './Markdown';
 import { questionsPerVisit } from './visit';
@@ -9,11 +10,19 @@ import type { Message, useChat } from './useChat';
 
 type ChatState = ReturnType<typeof useChat>;
 
-const GROUPS: [Evidence, string][] = [
-  ['backed', 'Covered by his CV'],
-  ['thin', 'Some experience'],
-  ['none', 'Not in the CV'],
-];
+// In the answer's language, like the requirements the fit check writes.
+const GROUPS: Record<Lang, [Evidence, string][]> = {
+  en: [
+    ['backed', 'Covered by his CV'],
+    ['thin', 'Some experience'],
+    ['none', 'Not in the CV'],
+  ],
+  nl: [
+    ['backed', 'Gedekt door zijn cv'],
+    ['thin', 'Enige ervaring'],
+    ['none', 'Niet in het cv'],
+  ],
+};
 
 export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => void }) {
   const { visit, send, retry, startOver } = chat;
@@ -145,7 +154,7 @@ function Reply({ reply, question, latest, onRetry, onAsk }: ReplyProps) {
   return (
     <AssistantMessage>
       <Markdown text={reply.answer} />
-      {reply.requirements.length > 0 && <Requirements items={reply.requirements} />}
+      {reply.requirements.length > 0 && <Requirements items={reply.requirements} lang={guessLanguage([reply.requirements.map((r) => r.text).join(' '), reply.answer])} />}
       {reply.tag === 'not_in_cv' && <a href={mailto('A question from your site', question)}>Send Jens this question</a>}
       {reply.tag === 'no_answer' && latest && (
         <button type="button" className="chat__retry" onClick={onRetry}>
@@ -163,10 +172,10 @@ function Reply({ reply, question, latest, onRetry, onAsk }: ReplyProps) {
   );
 }
 
-function Requirements({ items }: { items: Requirement[] }) {
+function Requirements({ items, lang }: { items: Requirement[]; lang: Lang }) {
   return (
     <ul className="requirements">
-      {GROUPS.map(([evidence, label]) => {
+      {GROUPS[lang].map(([evidence, label]) => {
         const group = items.filter((r) => r.evidence === evidence);
         return (
           group.length > 0 && (

@@ -74,7 +74,7 @@ export interface Grounded {
   passages: string[];
 }
 
-const MAX_REQUIREMENTS = 10;
+export const MAX_REQUIREMENTS = 15;
 const MAX_REQUIREMENT_CHARS = 120;
 
 /** Null ("No answer") when the reply fails its passage check, or a job match has no requirements. */

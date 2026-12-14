@@ -216,6 +216,20 @@ describe('foundryAnswerModel', () => {
     expect(pieces.length).toBeGreaterThan(0);
   });
 
+  it('reports no output when the call ends before the model wrote anything', async () => {
+    const controller = new AbortController();
+    const fetchFn = vi.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_, reject) => init.signal?.addEventListener('abort', () => reject(init.signal!.reason))),
+    );
+    const model = foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch);
+    setTimeout(() => controller.abort(new DOMException('The question ran out of time.', 'TimeoutError')), 20);
+    await expect(model({ message: 'x', history: [] }, () => {}, controller.signal)).rejects.toMatchObject({
+      name: 'TimeoutError',
+      message: expect.stringContaining('(no output)'),
+    });
+  });
+
   it('passes API errors up instead of hiding them', async () => {
     const fetchFn = vi.fn(
       async () =>

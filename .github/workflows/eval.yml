@@ -1,11 +1,11 @@
 name: Eval (live models)
 
-# Runs api/evals against the real answer model in Foundry. It costs model calls (about 50 questions, each with a
+# Runs api/evals against the real answer model in Foundry. It costs model calls (about 70 questions, each with a
 # judge call, and a failed one runs up to three times), so only when the prompt, the models' code, the content or the
-# cases change, or on demand.
+# cases change, weekly on main, or on demand. A pull request is compared with main's latest run.
 on:
   pull_request:
-    paths:
+    paths: &paths
       - api/src/chat/prompt.ts
       - api/src/chat/answer.ts
       - api/src/chat/calls.ts
@@ -15,6 +15,11 @@ on:
       - api/evals/**
       - docs/content.json
       - .github/workflows/eval.yml
+  push:
+    branches: [main]
+    paths: *paths
+  schedule:
+    - cron: '0 4 * * 1'
   workflow_dispatch:
     inputs:
       effort:
@@ -26,11 +31,13 @@ on:
 
 permissions:
   contents: read
+  actions: read # main's latest result
   id-token: write # OIDC login to Azure, when there is no key
 
+# One run at a time, the rest wait their turn: runs side by side go over Foundry's tokens a minute.
 concurrency:
-  group: eval-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: eval
+  queue: max
 
 jobs:
   eval:
@@ -46,6 +53,8 @@ jobs:
       ANSWER_MODEL: ${{ vars.ANSWER_MODEL }}
       ANSWER_EFFORT: ${{ inputs.effort }}
       ANSWER_EFFORT_JOB_FIT: ${{ inputs.job_fit_effort }}
+      EVAL_RESULTS: ${{ github.workspace }}/eval-results.json
+      EVAL_BASELINE: ${{ github.workspace }}/baseline/eval-results.json
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -61,7 +70,21 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Main's latest result
+        if: github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow eval.yml --branch main --status completed --limit 10 \
+            --json databaseId,conclusion -q 'map(select(.conclusion == "success" or .conclusion == "failure"))[0].databaseId')
+          if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n eval-results -D baseline || echo "No result in run $id."; fi
       - name: Run the eval
         run: |
           if [ -z "$ANTHROPIC_FOUNDRY_RESOURCE" ]; then echo "::error::The Foundry secrets are not set, so nothing was tested."; exit 1; fi
           npm --prefix api run eval
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && hashFiles('eval-results.json') != '' }}
+        with:
+          name: eval-results
+          path: eval-results.json
+          retention-days: 90

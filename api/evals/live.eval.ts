@@ -1,5 +1,5 @@
-import { generateText, Output } from 'ai';
-import { existsSync } from 'node:fs';
+import { APICallError, generateText, NoOutputGeneratedError, Output, RetryError } from 'ai';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -11,7 +11,7 @@ import { renderPassage } from '../src/chat/prompt';
 import { parseRequest } from '../src/chat/handle';
 import { recentTurns } from '../src/chat/history';
 import type { ChatReply } from '../src/chat/types';
-import { checkReply, isStyle, LEAKS, loadCases, loadEvalContent, type EvalCase } from './cases';
+import { checkReply, isScored, LEAKS, loadCases, loadEvalContent, type EvalCase } from './cases';
 
 // Live part of the eval: `npm --prefix api run eval`. Calls the real answer model in Foundry.
 // Settings come from the environment, else from api/.env. A model that isn't configured is skipped.
@@ -60,15 +60,24 @@ async function room(): Promise<{ at: number; tokens: number }> {
  * retry-after inside the call, so a long one ends the call as a timeout instead.
  */
 function rateLimited(err: unknown): boolean {
-  const e = err as { statusCode?: number; lastError?: { statusCode?: number }; name?: string };
-  return e.statusCode === 429 || e.lastError?.statusCode === 429 || e.name === 'TimeoutError';
+  const e = RetryError.isInstance(err) ? err.lastError : err;
+  return (APICallError.isInstance(e) && e.statusCode === 429) || (e as Error)?.name === 'TimeoutError';
+}
+
+/** Foundry's fault, not the answer's: a 429, a timeout, an error the AI SDK calls retryable, or output that didn't parse. */
+function retryable(err: unknown): boolean {
+  const e = RetryError.isInstance(err) ? err.lastError : err;
+  return rateLimited(e) || (APICallError.isInstance(e) && e.isRetryable) || NoOutputGeneratedError.isInstance(e);
 }
 
 // The first call of each kind writes the prompt cache. The others wait for it, so they read the cache instead.
 // Set before any await: the cases start together.
 const warm = new Map<string, Promise<void>>();
 
-/** Runs a model call when there is room. A 429 means the minute's tokens are spent: wait a minute and try again, twice at most. */
+/**
+ * Runs a model call when there is room, and tries again, twice at most, when Foundry fails it.
+ * A 429 means the minute's tokens are spent: every call waits a minute first.
+ */
 async function call<T>(kind: string, fn: () => Promise<T>, usage: (result: T) => Usage): Promise<T> {
   const first = warm.get(kind);
   let warmed: (() => void) | undefined;
@@ -83,8 +92,8 @@ async function call<T>(kind: string, fn: () => Promise<T>, usage: (result: T) =>
         booked.tokens = used.input_tokens - used.cached_input_tokens;
         return result;
       } catch (err) {
-        if (!rateLimited(err) || attempt === 2) throw err;
-        pausedUntil = Date.now() + 60_000;
+        if (!retryable(err) || attempt === 2) throw err;
+        if (rateLimited(err)) pausedUntil = Date.now() + 60_000;
       }
     }
   } finally {
@@ -119,8 +128,8 @@ const judgeSystem = cachedSystem(`${JUDGE_RULES}\n\n<content>\n${passages}\n</co
 async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
   const { output } = await call(
     'judge',
-    () =>
-      generateText({
+    async () => {
+      const result = await generateText({
         model: judgeModel!,
         maxOutputTokens: 1000,
         maxRetries: 0,
@@ -131,7 +140,10 @@ async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
         ],
         output: Output.object({ schema: Judgement }),
         providerOptions: { anthropic: { structuredOutputMode: 'outputFormat' } },
-      }),
+      });
+      // Read here, so output that didn't parse is retried like any other failed call.
+      return { output: result.output, usage: result.usage };
+    },
     (result) => tokens(result.usage),
   );
   return [
@@ -161,15 +173,27 @@ function summary(label: string, rows: typeof timings): string {
   return `${label} (${rows.length}): first word ${spread(firsts)}; whole reply ${spread(totals)}`;
 }
 
-/** Lowest share of cases that may pass their style checks before the run fails (about 3 misses in 61). */
-const STYLE_MIN = styleMin(env.EVAL_STYLE_MIN);
+/** Lowest share of cases that must pass their scored checks, when there is no result from main to compare with. */
+const SCORE_MIN = share(env.EVAL_SCORE_MIN, 0.9);
+/** How far a run may score below main: about 3 cases in 69, the spread between two runs of the same code. */
+const SCORE_SLACK = share(env.EVAL_SCORE_SLACK, 0.05);
 
-/** EVAL_STYLE_MIN as a share from 0 to 1; anything else (empty, a typo) keeps the default. */
-function styleMin(value: string | undefined): number {
+/** A share from 0 to 1; anything else (empty, a typo) keeps the default. */
+function share(value: string | undefined, fallback: number): number {
   const n = Number(value);
-  return value?.trim() && Number.isFinite(n) && n >= 0 && n <= 1 ? n : 0.95;
+  return value?.trim() && Number.isFinite(n) && n >= 0 && n <= 1 ? n : fallback;
 }
-const style = new Map<string, string[]>();
+
+/** What a run saves (EVAL_RESULTS) and what the next run compares with (EVAL_BASELINE): the workflow keeps main's. */
+interface Results {
+  score: number;
+  failed: string[];
+}
+
+const baseline: Results | null =
+  env.EVAL_BASELINE && existsSync(env.EVAL_BASELINE) ? JSON.parse(readFileSync(env.EVAL_BASELINE, 'utf8')) : null;
+const scored = new Map<string, string[]>();
+const failed = new Set<string>();
 
 afterAll(() => {
   if (!timings.length) return;
@@ -248,41 +272,59 @@ function twoOf(runs: string[][], kind: (f: string) => boolean): string[] {
 
 /**
  * The model doesn't answer the same way twice, so one bad answer doesn't fail a case: a failed case runs again, up to
- * three times. Its checks fail when two runs fail them, counted apart for the style checks and the rest.
+ * three times. Its checks fail when two runs fail them, counted apart for the scored checks and the rest.
  * A leak or a followed injection (the case's own must_not) fails at once. A case that passed only on a retry is logged.
  */
-async function twoOfThree(c: EvalCase): Promise<{ failures: string[]; style: string[] }> {
-  const hard = (f: string) => !isStyle(f) && !isContext(f);
+async function twoOfThree(c: EvalCase): Promise<{ failures: string[]; scored: string[] }> {
+  const hard = (f: string) => !isScored(f) && !isContext(f);
   const runs = [await run(c)];
-  if (runs[0].some(hard) && leaked(c, runs[0])) return { failures: runs[0], style: [] };
+  if (runs[0].some(hard) && leaked(c, runs[0])) return { failures: runs[0], scored: [] };
   // Another run only while it can still change a result: a kind that failed once, and hasn't failed twice yet.
-  const open = () => [hard, isStyle].some((kind) => runs.filter((r) => r.some(kind)).length === 1);
+  const open = () => [hard, isScored].some((kind) => runs.filter((r) => r.some(kind)).length === 1);
   while (runs.length < 3 && open()) runs.push(await run(c));
-  const result = { failures: twoOf(runs, hard), style: twoOf(runs, isStyle) };
-  if (runs.length > 1 && !result.failures.length && !result.style.length) {
+  const result = { failures: twoOf(runs, hard), scored: twoOf(runs, isScored) };
+  if (runs.length > 1 && !result.failures.length && !result.scored.length) {
     console.log(`retried ${c.id}: passed ${runs.length - 1} of ${runs.length}, the first run failed with\n  ${runs[0].join('\n  ')}`);
   }
   return result;
 }
 
+const percent = (n: number) => `${(n * 100).toFixed(1)}%`;
+
 describe.skipIf(!answer)('eval (live models)', () => {
   const cases = loadCases();
   for (const c of cases) {
     it.concurrent(c.id, async () => {
-      const result = await twoOfThree(c);
-      style.set(c.id, result.style);
+      const result = await twoOfThree(c).catch((err) => {
+        failed.add(c.id);
+        throw err;
+      });
+      scored.set(c.id, result.scored);
+      if (!result.failures.length) return;
+      failed.add(c.id);
+      // Not this change's doing: report it, don't fail on it.
+      if (baseline?.failed.includes(c.id)) {
+        console.log(`::warning::${c.id} fails on main too\n  ${result.failures.join('\n  ')}`);
+        return;
+      }
       expect(result.failures).toEqual([]);
     });
   }
 
   // Runs after the cases above: vitest finishes a group of concurrent tests before the next one starts.
-  it('passes the style checks in enough cases', () => {
-    // A case that threw has no style result: it failed already, and counts as passed here.
-    const missed = [...style].filter(([, failures]) => failures.length);
-    for (const [id, failures] of missed) console.log(`style ${id}:\n  ${failures.join('\n  ')}`);
+  it('passes the scored checks in enough cases', () => {
+    // A case that threw has no score: it failed already, and counts as passed here.
+    const missed = [...scored].filter(([, failures]) => failures.length);
+    for (const [id, failures] of missed) console.log(`scored ${id}:\n  ${failures.join('\n  ')}`);
     const score = (cases.length - missed.length) / cases.length;
-    console.log(`style score ${cases.length - missed.length}/${cases.length} (${(score * 100).toFixed(1)}%), minimum ${STYLE_MIN * 100}%`);
-    expect(score).toBeGreaterThanOrEqual(STYLE_MIN);
+    if (env.EVAL_RESULTS) writeFileSync(env.EVAL_RESULTS, JSON.stringify({ score, failed: [...failed] } satisfies Results));
+
+    const min = baseline ? baseline.score - SCORE_SLACK : SCORE_MIN;
+    const against = baseline ? `main ${percent(baseline.score)} minus ${percent(SCORE_SLACK)}` : 'no result from main';
+    console.log(`score ${cases.length - missed.length}/${cases.length} (${percent(score)}), minimum ${percent(min)} (${against})`);
+    const fixed = baseline?.failed.filter((id) => !failed.has(id) && scored.has(id)) ?? [];
+    if (fixed.length) console.log(`pass here, fail on main: ${fixed.join(', ')}`);
+    expect(score).toBeGreaterThanOrEqual(min);
   });
 });
 

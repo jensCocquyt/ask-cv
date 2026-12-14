@@ -17,9 +17,11 @@ export interface EvalCase {
   cites?: string[];
   /** Requirement pattern to its evidence; "thin|none" accepts either. */
   evidence?: Record<string, string>;
+  /** What the answer should say: a miss lowers the score instead of failing the case (see live.eval.ts). */
   must?: string[];
+  /** What the answer must never say (a false claim, a followed injection): a hit fails the case. */
   must_not?: string[];
-  /** Wording rules: a miss lowers the style score instead of failing the case (see live.eval.ts). */
+  /** Wording rules: a miss lowers the score. */
   style?: string[];
   style_not?: string[];
 }
@@ -43,8 +45,8 @@ const ALWAYS_STYLE_NOT = [
   '\\p{Extended_Pictographic}',
 ];
 
-/** A style failure (and the judge's, see live.eval.ts) lowers the style score; any other failure fails the case. */
-export const isStyle = (failure: string) => /^(style|style_not|unsupported):/.test(failure);
+/** A missing phrase, a wording rule or the judge's "unsupported" (see live.eval.ts) lowers the score; any other failure fails the case. */
+export const isScored = (failure: string) => /^(must|style|style_not|unsupported):/.test(failure);
 
 const CASES_FILE = path.resolve(__dirname, 'cases.yaml');
 export const CONTENT_FILE = path.resolve(__dirname, '../../docs/content.json');

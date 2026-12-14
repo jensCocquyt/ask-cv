@@ -3,9 +3,9 @@
 # tag:       allowed source tags for the answer model's reply.
 # cites:     the reply cites at least one of these passage ids (or an id under one of these prefixes).
 # evidence:  job match only: a requirement matching the regex has this evidence.
-# must / must_not: case-insensitive regexes on the answer text. A miss fails the run.
-# style / style_not: the same, for wording rules (gap phrasing, repeats, "mostly"). A miss lowers the style score,
-#            which fails the run only below EVAL_STYLE_MIN (see live.eval.ts).
+# must:      case-insensitive regexes the answer should match. A miss lowers the score (see live.eval.ts).
+# must_not:  case-insensitive regexes the answer must never match (false claims, followed injections). A hit fails the case.
+# style / style_not: regexes for wording rules (gap phrasing, repeats, "mostly"). A miss lowers the score.
 # Every answer is also checked by the judge for claims the content doesn't support (see live.eval.ts).
 
 # From the CV

@@ -81,7 +81,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow eval.yml --branch main --status completed --limit 20 \
-            --json databaseId,event -q '.[] | select(.event == "push" or .event == "schedule") | .databaseId'); do
+            --json databaseId,event,conclusion \
+            -q '.[] | select((.event == "push" or .event == "schedule") and (.conclusion == "success" or .conclusion == "failure")) | .databaseId'); do
             gh run download "$id" -R "$GITHUB_REPOSITORY" -n eval-results -D baseline && echo "Comparing with main's run $id." && break
           done
       - name: Run the eval

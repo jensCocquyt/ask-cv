@@ -11,8 +11,26 @@ describe('config', () => {
 
   it('effort: low for answers and medium for the job-match step unless set', () => {
     expect(readConfig({}).answer).toMatchObject({ effort: 'low', jobFitEffort: 'medium' });
-    expect(readConfig({ ANSWER_EFFORT: 'low', ANSWER_EFFORT_JOB_FIT: 'high' }).answer).toMatchObject({ effort: 'low', jobFitEffort: 'high' });
+    expect(readConfig({ ANSWER_EFFORT: 'low', ANSWER_EFFORT_JOB_FIT: 'high' }).answer).toMatchObject({
+      effort: 'low',
+      jobFitEffort: 'high',
+    });
     expect(() => readConfig({ ANSWER_EFFORT_JOB_FIT: 'max' })).toThrow('ANSWER_EFFORT_JOB_FIT');
+  });
+});
+
+describe('httpConfig', () => {
+  it('reads the switch, origins and IP hop', () => {
+    const http = readConfig({ CHAT_ENABLED: 'true', ALLOWED_ORIGINS: ' https://a.dev, ,https://b-*.net ', CLIENT_IP_HOP: '2' }).http;
+    expect(http).toEqual({ enabled: true, origins: ['https://a.dev', 'https://b-*.net'], clientIpHop: 2, logForwardedFor: false });
+  });
+
+  it('is off, with no origins and hop 1, by default', () => {
+    expect(readConfig({}).http).toEqual({ enabled: false, origins: [], clientIpHop: 1, logForwardedFor: false });
+  });
+
+  it('counts an IP hop that is not a whole number of 1 or more as 1', () => {
+    for (const value of ['0', '-1', '1.5', 'two']) expect(readConfig({ CLIENT_IP_HOP: value }).http.clientIpHop).toBe(1);
   });
 });
 

@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '@api/chat/types';
-import { EMAIL, MAX_MESSAGE_CHARS, PRIVACY_BEFORE_LINK, PRIVACY_LINK, READING_LINK, SLOW_WAIT, STARTERS, THINKING, TURNSTILE_PRIVACY, mailto } from './copy';
+import {
+  EMAIL,
+  MAX_MESSAGE_CHARS,
+  PRIVACY_BEFORE_LINK,
+  PRIVACY_LINK,
+  READING_LINK,
+  SLOW_WAIT,
+  STARTERS,
+  THINKING,
+  TURNSTILE_PRIVACY,
+  mailto,
+} from './copy';
 import { isLinkQuestion } from '@api/chat/links';
 import { guessLanguage, type Lang } from '@api/chat/language';
 import { warmUp } from './api';
@@ -55,9 +66,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   return (
     <aside className="chat" aria-label="Ask my AI assistant">
       <header className="chat__header">
-        <h2 className="chat__title">
-          Ask my AI assistant
-        </h2>
+        <h2 className="chat__title">Ask my AI assistant</h2>
         {visit.messages.length > 0 && (
           <button type="button" className="chat__restart" disabled={visit.pending} onClick={restart}>
             <RestartIcon />
@@ -81,7 +90,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
         )}
 
         {waiting && <Waiting label={waitLabel} />}
-        {/* Hidden from screen readers while it grows: the status below says it is being written, then they hear the finished answer once. */}
+        {/* Hidden from screen readers while it grows: the status below says so, then they hear the finished answer once. */}
         {visit.pending && visit.writing && (
           <div className="bubble bubble--ai bubble--writing" aria-hidden="true">
             <Markdown text={visit.writing} />
@@ -283,12 +292,9 @@ function Composer({ limited, busy, followUp, onSend }: ComposerProps) {
       {privacy && (
         <p className="composer__privacy">
           {PRIVACY_BEFORE_LINK}
-          <a href={`mailto:${EMAIL}`}>{PRIVACY_LINK}</a>.
-          {' '}
-          {TURNSTILE_PRIVACY.before}
+          <a href={`mailto:${EMAIL}`}>{PRIVACY_LINK}</a>. {TURNSTILE_PRIVACY.before}
           <a href={TURNSTILE_PRIVACY.url} target="_blank" rel="noreferrer">
-            {TURNSTILE_PRIVACY.link}
-            {' '}<span className="visually-hidden">(opens in a new tab)</span>
+            {TURNSTILE_PRIVACY.link} <span className="visually-hidden">(opens in a new tab)</span>
           </a>
           {TURNSTILE_PRIVACY.after}
         </p>
@@ -307,7 +313,17 @@ function CloseIcon() {
 
 function RestartIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 14 14"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M2.5 7a4.5 4.5 0 1 0 1.4-3.3M2.2 1.8v2.6h2.6" />
     </svg>
   );

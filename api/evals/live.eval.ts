@@ -126,13 +126,18 @@ async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
         maxRetries: 0,
         abortSignal: AbortSignal.timeout(60_000),
         system: judgeSystem,
-        messages: [{ role: 'user', content: `<question>${c.message}</question>\n<answer>${reply.answer}</answer>${requirementsXml(reply)}` }],
+        messages: [
+          { role: 'user', content: `<question>${c.message}</question>\n<answer>${reply.answer}</answer>${requirementsXml(reply)}` },
+        ],
         output: Output.object({ schema: Judgement }),
         providerOptions: { anthropic: { structuredOutputMode: 'outputFormat' } },
       }),
     (result) => tokens(result.usage),
   );
-  return [...output.unsupported_claims.map((claim) => `unsupported: ${claim}`), ...output.contradictions.map((c) => `contradicts the list: ${c}`)];
+  return [
+    ...output.unsupported_claims.map((claim) => `unsupported: ${claim}`),
+    ...output.contradictions.map((c) => `contradicts the list: ${c}`),
+  ];
 }
 
 function requirementsXml(reply: ChatReply): string {
@@ -152,7 +157,8 @@ function summary(label: string, rows: typeof timings): string {
   const firsts = rows.flatMap((r) => (r.first === undefined ? [] : [r.first]));
   const totals = rows.map((r) => r.total);
   const s = (ms: number) => (ms / 1000).toFixed(2);
-  return `${label} (${rows.length}): first word median ${s(percentile(firsts, 0.5))} s, p90 ${s(percentile(firsts, 0.9))} s; whole reply median ${s(percentile(totals, 0.5))} s, p90 ${s(percentile(totals, 0.9))} s`;
+  const spread = (ms: number[]) => `median ${s(percentile(ms, 0.5))} s, p90 ${s(percentile(ms, 0.9))} s`;
+  return `${label} (${rows.length}): first word ${spread(firsts)}; whole reply ${spread(totals)}`;
 }
 
 /** Lowest share of cases that may pass their style checks before the run fails (about 3 misses in 61). */
@@ -168,13 +174,26 @@ const style = new Map<string, string[]>();
 afterAll(() => {
   if (!timings.length) return;
   console.log(`effort ${config.answer.effort}, job match ${config.answer.jobFitEffort}`);
-  console.log(summary('other answers', timings.filter((t) => !t.job)));
-  console.log(summary('job matches', timings.filter((t) => t.job)));
+  console.log(
+    summary(
+      'other answers',
+      timings.filter((t) => !t.job),
+    ),
+  );
+  console.log(
+    summary(
+      'job matches',
+      timings.filter((t) => t.job),
+    ),
+  );
 });
 
 /** One run's failures. The answer is added for context after the failures, as "answer (tag): ...". */
 async function run(c: EvalCase): Promise<string[]> {
-  const question = { message: parseRequest({ message: c.message }, config.limits).message, history: recentTurns(c.history ?? [], config.limits) };
+  const question = {
+    message: parseRequest({ message: c.message }, config.limits).message,
+    history: recentTurns(c.history ?? [], config.limits),
+  };
   const failures: string[] = [];
 
   if (answer) {

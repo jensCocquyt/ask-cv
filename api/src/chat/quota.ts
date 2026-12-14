@@ -36,7 +36,12 @@ async function admitAll(counters: Counters, steps: Step[]): Promise<Admission> {
   return steps[results.findIndex((r) => r.status === 'fulfilled' && !r.value)].reason;
 }
 
-export function quota(counters: Counters, config: ChatConfig['quota'], visitor: { visit: string; ipHash?: string }, now = new Date()): Quota {
+export function quota(
+  counters: Counters,
+  config: ChatConfig['quota'],
+  visitor: { visit: string; ipHash?: string },
+  now = new Date(),
+): Quota {
   const day = now.toISOString().slice(0, 10);
   const hour = now.toISOString().slice(0, 13);
   const minute = now.toISOString().slice(0, 16);
@@ -47,10 +52,10 @@ export function quota(counters: Counters, config: ChatConfig['quota'], visitor: 
       const steps: Step[] = [
         { reason: 'visit', partition: 'visit', row: visitor.visit, amount: 1, max: config.perVisit },
         ...(ip
-          ? [
+          ? ([
               { reason: 'ip', partition: `ip-${hour}`, row: ip, amount: 1, max: config.perIpHour },
               { reason: 'ip', partition: `ip-${day}`, row: ip, amount: 1, max: config.perIpDay },
-            ] satisfies Step[]
+            ] satisfies Step[])
           : []),
         // Foundry caps input tokens per minute, so a burst is turned away here rather than failing there.
         { reason: 'busy', partition: `site-${minute}`, row: 'questions', amount: 1, max: config.perMinute },

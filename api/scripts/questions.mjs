@@ -34,7 +34,9 @@ async function purge(client, keep) {
   const cutoff = new Date(Date.now() - keep * 86_400_000).toISOString();
   let deleted = 0;
   try {
-    for await (const e of client.listEntities({ queryOptions: { filter: `Timestamp lt datetime'${cutoff}'`, select: ['PartitionKey', 'RowKey'] } })) {
+    for await (const e of client.listEntities({
+      queryOptions: { filter: `Timestamp lt datetime'${cutoff}'`, select: ['PartitionKey', 'RowKey'] },
+    })) {
       // Another purge may have got there first.
       try {
         await client.deleteEntity(e.partitionKey, e.rowKey);

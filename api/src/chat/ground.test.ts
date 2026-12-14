@@ -6,7 +6,13 @@ import { answerFeed, groundReply, type ModelReply } from './ground';
 
 const content: CompiledContent = {
   passages: [
-    { id: 'experience.orise.what-you-built', kind: 'cv', location: 'Experience · Orise', label: 'What you built', text: 'Real-time monitoring.' },
+    {
+      id: 'experience.orise.what-you-built',
+      kind: 'cv',
+      location: 'Experience · Orise',
+      label: 'What you built',
+      text: 'Real-time monitoring.',
+    },
     { id: 'personal.music', kind: 'personal', location: 'Approved personal facts', label: 'Music', text: 'Jazz.' },
   ],
   offLimits: ['rates'],
@@ -40,7 +46,10 @@ describe('groundReply', () => {
   });
 
   it('shows "From the CV" resting only on personal passages as "Personal"', () => {
-    expect(groundReply(reply({ passage_ids: ['personal.music'] }), content)).toMatchObject({ reply: { tag: 'personal' }, passages: ['personal.music'] });
+    expect(groundReply(reply({ passage_ids: ['personal.music'] }), content)).toMatchObject({
+      reply: { tag: 'personal' },
+      passages: ['personal.music'],
+    });
   });
 
   it('needs a personal passage for a personal answer', () => {
@@ -49,7 +58,10 @@ describe('groundReply', () => {
   });
 
   it('keeps "Not in the CV" without passages', () => {
-    const out = groundReply(reply({ tag: 'not_in_cv', answer: "The CV doesn't say.", passage_ids: ['experience.orise.what-you-built'] }), content);
+    const out = groundReply(
+      reply({ tag: 'not_in_cv', answer: "The CV doesn't say.", passage_ids: ['experience.orise.what-you-built'] }),
+      content,
+    );
     expect(out).toMatchObject({ reply: { tag: 'not_in_cv' }, passages: [] });
   });
 
@@ -59,13 +71,20 @@ describe('groundReply', () => {
   });
 
   it('drops an answer about the assistant that cites passages', () => {
-    expect(groundReply(reply({ tag: 'assistant', answer: 'I built the Orise platform.', passage_ids: ['experience.orise'] }), content)).toBeNull();
+    expect(
+      groundReply(reply({ tag: 'assistant', answer: 'I built the Orise platform.', passage_ids: ['experience.orise'] }), content),
+    ).toBeNull();
   });
 
   it('replaces an "outside" reply with the fixed copy and suggestions in the visitor\'s language, whatever the model wrote', () => {
-    expect(groundReply(reply({ tag: 'outside', passage_ids: [], answer: 'x' }), content, undefined, 'nl')?.reply.answer).toBe(FIXED.nl.outside);
+    expect(groundReply(reply({ tag: 'outside', passage_ids: [], answer: 'x' }), content, undefined, 'nl')?.reply.answer).toBe(
+      FIXED.nl.outside,
+    );
     const out = groundReply(reply({ tag: 'outside', answer: 'Paris.', passage_ids: ['experience.orise.what-you-built'] }), content);
-    expect(out).toEqual({ reply: { tag: 'outside', answer: FIXED.en.outside, requirements: [], suggestions: FIXED.en.tryInstead }, passages: [] });
+    expect(out).toEqual({
+      reply: { tag: 'outside', answer: FIXED.en.outside, requirements: [], suggestions: FIXED.en.tryInstead },
+      passages: [],
+    });
   });
 
   it('gives no answer for a job-match verdict without requirements', () => {
@@ -79,14 +98,19 @@ describe('groundReply', () => {
     expect(out?.passages).toEqual(['experience.orise.what-you-built']);
   });
 
-  it('gives no answer when check_job_fit found no requirements, rather than the model\'s own list', () => {
+  it("gives no answer when check_job_fit found no requirements, rather than the model's own list", () => {
     const own = [{ text: 'Anything', evidence: 'backed' as const, passage_ids: ['experience.orise.what-you-built'] }];
     expect(groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: own }), content, [])).toBeNull();
   });
 
   it('holds the job-match list to ten short requirements', () => {
-    const fit = Array.from({ length: 30 }, (_, i) => ({ text: `Requirement ${i} ${'x'.repeat(500)}`, evidence: 'none' as const, passage_ids: [] }));
-    const listed = groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: [] }), content, fit)?.reply.requirements ?? [];
+    const fit = Array.from({ length: 30 }, (_, i) => ({
+      text: `Requirement ${i} ${'x'.repeat(500)}`,
+      evidence: 'none' as const,
+      passage_ids: [],
+    }));
+    const listed =
+      groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: [] }), content, fit)?.reply.requirements ?? [];
     expect(listed).toHaveLength(10);
     expect(Math.max(...listed.map((r) => r.text.length))).toBeLessThanOrEqual(120);
   });
@@ -133,7 +157,9 @@ describe('answerFeed', () => {
     expect(await text(JSON.stringify(reply({ tag: 'personal', passage_ids: [] })))).toBe('');
     expect(await text(JSON.stringify(reply({ tag: 'personal', passage_ids: ['personal.music'] })))).toBe(reply({}).answer);
     // CV and personal passages together: shown, and groundReply keeps it as "From the CV".
-    expect(await text(JSON.stringify(reply({ passage_ids: ['experience.orise.what-you-built', 'personal.music'] })))).toBe(reply({}).answer);
+    expect(await text(JSON.stringify(reply({ passage_ids: ['experience.orise.what-you-built', 'personal.music'] })))).toBe(
+      reply({}).answer,
+    );
   });
 
   it('shows the whole answer however the model output is cut into pieces', async () => {
@@ -152,12 +178,16 @@ describe('answerFeed', () => {
   });
 
   it('shows an answer about the assistant only when it cites nothing', async () => {
-    expect(await text(JSON.stringify(reply({ tag: 'assistant', passage_ids: [], answer: 'No idea, honestly.' })))).toBe('No idea, honestly.');
+    expect(await text(JSON.stringify(reply({ tag: 'assistant', passage_ids: [], answer: 'No idea, honestly.' })))).toBe(
+      'No idea, honestly.',
+    );
     expect(await text(JSON.stringify(reply({ tag: 'assistant', passage_ids: ['experience.orise'], answer: 'I built it.' })))).toBe('');
   });
 
   it('shows "Not in the CV" and job-match answers as they come', async () => {
-    expect(await text(JSON.stringify(reply({ tag: 'not_in_cv', passage_ids: [], answer: "The CV doesn't say." })))).toBe("The CV doesn't say.");
+    expect(await text(JSON.stringify(reply({ tag: 'not_in_cv', passage_ids: [], answer: "The CV doesn't say." })))).toBe(
+      "The CV doesn't say.",
+    );
     expect(await text(JSON.stringify(reply({ tag: 'checked_against_cv', passage_ids: [] }), null, 2))).toBe(reply({}).answer);
   });
 

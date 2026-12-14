@@ -33,15 +33,18 @@ describe('visitToken', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['timeout-callback', 'expired-callback', 'unsupported-callback', 'error-callback'])('rejects on %s and recovers', async (event) => {
-    render.mockImplementationOnce((_el, o: Options) => (setTimeout(() => o[event]()), 'w'));
-    render.mockImplementationOnce((_el, o: Options) => (setTimeout(() => o.callback('ts')), 'w'));
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ visit: 'v2' })));
-    const { visitToken } = await load();
+  it.each(['timeout-callback', 'expired-callback', 'unsupported-callback', 'error-callback'])(
+    'rejects on %s and recovers',
+    async (event) => {
+      render.mockImplementationOnce((_el, o: Options) => (setTimeout(() => o[event]()), 'w'));
+      render.mockImplementationOnce((_el, o: Options) => (setTimeout(() => o.callback('ts')), 'w'));
+      fetchMock.mockResolvedValue(new Response(JSON.stringify({ visit: 'v2' })));
+      const { visitToken } = await load();
 
-    await expect(visitToken()).rejects.toThrow();
-    expect(await visitToken()).toBe('v2');
-  });
+      await expect(visitToken()).rejects.toThrow();
+      expect(await visitToken()).toBe('v2');
+    },
+  );
 
   it('rejects when /api/visit refuses the check', async () => {
     render.mockImplementation((_el, o: Options) => (setTimeout(() => o.callback('ts')), 'w'));

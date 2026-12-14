@@ -19,7 +19,11 @@ export function AskButton({ open, answers, onOpen }: { open: boolean; answers: n
       <span className="ask-dock__short" aria-hidden="true">
         {answers ? 'Back' : 'Ask'}
       </span>
-      {answers > 0 && <span className="ask-dock__count" aria-label={`${answers} answers`}>{answers}</span>}
+      {answers > 0 && (
+        <span className="ask-dock__count" aria-label={`${answers} answers`}>
+          {answers}
+        </span>
+      )}
     </button>
   );
 }

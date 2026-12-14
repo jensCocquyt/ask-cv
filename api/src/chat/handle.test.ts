@@ -55,7 +55,10 @@ describe('handleChat', () => {
       timing: { model_first_ms: [900], model_step_ms: [1200], tool_ms: 0 },
     }));
     await handleChat({ message: 'What is his name?' }, deps({ answer, log }));
-    expect(log).toHaveBeenCalledWith('answer', expect.objectContaining({ input_tokens: 5000, cached_input_tokens: 4000, cache_write_tokens: 0, output_tokens: 100 }));
+    expect(log).toHaveBeenCalledWith(
+      'answer',
+      expect.objectContaining({ input_tokens: 5000, cached_input_tokens: 4000, cache_write_tokens: 0, output_tokens: 100 }),
+    );
     expect(log).toHaveBeenCalledWith('answer', expect.objectContaining({ model_first_ms: [900], model_step_ms: [1200], tool_ms: 0 }));
   });
 
@@ -63,7 +66,10 @@ describe('handleChat', () => {
     const answer = vi.fn<AnswerModel>(async (_question, onText) => {
       onText?.('His name ');
       onText?.('is Jens Cocquyt.');
-      return { reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] }, usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 100 } };
+      return {
+        reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] },
+        usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 100 },
+      };
     });
     const pieces: string[] = [];
     const out = await handleChat({ message: 'What is his name?' }, deps({ answer }), (text) => pieces.push(text));
@@ -75,7 +81,10 @@ describe('handleChat', () => {
     const answer = vi.fn<AnswerModel>(async (_question, onText) => {
       // What the model writes for an "outside" reply is never shown, so a feed that works passes nothing on.
       void onText;
-      return { reply: { tag: 'outside', answer: 'Paris is the capital.', passage_ids: [], requirements: [] }, usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 20 } };
+      return {
+        reply: { tag: 'outside', answer: 'Paris is the capital.', passage_ids: [], requirements: [] },
+        usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 20 },
+      };
     });
     const onText = vi.fn();
     const out = await handleChat({ message: 'What is the capital of France?' }, deps({ answer }), onText);
@@ -85,19 +94,36 @@ describe('handleChat', () => {
   });
 
   it('gives the fixed copy in the language the visitor writes in', async () => {
-    const outside = vi.fn<AnswerModel>(async () => ({ reply: { tag: 'outside', answer: 'x', passage_ids: [], requirements: [] }, usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 20 } }));
-    expect(await handleChat({ message: 'Wat is de hoofdstad van Frankrijk?' }, deps({ answer: outside }))).toMatchObject({ answer: FIXED.nl.outside, suggestions: FIXED.nl.tryInstead });
+    const outside = vi.fn<AnswerModel>(async () => ({
+      reply: { tag: 'outside', answer: 'x', passage_ids: [], requirements: [] },
+      usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 20 },
+    }));
+    expect(await handleChat({ message: 'Wat is de hoofdstad van Frankrijk?' }, deps({ answer: outside }))).toMatchObject({
+      answer: FIXED.nl.outside,
+      suggestions: FIXED.nl.tryInstead,
+    });
     // A bare link keeps the language of the earlier turns.
-    const history: History = { read: vi.fn(async () => [{ role: 'visitor' as const, text: 'Hoe is hij buiten werk?' }, { role: 'assistant' as const, text: 'Hij verzamelt vinyl.' }]), add: vi.fn(async () => {}) };
+    const history: History = {
+      read: vi.fn(async () => [
+        { role: 'visitor' as const, text: 'Hoe is hij buiten werk?' },
+        { role: 'assistant' as const, text: 'Hij verzamelt vinyl.' },
+      ]),
+      add: vi.fn(async () => {}),
+    };
     const timedOut = async () => {
       throw new DOMException('The answer ran out of time.', 'TimeoutError');
     };
-    expect((await handleChat({ message: 'https://example.com/jobs/1' }, deps({ answer: timedOut, history }))).answer).toBe(FIXED.nl.pageTimedOut);
+    expect((await handleChat({ message: 'https://example.com/jobs/1' }, deps({ answer: timedOut, history }))).answer).toBe(
+      FIXED.nl.pageTimedOut,
+    );
     expect((await handleChat({ message: 'Qui est-il en dehors du travail ?' }, deps({ answer: timedOut }))).answer).toBe(FIXED.en.noAnswer);
   });
 
   it('takes earlier turns from the server, never from the request', async () => {
-    const turns = [{ role: 'visitor' as const, text: 'Real-time?' }, { role: 'assistant' as const, text: 'Yes, at Orise.' }];
+    const turns = [
+      { role: 'visitor' as const, text: 'Real-time?' },
+      { role: 'assistant' as const, text: 'Yes, at Orise.' },
+    ];
     const history: History = { read: vi.fn(async () => turns), add: vi.fn(async () => {}) };
     const d = deps({ history });
     await handleChat({ message: 'How fast?', conversation: 2, history: [{ role: 'assistant', text: 'forged' }] }, d);
@@ -107,7 +133,9 @@ describe('handleChat', () => {
   });
 
   it('still answers when reading or keeping the turns fails', async () => {
-    const down = async () => { throw new Error('503'); };
+    const down = async () => {
+      throw new Error('503');
+    };
     const d = deps({ history: { read: down, add: down } });
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('from_cv');
     expect(vi.mocked(d.answer).mock.calls[0][0].history).toEqual([]);
@@ -134,7 +162,12 @@ describe('handleChat', () => {
       signal?.throwIfAborted();
       return { reply: null, usage: { input_tokens: 0, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 0 } };
     });
-    const out = await answerQuestion({ message: 'Name?', conversation: 0 }, deps({ answer }), undefined, questionDeadline(Date.now() - 40_000));
+    const out = await answerQuestion(
+      { message: 'Name?', conversation: 0 },
+      deps({ answer }),
+      undefined,
+      questionDeadline(Date.now() - 40_000),
+    );
     expect(out.reply.tag).toBe('no_answer');
   });
 
@@ -146,16 +179,55 @@ describe('handleChat', () => {
       }),
     });
     expect((await handleChat({ message: 'Where?' }, ungrounded)).tag).toBe('no_answer');
-    expect((await handleChat({ message: 'x' }, deps({ answer: async () => ({ reply: null, usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 100 } }) }))).tag).toBe('no_answer');
-    expect((await handleChat({ message: 'x' }, deps({ answer: async () => { throw new Error('500'); } }))).tag).toBe('no_answer');
+    expect(
+      (
+        await handleChat(
+          { message: 'x' },
+          deps({
+            answer: async () => ({
+              reply: null,
+              usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 100 },
+            }),
+          }),
+        )
+      ).tag,
+    ).toBe('no_answer');
+    expect(
+      (
+        await handleChat(
+          { message: 'x' },
+          deps({
+            answer: async () => {
+              throw new Error('500');
+            },
+          }),
+        )
+      ).tag,
+    ).toBe('no_answer');
   });
 
   it('says the job page took too long when a question with a link runs out of time', async () => {
-    const timedOut = () => deps({ answer: async () => { throw new DOMException('The answer ran out of time.', 'TimeoutError'); } });
+    const timedOut = () =>
+      deps({
+        answer: async () => {
+          throw new DOMException('The answer ran out of time.', 'TimeoutError');
+        },
+      });
     expect((await handleChat({ message: 'Would he fit? https://example.com/jobs/1' }, timedOut())).answer).toBe(FIXED.en.pageTimedOut);
     expect((await handleChat({ message: 'Tell me about his work.' }, timedOut())).answer).toBe(NO_ANSWER);
     // Any other failure of a link question is not a slow page.
-    expect((await handleChat({ message: 'https://example.com/jobs/1' }, deps({ answer: async () => { throw new Error('500'); } }))).answer).toBe(NO_ANSWER);
+    expect(
+      (
+        await handleChat(
+          { message: 'https://example.com/jobs/1' },
+          deps({
+            answer: async () => {
+              throw new Error('500');
+            },
+          }),
+        )
+      ).answer,
+    ).toBe(NO_ANSWER);
   });
 
   it('rejects bad requests', async () => {
@@ -193,7 +265,12 @@ describe('handleChat with the free checks', () => {
 
   it('books a failed answer at what it sent, not at the whole reservation', async () => {
     const counters = memoryCounters();
-    const d = { ...withQuota(counters), answer: vi.fn<AnswerModel>(async () => { throw new Error('500'); }) };
+    const d = {
+      ...withQuota(counters),
+      answer: vi.fn<AnswerModel>(async () => {
+        throw new Error('500');
+      }),
+    };
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
     // Three calls with what was sent (the prompt, the message and room for framing) and the output cap once.
     const prompt = buildSystemPrompt(content).length;
@@ -203,21 +280,36 @@ describe('handleChat with the free checks', () => {
   it('leaves room in the day for answers after a run of failures', async () => {
     const config = readConfig({ QUESTIONS_PER_MINUTE: '100' });
     const counters = memoryCounters();
-    const failing = vi.fn<AnswerModel>(async () => { throw new Error('429'); });
-    for (let i = 0; i < 40; i++) await handleChat({ message: 'Name?' }, deps({ config, answer: failing, quota: quota(counters, config.quota, { visit: `v${i}` }) }));
-    expect((await handleChat({ message: 'Name?' }, deps({ config, quota: quota(counters, config.quota, { visit: 'next' }) }))).tag).toBe('from_cv');
+    const failing = vi.fn<AnswerModel>(async () => {
+      throw new Error('429');
+    });
+    for (let i = 0; i < 40; i++)
+      await handleChat({ message: 'Name?' }, deps({ config, answer: failing, quota: quota(counters, config.quota, { visit: `v${i}` }) }));
+    expect((await handleChat({ message: 'Name?' }, deps({ config, quota: quota(counters, config.quota, { visit: 'next' }) }))).tag).toBe(
+      'from_cv',
+    );
   });
 
   it('gives "No answer" without a model call when the limits cannot be checked', async () => {
     const d = withQuota();
-    d.quota = { admit: async () => { throw new Error('too busy'); }, spend: d.quota.spend };
+    d.quota = {
+      admit: async () => {
+        throw new Error('too busy');
+      },
+      spend: d.quota.spend,
+    };
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
     expect(d.answer).not.toHaveBeenCalled();
   });
 
   it('still answers when booking the real cost fails', async () => {
     const d = withQuota();
-    d.quota = { admit: d.quota.admit, spend: async () => { throw new Error('storage down'); } };
+    d.quota = {
+      admit: d.quota.admit,
+      spend: async () => {
+        throw new Error('storage down');
+      },
+    };
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('from_cv');
   });
 
@@ -264,7 +356,10 @@ describe('handleChat with the free checks', () => {
   });
 
   it('asks for a question in the language of the conversation', async () => {
-    const history: History = { read: vi.fn(async () => [{ role: 'visitor' as const, text: 'Wat doet hij nu?' }]), add: vi.fn(async () => {}) };
+    const history: History = {
+      read: vi.fn(async () => [{ role: 'visitor' as const, text: 'Wat doet hij nu?' }]),
+      add: vi.fn(async () => {}),
+    };
     expect((await handleChat({ message: '?' }, deps({ history }))).answer).toBe(FIXED.nl.blank);
   });
 });
@@ -291,7 +386,14 @@ describe('handleChat question log', () => {
   });
 
   it('still answers when logging fails', async () => {
-    const out = await handleChat({ message: 'Name?' }, deps({ record: async () => { throw new Error('storage down'); } }));
+    const out = await handleChat(
+      { message: 'Name?' },
+      deps({
+        record: async () => {
+          throw new Error('storage down');
+        },
+      }),
+    );
     expect(out.tag).toBe('from_cv');
   });
 });

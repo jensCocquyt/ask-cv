@@ -1,0 +1,12 @@
+dist
+dist-ssr
+api/dist
+public
+docs
+infra
+*.md
+*.json
+*.yaml
+*.yml
+*.html
+src/styles/tokens.css

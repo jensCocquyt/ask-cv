@@ -42,7 +42,10 @@ describe('quota', () => {
 
   it('gives back what it counted when storage fails partway', async () => {
     const counters = memoryCounters();
-    const flaky = { add: (p: string, r: string, a: number, m?: number) => (p.startsWith('site') && a > 0 ? Promise.reject(new Error('busy')) : counters.add(p, r, a, m)) };
+    const flaky = {
+      add: (p: string, r: string, a: number, m?: number) =>
+        p.startsWith('site') && a > 0 ? Promise.reject(new Error('busy')) : counters.add(p, r, a, m),
+    };
     await expect(quota(flaky, config.quota, { visit: 'v1', ipHash: 'ip' }, now).admit(1)).rejects.toThrow('busy');
     expect([...counters.values.values()].every((n) => n === 0)).toBe(true);
   });
@@ -85,8 +88,12 @@ describe('cost', () => {
   it('prices tokens in micro-dollars (Haiku 5.5 by default)', () => {
     expect(answerCost({ input_tokens: 10_000, output_tokens: 1000 }, config.prices)).toBe(1500);
     // Cache reads at a tenth of the input price, writes at 1.25 times.
-    expect(answerCost({ input_tokens: 10_000, cached_input_tokens: 8000, cache_write_tokens: 0, output_tokens: 1000 }, config.prices)).toBe(780);
-    expect(answerCost({ input_tokens: 10_000, cached_input_tokens: 0, cache_write_tokens: 8000, output_tokens: 1000 }, config.prices)).toBe(1700);
+    expect(answerCost({ input_tokens: 10_000, cached_input_tokens: 8000, cache_write_tokens: 0, output_tokens: 1000 }, config.prices)).toBe(
+      780,
+    );
+    expect(answerCost({ input_tokens: 10_000, cached_input_tokens: 0, cache_write_tokens: 8000, output_tokens: 1000 }, config.prices)).toBe(
+      1700,
+    );
   });
 
   it('takes a token per character, the longest history and the full output cap as the worst case, input priced as a cache write', () => {

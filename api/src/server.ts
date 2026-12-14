@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { httpConfig } from './chat/config';
 import { cors } from 'hono/cors';
 import { chat, MAX_CHAT_BYTES } from './http/chat';
 import { health } from './http/health';
@@ -21,7 +22,7 @@ export function originAllowed(origin: string, allowed: string[]): boolean {
   });
 }
 
-export function createApp(log: Log = jsonLog, origins = (process.env.ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean)) {
+export function createApp(log: Log = jsonLog, origins = httpConfig().origins) {
   const app = new Hono<Env>();
   const origin = (requested: string) => (originAllowed(requested, origins) ? requested : null);
   app.use(perRequest(log));

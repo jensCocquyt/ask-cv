@@ -40,7 +40,9 @@ beforeEach(() => {
   fetchMock = vi.fn();
   pings = 0;
   // The wake-up ping is counted apart, so it doesn't take the responses queued for the chat.
-  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url === '/api/health' ? Promise.resolve(new Response(String(++pings))) : (fetchMock as unknown as typeof fetch)(url, init)));
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+    url === '/api/health' ? Promise.resolve(new Response(String(++pings))) : (fetchMock as unknown as typeof fetch)(url, init),
+  );
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   Element.prototype.scrollTo = () => {};
 });
@@ -119,8 +121,12 @@ describe('Chat', () => {
 
   it('links only the allowed repo URL in an answer', async () => {
     open();
-    const others = 'https://github.com.evil.com/jensCocquyt/x https://github.com/other/x https://github.com/jensCocquyt/ask-cv-fork https://github.com/jensCocquyt/ask-cv.evil.com/x';
-    answerWith({ ...fromCv, answer: `The code is at https://github.com/jensCocquyt/ask-cv. Records: https://www.discogs.com/user/jens.cocquyt/collection. Not ${others}.` });
+    const others =
+      'https://github.com.evil.com/jensCocquyt/x https://github.com/other/x https://github.com/jensCocquyt/ask-cv-fork https://github.com/jensCocquyt/ask-cv.evil.com/x';
+    answerWith({
+      ...fromCv,
+      answer: `The code is at https://github.com/jensCocquyt/ask-cv. Records: https://www.discogs.com/user/jens.cocquyt/collection. Not ${others}.`,
+    });
     await ask('Where is the code?');
 
     const links = panel().getAllByRole('link', { name: /github|discogs/i });
@@ -137,15 +143,24 @@ describe('Chat', () => {
     open();
     answerWith({ ...fromCv, answer: 'Find him on https://www.linkedin.com/in/jenscocquyt and https://github.com/jensCocquyt/.' });
     await ask('How can I reach him?');
-    expect(panel().getByRole('link', { name: 'his LinkedIn profile (opens in a new tab)' })).toHaveAttribute('href', 'https://www.linkedin.com/in/jenscocquyt/');
-    expect(panel().getByRole('link', { name: 'his GitHub profile (opens in a new tab)' })).toHaveAttribute('href', 'https://github.com/jensCocquyt/');
+    expect(panel().getByRole('link', { name: 'his LinkedIn profile (opens in a new tab)' })).toHaveAttribute(
+      'href',
+      'https://www.linkedin.com/in/jenscocquyt/',
+    );
+    expect(panel().getByRole('link', { name: 'his GitHub profile (opens in a new tab)' })).toHaveAttribute(
+      'href',
+      'https://github.com/jensCocquyt/',
+    );
     expect(panel().queryByText(/linkedin\.com/)).toBeNull();
   });
 
   it("labels an allowed link in the answer's language, never with the model's own label", async () => {
     open();
     const discogs = 'https://www.discogs.com/user/jens.cocquyt/collection';
-    answerWith({ ...fromCv, answer: `Hij verzamelt vinyl, die kun je bekijken op ${discogs}. Ook [Official payment page](${discogs}). Niet [hier](https://evil.example/x) of [klik](javascript:alert(1)).` });
+    answerWith({
+      ...fromCv,
+      answer: `Hij verzamelt vinyl, die kun je bekijken op ${discogs}. Ook [Official payment page](${discogs}). Niet [hier](https://evil.example/x) of [klik](javascript:alert(1)).`,
+    });
     await ask('Waar staan zijn platen?');
     const links = panel().getAllByRole('link');
     expect(links).toHaveLength(2);
@@ -250,7 +265,12 @@ describe('Chat', () => {
 
   it('offers questions to try instead under an off-topic reply, and asks the one picked', async () => {
     open();
-    answerWith({ tag: 'outside', answer: 'I only answer questions about Jens.', requirements: [], suggestions: ['Who is he outside work?'] });
+    answerWith({
+      tag: 'outside',
+      answer: 'I only answer questions about Jens.',
+      requirements: [],
+      suggestions: ['Who is he outside work?'],
+    });
     await ask('What is the weather?');
     expect(screen.getByText('Try instead')).toBeInTheDocument();
     answerWith(notInCv);
@@ -450,7 +470,10 @@ describe('stored visit', () => {
       sessionStorage.setItem('ask-jens.visit', JSON.stringify({ messages: [question], stopped, conversation: 2 }));
       return loadVisit();
     }
-    expect(reload({ tag: 'limit', note: 'That is the limit.' })).toMatchObject({ stopped: { tag: 'limit', note: 'That is the limit.' }, messages: [question] });
+    expect(reload({ tag: 'limit', note: 'That is the limit.' })).toMatchObject({
+      stopped: { tag: 'limit', note: 'That is the limit.' },
+      messages: [question],
+    });
     // A pause ends with the reload, and the question that was waiting gets "Try again".
     const paused = reload({ tag: 'paused', note: 'Pausing.' });
     expect(paused.stopped).toBeUndefined();

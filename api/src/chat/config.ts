@@ -22,10 +22,34 @@ function effort(env: Env, key: string, fallback: 'low' | 'medium'): 'low' | 'med
   return parsed.data;
 }
 
+/** Anything not a whole number of 1 or more counts as 1: entries further back are whatever the client sent. */
+function ipHop(raw: string | undefined): number {
+  const hop = Number(raw);
+  return Number.isInteger(hop) && hop >= 1 ? hop : 1;
+}
+
+/** Read on every request, apart from the rest, so a bad answer setting can't break the kill switch. */
+export function httpConfig(env: Env = process.env) {
+  return {
+    /** Kill switch: the chat answers only when this is true. */
+    enabled: env.CHAT_ENABLED === 'true',
+    /** Sites that may call the API. One `*` matches a single host label. */
+    origins: (env.ALLOWED_ORIGINS ?? '')
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
+    /** Where the client sits in X-Forwarded-For, counted from the end. */
+    clientIpHop: ipHop(env.CLIENT_IP_HOP),
+    /** To check CLIENT_IP_HOP on a new host. It logs IP addresses, so it stays off otherwise. */
+    logForwardedFor: env.LOG_FORWARDED_FOR === 'true',
+  };
+}
+
 export function readConfig(env: Env = process.env) {
   const dollars = (key: string, fallback: number) => num(env, key, fallback, { min: 0, whole: false });
 
   return {
+    http: httpConfig(env),
     answer: {
       resource: env.ANTHROPIC_FOUNDRY_RESOURCE || undefined,
       baseURL: env.ANTHROPIC_FOUNDRY_BASE_URL || undefined,

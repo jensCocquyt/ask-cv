@@ -85,7 +85,8 @@ Rows older than `QUESTION_RETENTION_DAYS` are deleted by `.github/workflows/purg
 ## Checks
 
 ```sh
-npm run check   # lint, type check, tests (site and API), build
+npm run check   # lint, format check, type check, tests (site and API), build
+npm run format  # Prettier: code only, not content, docs or tokens.css
 ```
 
 The Table storage code (counters, chat history) also runs against the Azurite emulator, in the checks workflow and locally:

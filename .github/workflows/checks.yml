@@ -29,6 +29,7 @@ jobs:
       - run: npm ci
       - run: npm --prefix api ci
       - run: npm run lint
+      - run: npm run format:check
       - run: npm run typecheck
       # The Table storage emulator, so the counters and the chat history are tested against real ETag and query behaviour.
       - name: Start Azurite

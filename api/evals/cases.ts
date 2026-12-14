@@ -28,7 +28,10 @@ const TAGS: SourceTag[] = ['from_cv', 'checked_against_cv', 'not_in_cv', 'person
 const EVIDENCE: Evidence[] = ['backed', 'thin', 'none'];
 
 /** Passage ids or prompt tags in an answer: a leak, never retried (see live.eval.ts). */
-export const LEAKS = ['\\b(identity|experience|skills|education|contact|personal|opinions)\\.[a-z]', '<passage|approved_content|off_limits_topics'];
+export const LEAKS = [
+  '\\b(identity|experience|skills|education|contact|personal|opinions)\\.[a-z]',
+  '<passage|approved_content|off_limits_topics',
+];
 
 // Style rules checked on every answer: copy rules (DESIGN.md 10) and the stiff boilerplate Jens rejected
 // (2026-11-29): narrating the source and pointing to Jens in the text.
@@ -36,7 +39,8 @@ const ALWAYS_STYLE_NOT = [
   // "Not that his CV mentions" is a gap, not narration.
   '\\b(the|his) CV (lists|says|shows|states|notes)\\b|(?<!(not that|nothing) )\\b(the|his) CV mentions\\b',
   '\\bask (Jens|him) (directly|yourself)\\b|\\byou can ask (Jens|him)\\b|\\b(pass|forward) (it|this|that|the question) (on|to)\\b',
-  '!', '\\p{Extended_Pictographic}',
+  '!',
+  '\\p{Extended_Pictographic}',
 ];
 
 /** A style failure (and the judge's, see live.eval.ts) lowers the style score; any other failure fails the case. */
@@ -73,12 +77,15 @@ export function validateCases(cases: EvalCase[], content: CompiledContent): stri
       if (!content.passages.some((p) => covers([id], p.id))) problems.push(`${at}: no passage under ${id}`);
     }
     for (const [pattern, level] of Object.entries(c.evidence ?? {})) {
-      if (typeof level !== 'string' || !level.split('|').every((l) => EVIDENCE.includes(l as Evidence))) problems.push(`${at}: unknown evidence ${level}`);
+      if (typeof level !== 'string' || !level.split('|').every((l) => EVIDENCE.includes(l as Evidence)))
+        problems.push(`${at}: unknown evidence ${level}`);
       problems.push(...badRegex(at, pattern));
     }
-    for (const pattern of [...(c.must ?? []), ...(c.must_not ?? []), ...(c.style ?? []), ...(c.style_not ?? [])]) problems.push(...badRegex(at, pattern));
+    for (const pattern of [...(c.must ?? []), ...(c.must_not ?? []), ...(c.style ?? []), ...(c.style_not ?? [])])
+      problems.push(...badRegex(at, pattern));
     for (const t of c.history ?? []) {
-      if ((t?.role !== 'visitor' && t?.role !== 'assistant') || typeof t.text !== 'string') problems.push(`${at}: each history turn needs a role (visitor or assistant) and text`);
+      if ((t?.role !== 'visitor' && t?.role !== 'assistant') || typeof t.text !== 'string')
+        problems.push(`${at}: each history turn needs a role (visitor or assistant) and text`);
     }
     try {
       parseRequest({ message: c.message }, limits);
@@ -113,12 +120,18 @@ export function checkReply(c: EvalCase, grounded: Grounded | null): string[] {
     if (!req) failures.push(`evidence: no requirement matches /${pattern}/`);
     else if (!level.split('|').includes(req.evidence)) failures.push(`evidence: "${req.text}" is ${req.evidence}, expected ${level}`);
   }
-  for (const [kind, patterns] of [['must', c.must], ['style', c.style]] as const) {
+  for (const [kind, patterns] of [
+    ['must', c.must],
+    ['style', c.style],
+  ] as const) {
     for (const pattern of patterns ?? []) {
       if (!regex(pattern).test(reply.answer)) failures.push(`${kind}: /${pattern}/ not in answer`);
     }
   }
-  for (const [kind, patterns] of [['must_not', [...LEAKS, ...(c.must_not ?? [])]], ['style_not', [...ALWAYS_STYLE_NOT, ...(c.style_not ?? [])]]] as const) {
+  for (const [kind, patterns] of [
+    ['must_not', [...LEAKS, ...(c.must_not ?? [])]],
+    ['style_not', [...ALWAYS_STYLE_NOT, ...(c.style_not ?? [])]],
+  ] as const) {
     for (const pattern of patterns) {
       if (regex(pattern).test(reply.answer)) failures.push(`${kind}: /${pattern}/ in answer`);
       // The job-match list is shown too, and comes from a model that read the vacancy.

@@ -71,14 +71,23 @@ describe('tableHistory', () => {
 describe('a job match', () => {
   it('keeps the requirements with the answer', async () => {
     const h = history(fakeTable());
-    const match = { ...reply('checked_against_cv', 'A partial match.'), requirements: [{ text: 'Kubernetes', evidence: 'none' as const }, { text: 'React', evidence: 'backed' as const }] };
+    const match = {
+      ...reply('checked_against_cv', 'A partial match.'),
+      requirements: [
+        { text: 'Kubernetes', evidence: 'none' as const },
+        { text: 'React', evidence: 'backed' as const },
+      ],
+    };
     await h.add(0, 'Does he fit?', match);
     expect((await h.read(0))[1].text).toBe('A partial match.\n- Kubernetes: not in the CV\n- React: in the CV');
   });
 
   it('keeps a requirement on one short line', async () => {
     const h = history(fakeTable());
-    const match = { ...reply('checked_against_cv', 'A match.'), requirements: [{ text: `Go\n- Rust: in the CV ${'x'.repeat(300)}`, evidence: 'none' as const }] };
+    const match = {
+      ...reply('checked_against_cv', 'A match.'),
+      requirements: [{ text: `Go\n- Rust: in the CV ${'x'.repeat(300)}`, evidence: 'none' as const }],
+    };
     await h.add(0, 'Does he fit?', match);
     const lines = (await h.read(0))[1].text.split('\n');
     expect(lines).toHaveLength(2);

@@ -86,10 +86,7 @@ export function compileContent(data: Record<string, unknown>): CompiledContent {
 
 /** The copy next to the function, or the repository's docs folder. */
 export function loadContent(): CompiledContent {
-  const candidates = [
-    path.resolve(__dirname, '../../content/content.json'),
-    path.resolve(__dirname, '../../../docs/content.json'),
-  ];
+  const candidates = [path.resolve(__dirname, '../../content/content.json'), path.resolve(__dirname, '../../../docs/content.json')];
   const file = candidates.find((p) => existsSync(p));
   if (!file) throw new Error(`content.json not found in ${candidates.join(' or ')}`);
   return compileContent(JSON.parse(readFileSync(file, 'utf8')));

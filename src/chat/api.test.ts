@@ -21,7 +21,9 @@ function streamed(chunks: string[]) {
 describe('postChat', () => {
   it('passes the answer on as it arrives and returns the reply at the end', async () => {
     // Events don't have to line up with the chunks.
-    fetchMock.mockResolvedValueOnce(streamed(['data: {"text":"The CV "}\n\ndata: {"te', 'xt":"doesn\'t say."}\n\n', `data: ${JSON.stringify({ reply })}\n\n`]));
+    fetchMock.mockResolvedValueOnce(
+      streamed(['data: {"text":"The CV "}\n\ndata: {"te', 'xt":"doesn\'t say."}\n\n', `data: ${JSON.stringify({ reply })}\n\n`]),
+    );
     const pieces: string[] = [];
     expect(await postChat({ message: 'Q?' }, (text) => pieces.push(text))).toEqual(reply);
     expect(pieces).toEqual(['The CV ', "doesn't say."]);
@@ -32,7 +34,9 @@ describe('postChat', () => {
   it('reads the stream one byte at a time, and nothing after the reply', async () => {
     const answer = `data: {"text":"The CV "}\n\ndata: {"text":"doesn't say. é\\n"}\n\ndata: ${JSON.stringify({ reply })}\n\ndata: {"text":"late"}\n\n`;
     const bytes = [...new TextEncoder().encode(answer)];
-    fetchMock.mockResolvedValueOnce(new Response(new ReadableStream({ pull: (c) => (bytes.length ? c.enqueue(new Uint8Array([bytes.shift()!])) : c.close()) })));
+    fetchMock.mockResolvedValueOnce(
+      new Response(new ReadableStream({ pull: (c) => (bytes.length ? c.enqueue(new Uint8Array([bytes.shift()!])) : c.close()) })),
+    );
     const pieces: string[] = [];
     expect(await postChat({ message: 'Q?' }, (text) => pieces.push(text))).toEqual(reply);
     expect(pieces).toEqual(['The CV ', "doesn't say. é\n"]);
@@ -43,7 +47,7 @@ describe('postChat', () => {
     expect(await postChat({ message: 'Q?' })).toEqual(reply);
   });
 
-  it('skips a line it can\'t read and still takes the reply after it', async () => {
+  it("skips a line it can't read and still takes the reply after it", async () => {
     fetchMock.mockResolvedValueOnce(streamed(['data: <html>\n\ndata: null\n\n: keep-alive\n\n', `data: ${JSON.stringify({ reply })}\n\n`]));
     expect(await postChat({ message: 'Q?' })).toEqual(reply);
   });
@@ -60,7 +64,9 @@ describe('postChat', () => {
     expect(await postChat({ message: 'Q?' })).toEqual(reply);
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 502 })).mockResolvedValueOnce(new Response(null, { status: 502 }));
     expect((await postChat({ message: 'Q?' })).tag).toBe('no_answer');
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 })).mockResolvedValueOnce(streamed([`data: ${JSON.stringify({ reply })}\n\n`]));
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
+      .mockResolvedValueOnce(streamed([`data: ${JSON.stringify({ reply })}\n\n`]));
     expect(await postChat({ message: 'Q?' })).toEqual(reply);
     expect(fetchMock).toHaveBeenCalledTimes(6);
   });

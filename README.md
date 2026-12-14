@@ -100,7 +100,7 @@ For the API, copy `api/.env.example` to `api/.env`, then:
 npm --prefix api run serve  # API on http://localhost:8080, proxied by Vite under /api
 ```
 
-`npm run check` runs lint, type check, tests and build. `npm --prefix api run eval` runs the live eval (69 cases, against Haiku in Foundry).
+`npm run check` runs lint, format check, type check, tests and build; `npm run format` applies Prettier. `npm --prefix api run eval` runs the live eval (69 cases, against Haiku in Foundry).
 
 API details, settings, the question log, the eval, deploys and the one-time Azure setup are in [docs/operations.md](docs/operations.md).
 

@@ -54,7 +54,9 @@ describe('jobText', () => {
   });
 
   it('keeps the text of a page wrapped in a form, and an article header', () => {
-    expect(jobText(`<body><form><article><header><h1>Developer</h1></header><p>${description}</p></article></form></body>`)).toMatch(/^Developer\nWe build/);
+    expect(jobText(`<body><form><article><header><h1>Developer</h1></header><p>${description}</p></article></form></body>`)).toMatch(
+      /^Developer\nWe build/,
+    );
   });
 
   it("keeps a '<' that starts no tag", () => {

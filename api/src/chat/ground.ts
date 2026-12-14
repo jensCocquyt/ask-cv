@@ -79,7 +79,8 @@ const MAX_REQUIREMENT_CHARS = 120;
 
 /** Null ("No answer") when the reply fails its passage check, or a job match has no requirements. */
 export function groundReply(reply: ModelReply, content: CompiledContent, fit?: FitRequirement[], lang: Lang = 'en'): Grounded | null {
-  if (reply.tag === 'outside') return { reply: chatReply('outside', FIXED[lang].outside, { suggestions: FIXED[lang].tryInstead }), passages: [] };
+  if (reply.tag === 'outside')
+    return { reply: chatReply('outside', FIXED[lang].outside, { suggestions: FIXED[lang].tryInstead }), passages: [] };
   const answer = reply.answer.trim();
   if (!answer) return null;
   if (reply.tag === 'checked_against_cv') return jobMatch(answer, fit ?? reply.requirements, content);

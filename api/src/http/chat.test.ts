@@ -26,7 +26,10 @@ function streamed(work: Work) {
 
 async function eventsIn(res: Response): Promise<ChatEvent[]> {
   const text = await res.text();
-  return text.split('\n\n').filter(Boolean).map((event) => JSON.parse(event.replace(/^data: /, '')));
+  return text
+    .split('\n\n')
+    .filter(Boolean)
+    .map((event) => JSON.parse(event.replace(/^data: /, '')));
 }
 
 describe('answerStream', () => {
@@ -45,7 +48,10 @@ describe('answerStream', () => {
 
   it('ends the stream only once the bookkeeping is saved', async () => {
     let saved = false;
-    const res = await streamed(async () => ({ reply, saved: new Promise((resolve) => setTimeout(resolve, 20)).then(() => (saved = true)) }));
+    const res = await streamed(async () => ({
+      reply,
+      saved: new Promise((resolve) => setTimeout(resolve, 20)).then(() => (saved = true)),
+    }));
     await res.text();
     expect(saved).toBe(true);
   });
@@ -82,16 +88,32 @@ describe('answerStream', () => {
 });
 
 describe('a streamed answer, from the model to the browser', () => {
-  const content = { passages: [{ id: 'identity.name', kind: 'cv' as const, location: 'Identity', label: 'Name', text: 'Jens Cocquyt' }], offLimits: [] };
+  const content = {
+    passages: [{ id: 'identity.name', kind: 'cv' as const, location: 'Identity', label: 'Name', text: 'Jens Cocquyt' }],
+    offLimits: [],
+  };
   const config = readConfig({});
 
   /** Foundry's stream for this reply, the JSON cut into pieces of seven characters. */
   function foundry(reply: object) {
-    const message = { id: 'msg_1', type: 'message', role: 'assistant', model: 'haiku', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 1 } };
+    const message = {
+      id: 'msg_1',
+      type: 'message',
+      role: 'assistant',
+      model: 'haiku',
+      content: [],
+      stop_reason: null,
+      stop_sequence: null,
+      usage: { input_tokens: 10, output_tokens: 1 },
+    };
     const events = [
       { type: 'message_start', message },
       { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
-      ...(JSON.stringify(reply).match(/[^]{1,7}/g) ?? []).map((text) => ({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } })),
+      ...(JSON.stringify(reply).match(/[^]{1,7}/g) ?? []).map((text) => ({
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'text_delta', text },
+      })),
       { type: 'content_block_stop', index: 0 },
       { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 10 } },
       { type: 'message_stop' },

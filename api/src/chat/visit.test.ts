@@ -55,7 +55,11 @@ describe('verifyTurnstile', () => {
   });
 
   it('fails on success: false and throws on an HTTP error', async () => {
-    expect(await verifyTurnstile('tok', undefined, 'sec', (async () => Response.json({ success: false })) as unknown as typeof fetch)).toBe(false);
-    await expect(verifyTurnstile('tok', undefined, 'sec', (async () => new Response('', { status: 500 })) as unknown as typeof fetch)).rejects.toThrow();
+    expect(await verifyTurnstile('tok', undefined, 'sec', (async () => Response.json({ success: false })) as unknown as typeof fetch)).toBe(
+      false,
+    );
+    await expect(
+      verifyTurnstile('tok', undefined, 'sec', (async () => new Response('', { status: 500 })) as unknown as typeof fetch),
+    ).rejects.toThrow();
   });
 });

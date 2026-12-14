@@ -38,7 +38,12 @@ export interface JobFitResult {
 
 export type JobFitCheck = (vacancy: string, signal?: AbortSignal) => Promise<JobFitResult>;
 
-export function jobFitCheck(model: LanguageModel, config: ChatConfig['answer'], content: CompiledContent, timeoutMs = CHECK_TIMEOUT_MS): JobFitCheck {
+export function jobFitCheck(
+  model: LanguageModel,
+  config: ChatConfig['answer'],
+  content: CompiledContent,
+  timeoutMs = CHECK_TIMEOUT_MS,
+): JobFitCheck {
   const passages = content.passages.filter((p) => p.kind === 'cv' || p.kind === 'opinion');
   const system = `${RULES}\n\n<approved_content>\n${passages.map(renderPassage).join('\n')}\n</approved_content>`;
 

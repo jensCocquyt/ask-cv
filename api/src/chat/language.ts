@@ -7,15 +7,29 @@ export type Lang = 'en' | 'nl';
 
 // Common words that belong to one language only ("is" is in English and Dutch, so it's left out).
 const WORDS: Record<Lang | 'fr', Set<string>> = {
-  en: new Set('the a an and of i you he his him what how where who which with for on that this it does do did can has have about work would fit'.split(' ')),
-  nl: new Set('het een van ik je jij hij zijn niet wat hoe waar wie welke met voor op dat die er ook maar nog kan heeft wel naar bij uit over werk zou past hem'.split(' ')),
+  en: new Set(
+    'the a an and of i you he his him what how where who which with for on that this it does do did can has have about work would fit'.split(
+      ' ',
+    ),
+  ),
+  nl: new Set(
+    'het een van ik je jij hij zijn niet wat hoe waar wie welke met voor op dat die er ook maar nog kan heeft wel naar bij uit over werk zou past hem'.split(
+      ' ',
+    ),
+  ),
   // Only so French ("je", "a") isn't taken for Dutch: French gets English.
-  fr: new Set('le la les un une et est du des tu il vous pas que qui quoi comment où avec pour sur ce cette son ses travail a-t-il serait'.split(' ')),
+  fr: new Set(
+    'le la les un une et est du des tu il vous pas que qui quoi comment où avec pour sur ce cette son ses travail a-t-il serait'.split(' '),
+  ),
 };
 
 /** Null when it has too few telling words (a bare link, "ok", a name). */
 export function languageOf(text: string): Lang | null {
-  const words = text.toLowerCase().replace(/https?:\/\/\S+/g, ' ').match(/[\p{L}'-]+/gu) ?? [];
+  const words =
+    text
+      .toLowerCase()
+      .replace(/https?:\/\/\S+/g, ' ')
+      .match(/[\p{L}'-]+/gu) ?? [];
   const score = { en: 0, nl: 0, fr: 0 };
   for (const word of words) for (const lang of ['en', 'nl', 'fr'] as const) if (WORDS[lang].has(word)) score[lang]++;
   const [best, second] = (Object.entries(score) as [Lang | 'fr', number][]).sort((a, b) => b[1] - a[1]);

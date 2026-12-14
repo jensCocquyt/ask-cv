@@ -74,7 +74,9 @@ describe('App', () => {
     render(<App />);
     const [current] = content.experience;
     expect(document.querySelectorAll('.rows details[open]')).toHaveLength(0);
-    expect(document.getElementById(`experience.${current.id}`)!.querySelector('.role-head')).toHaveTextContent(`${current.role} · freelance`);
+    expect(document.getElementById(`experience.${current.id}`)!.querySelector('.role-head')).toHaveTextContent(
+      `${current.role} · freelance`,
+    );
     expect(document.getElementById('experience.codacious')!.querySelector('.role-head')).not.toHaveTextContent('employer');
   });
 

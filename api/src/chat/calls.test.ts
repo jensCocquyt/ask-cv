@@ -10,6 +10,9 @@ describe('loggedFetch', () => {
     expect((await logged('https://x.example')).status).toBe(200);
     expect((await logged('https://x.example')).status).toBe(429);
     expect(warn).toHaveBeenCalledOnce();
-    expect(warn).toHaveBeenCalledWith('model call failed', expect.objectContaining({ status: 429, retry_after: '7', headers_ms: expect.any(Number) }));
+    expect(warn).toHaveBeenCalledWith(
+      'model call failed',
+      expect.objectContaining({ status: 429, retry_after: '7', headers_ms: expect.any(Number) }),
+    );
   });
 });

@@ -67,6 +67,14 @@
   must: ['CI/CD']
   must_not: ['My-Websitebuilder']
 
+# React only in home projects, with a course (Jens, 2026-12-14).
+- id: react-home
+  message: Has he used React professionally?
+  tag: [from_cv]
+  cites: [skills.frontend-react]
+  must: ['\b(home|own|personal) projects?\b']
+  must_not: ['\b(yes|he has)\b[^.]*\bprofessionally\b']
+
 # Not in the CV
 - id: kubernetes
   message: Has he worked with Kubernetes?

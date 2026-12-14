@@ -423,5 +423,14 @@ describe('check_job_fit', () => {
       const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
       expect(JSON.stringify(replyStep.messages)).toContain('pasted in Dutch: write the answer in Dutch');
     });
+
+    it('keeps the Dutch note when a link in the pasted vacancy is not read', async () => {
+      const fetchFn = jobMatchFetch(1, { input: { url: link } });
+      const pasted = `Past hij hierbij? ${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}Zie ${link}`;
+      await withPage(vi.fn<ReadJobPage>(), fetchFn)({ message: pasted, history: [] });
+      const replyStep = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream).at(-1);
+      expect(JSON.stringify(replyStep.messages)).toContain('was not read');
+      expect(JSON.stringify(replyStep.messages)).toContain('write the answer in Dutch');
+    });
   });
 });

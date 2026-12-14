@@ -83,8 +83,7 @@ async function checkJob(
   // A failed check doesn't fail the question: the model answers without the list.
   if (!requirements) return { error: CHECK_FAILED };
   // Said, so the reply doesn't claim the page was read.
-  if (url && !page) return { requirements, note: LINK_NOT_READ };
   // The result is English, which otherwise pulls the answer to English (review, 2026-12-14).
-  const pasted = !isLinkMessage(message) && languageOf(message) === 'nl';
-  return pasted ? { requirements, note: PASTED_DUTCH } : { requirements };
+  const notes = [url && !page && LINK_NOT_READ, !isLinkMessage(message) && languageOf(message) === 'nl' && PASTED_DUTCH].filter(Boolean);
+  return notes.length ? { requirements, note: notes.join(' ') } : { requirements };
 }

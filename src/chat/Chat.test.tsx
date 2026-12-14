@@ -372,7 +372,7 @@ describe('Chat', () => {
     open();
     answerWith({
       tag: 'checked_against_cv',
-      answer: 'Kotlin ontbreekt; Angular en Azure wel.',
+      answer: 'Kotlin, Angular, Azure.',
       requirements: [{ text: 'Ervaring met Kotlin voor het platform', evidence: 'none' }],
       suggestions: [],
     } satisfies ChatReply);

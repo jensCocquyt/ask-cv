@@ -1,5 +1,6 @@
 import { request } from 'node:https';
 import { isIP } from 'node:net';
+import { LRUCache } from 'lru-cache';
 import { RequestFilteringHttpsAgent } from 'request-filtering-agent';
 import { jobText, linkedInText } from './html';
 
@@ -136,21 +137,14 @@ export async function fetchJobText(raw: string, { get = httpsGet, signal }: { ge
   return { ok: false, reason: 'unreadable', detail: 'too many redirects' };
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const CACHE_SIZE = 100;
-
 /** Keeps readable pages for a day, so a follow-up doesn't fetch the link again. */
 export function cachedJobText(fetchPage: typeof fetchJobText = fetchJobText) {
-  const cache = new Map<string, { at: number; page: JobPage }>();
+  const cache = new LRUCache<string, JobPage>({ max: 100, ttl: 24 * 60 * 60 * 1000 });
   return async (url: string, signal?: AbortSignal): Promise<JobPage> => {
     const hit = cache.get(url);
-    if (hit && Date.now() - hit.at < DAY_MS) return hit.page;
+    if (hit) return hit;
     const page = await fetchPage(url, { signal });
-    if (page.ok) {
-      cache.delete(url);
-      cache.set(url, { at: Date.now(), page });
-      if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!);
-    }
+    if (page.ok) cache.set(url, page);
     return page;
   };
 }

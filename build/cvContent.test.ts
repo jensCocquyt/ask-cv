@@ -25,7 +25,7 @@ describe('cvContent', () => {
     const { skills } = cvContent(content) as { skills: object[] };
     for (const entry of skills) expect(entry).not.toHaveProperty('years');
     const cv = JSON.stringify(cvContent(content));
-    for (const assistantOnly of ['also_used', 'REST APIs', 'about 10 years']) expect(cv).not.toContain(assistantOnly);
+    for (const assistantOnly of ['also_used', 'REST APIs', 'about 10 years', 'Docker Compose', 'not an expert']) expect(cv).not.toContain(assistantOnly);
   });
 
   it('ships the spoken languages for the Languages section', () => {

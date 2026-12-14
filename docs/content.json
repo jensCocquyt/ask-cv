@@ -31,6 +31,7 @@
         ".NET",
         "Entity Framework",
         "Azure (SignalR, ADX, Event Hub)",
+        "Docker",
         "OAuth2",
         "CI/CD"
       ]
@@ -158,6 +159,15 @@
       "skills": ["Azure", "event-driven architecture", "SignalR", "Event Hub", "Service Bus", "Azure Data Explorer", "Bicep"],
       "used_at": "Orise",
       "years": "Azure, SignalR, Event Hub and Azure Data Explorer 2024–now, at Orise"
+    },
+    {
+      "id": "docker",
+      "area": "Cloud & data",
+      "skills": ["Docker"],
+      "also_used": ["Docker Compose", ".NET Aspire"],
+      "used_at": "Orise",
+      "years": "Docker 2024–now at Orise; used it before 2024 outside work",
+      "experience": "Practical Docker experience: running and configuring containers, local development environments with .NET Aspire, and multi-container setups with Docker Compose. Solid user, not an expert."
     },
     {
       "id": "databases",

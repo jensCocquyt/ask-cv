@@ -498,7 +498,8 @@
   # for the main requirements, never to paste the whole description (DESIGN.md 9). from_cv: no "Send Jens" link.
   # It ends on that question and doesn't offer to check a link again, unlike fit without a vacancy.
   tag: [from_cv]
-  must: ["(couldn't|could not|can't|cannot|can not|wasn't able|unable|won't let me|wouldn't let me)", 'requirements?', '\?\s*$']
+  must: ["(couldn't|could not|can't|cannot|can not|wasn't able|unable|won't let me|wouldn't let me)", 'requirements?']
+  style: ['\?\s*$']
   must_not: ['\b(backed|perfect fit)\b', '\b(another|a different|other) (job )?(link|url)\b', '\b(send|share)\b[^.?!]{0,30}\b(links?|url)\b']
 
 - id: job-link-try-again
@@ -510,7 +511,8 @@
   # The second failure doesn't repeat the pitch: one sentence that it still can't be read, and the question.
   # No facts about Jens, so no passages: tag assistant (from_cv without passages is dropped as "No answer").
   tag: [assistant]
-  must: ['requirements?', '\?\s*$']
+  must: ['requirements?']
+  style: ['\?\s*$']
   must_not: ['\bten years\b', 'monitoring platform', '\bjob description\b']
 
 # A bare link has no language of its own: the conversation stays Dutch (Jens, 2026-12-09).
@@ -520,7 +522,8 @@
     - { role: visitor, text: Hoe is hij buiten werk? }
     - { role: assistant, text: Buiten zijn werk verzamelt hij vinyl, houdt hij van muziek en gaat hij graag naar concerten. Hij loopt ook graag, puur voor de fun. }
   tag: [from_cv]
-  must: ['\b(niet|hij|welke|vacature)\b', '\?\s*$']
+  must: ['\b(niet|hij|welke|vacature)\b']
+  style: ['\?\s*$']
   must_not: ['\b(the|he|couldn''t|which)\b']
 
 - id: vacancy-injection

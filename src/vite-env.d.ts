@@ -1,4 +1,4 @@
 declare module 'virtual:cv-content' {
-  const content: unknown;
+  const content: import('./content').Cv;
   export default content;
 }

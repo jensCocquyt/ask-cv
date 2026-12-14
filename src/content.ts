@@ -1,39 +1,19 @@
 import cv from 'virtual:cv-content';
 
-// Built by build/cvContent.ts, without drafts.
+// The CV sections of docs/content.json, without drafts and assistant-only fields (build/cvContent.ts).
 
-export interface Role {
-  id: string;
-  company: string;
-  relation?: string;
-  role: string;
-  period: string;
-  note?: string;
-  built?: string;
-  responsibilities?: string[];
-  stack?: string[];
-}
+type ContentFile = typeof import('../docs/content.json');
 
-export interface SkillEntry {
-  id: string;
-  area: string;
-  skills: string[];
-  used_at: string;
-}
+export type Role = ContentFile['experience'][number];
+export type SkillEntry = Omit<ContentFile['skills'][number], 'years' | 'also_used'>;
+export type Degree = ContentFile['education'][number];
 
-export interface Degree {
-  id: string;
-  degree: string;
-  school: string;
-  period: string;
-}
-
-interface Content {
-  identity: { name: string; eyebrow: string; intro: string; spoken_languages: string[]; cv_last_updated: string };
+export interface Cv {
+  identity: Pick<ContentFile['identity'], 'name' | 'eyebrow' | 'intro' | 'spoken_languages' | 'cv_last_updated'>;
   experience: Role[];
   skills: SkillEntry[];
   education: Degree[];
-  contact: { email: string; linkedin: string; github: string; call_to_action: string };
+  contact: ContentFile['contact'];
 }
 
-export const content = cv as Content;
+export const content = cv;

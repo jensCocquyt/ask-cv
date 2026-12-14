@@ -92,8 +92,8 @@ flowchart TD
   token -->|no| e401[401]
   e401 -->|once: new Turnstile check, same request again| ts
   token -->|yes| limits{"limits in Table storage<br/>30/visit · 40/h, 100/day per IP hash<br/>1000/day site · $0.50/day budget"}
-  limits -->|visit limit| limit["Limit reached (not logged)"]
-  limits -->|other limit| stopped["No answer (not logged)"]
+  limits -->|visit, IP, day or budget limit| limit["Limit reached (not logged)"]
+  limits -->|per-minute limit| stopped["Try again in a minute (not logged)"]
   limits -->|ok| model["answer: Claude Haiku 5.5 in Foundry<br/>DESIGN.md §9 rules + every passage of content.json<br/>(no retrieval)"]
   model -->|outside| outside[Outside what I do]
   model -->|error| noans[No answer]
@@ -109,7 +109,7 @@ A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Clou
 
 `POST /api/chat` takes `{ visit, message, conversation? }` and answers with server-sent events (`api/src/chat/types.ts`): pieces of the answer while the model writes it, then the reply with its tag, the answer, job-match requirements and, for an off-topic message, questions to try instead. Passage ids stay on the server, in the question log. The reply is what counts; the pieces only fill the wait. It is `text/event-stream`, which proxies pass through as it is written.
 
-1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit the reply is "Limit reached". Past the site-wide limit per minute it asks to try again in a minute. Past the per-IP limits, the day's cap or the daily budget, it is "No answer". Each question reserves its worst-case cost (a token per character of input, the longest history, the full output cap, three times over for the three calls of a job match) and is booked at its real cost once the answer is in. A failed answer is booked at what it sent, so a run of failures doesn't close the chat for the day. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
+1. The free checks, before any model call: the kill switch, the visit token (401 without one), then the counters in Azure Table storage. Past the visit limit, the per-IP limits, the day's cap or the daily budget the reply is "Limit reached", with a note that says which limit it was. Past the site-wide limit per minute it asks to try again in a minute. A message with no words ("?", only emoji) gets a short prompt instead of a model call. Each question reserves its worst-case cost (a token per character of input, the longest history, the full output cap, three times over for the three calls of a job match) and is booked at its real cost once the answer is in. A failed answer is booked at what it sent, so a run of failures doesn't close the chat for the day. IP addresses are stored only as a keyed hash, and counters are deleted after two days.
 
    Earlier turns come from the `turns` table, one partition per visit, never from the request, so a visitor can't write the assistant's side. `conversation` counts up on "Start over", which starts an empty history. Only answered questions are kept, and rows are deleted after two days.
 2. The answer model (Claude Haiku 5.5 in Microsoft Foundry) gets the rules from DESIGN.md section 9 and the passages from content.json, and returns structured JSON: the tag and passage ids first, then the answer. The AI SDK reads the unfinished JSON while it streams, so the passages are checked before any of the answer is sent.
@@ -211,7 +211,7 @@ Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests,
 
 ## Deploy
 
-A push to `main` deploys the site to Azure Static Web Apps (free plan, `.github/workflows/deploy.yml`) and the API to its Function App (`.github/workflows/api-functions.yml`). Each pull request gets its own site preview, removed when the pull request closes; previews call the production API. The site build reads the repository variables `API_URL` (the API's address; if it changes, update `connect-src` in `public/staticwebapp.config.json` too) and `TURNSTILE_SITE_KEY`, and the secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Set the repository variable `SITE_URL` to the site's public address to get the canonical link and the link-preview image (`og:image`, the portrait); without it they are left out. The build also writes the rendered CV into `index.html` (`build/prerender.mjs`), so crawlers and link previews see the page without running scripts.
+A push to `main` deploys the site to Azure Static Web Apps (free plan, `.github/workflows/deploy.yml`) and the API to its Function App (`.github/workflows/api-functions.yml`). Each pull request gets its own site preview, removed when the pull request closes; previews call the production API. The site build reads the repository variables `API_URL` (the API's address; if it changes, update `connect-src` in `public/staticwebapp.config.json` too) and `TURNSTILE_SITE_KEY`, and the secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Set the repository variable `SITE_URL` to the site's public address to get the canonical link and the link-preview image (`og:image`, the 1200×630 card in `public/og-card.png`, made from the name, eyebrow and portrait; redo it by hand when those change); without it they are left out. The build also writes the rendered CV into `index.html` (`build/prerender.mjs`), so crawlers and link previews see the page without running scripts.
 
 ### Running the API on Functions (Flex Consumption)
 

@@ -329,14 +329,50 @@ describe('Chat', () => {
     delete window.turnstile;
   });
 
-  it('disables the message box at the visit limit', async () => {
-    sessionStorage.setItem('ask-jens.questions', '20');
+  it('disables the message box at a limit, with the API\'s note and no "Try again"', async () => {
     open();
-    answerWith({ ...notInCv, tag: 'limit', answer: 'Limit' });
+    answerWith({ ...notInCv, tag: 'limit', answer: "I've answered all the questions I can for today." });
     await ask('How did he build this chatbot?');
-    expect(screen.getByText(/limit for one visit: 20 questions/)).toBeInTheDocument();
+    expect(screen.getByText("I've answered all the questions I can for today.")).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toBeDisabled();
     expect(screen.getByRole('link', { name: 'Email Jens' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('keeps the visit limit after "Start over", but ends a pause', async () => {
+    open();
+    answerWith({ ...notInCv, tag: 'limit', answer: 'Visit limit.' });
+    await ask('How did he build this chatbot?');
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(screen.getByText('Visit limit.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Your message')).toBeDisabled();
+  });
+
+  it('ends a pause with "Start over"', async () => {
+    open();
+    answerWith({ ...notInCv, tag: 'paused', answer: "I'm pausing for now." });
+    await ask('How did he build this chatbot?');
+    expect(screen.getByLabelText('Your message')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(screen.queryByText("I'm pausing for now.")).toBeNull();
+    expect(screen.getByLabelText('Your message')).toBeEnabled();
+  });
+
+  it('shows a notice without "Try again" and keeps the message box open', async () => {
+    open();
+    answerWith({ ...notInCv, tag: 'notice', answer: 'Lots of questions right now. Try again in a minute.' });
+    await ask('How did he build this chatbot?');
+    expect(screen.getByText('Lots of questions right now. Try again in a minute.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.getByLabelText('Your message')).toBeEnabled();
+  });
+
+  it('says a message the API turned down needs rewording', async () => {
+    open();
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 400 }));
+    await ask('How did he build this chatbot?');
+    expect(await screen.findByText(/couldn't take that message/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it('groups the requirements of a vacancy by evidence', async () => {

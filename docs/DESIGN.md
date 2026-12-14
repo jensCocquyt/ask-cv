@@ -17,7 +17,7 @@ The CV must be fully usable by someone who never opens the chat.
 
 | Topic | Decision |
 |---|---|
-| Home | CV first. No ask input at the top. One "Ask my assistant" button that stays bottom right (label changed from "Ask about Jens", Jens, 2026-11-29). On phone it shows only the speech-bubble icon, and the label stays for screen readers (Jens, 2026-11-29: "Can the button just be the icon on mobile?"). |
+| Home | CV first. No ask input at the top. One "Ask my assistant" button that stays bottom right (label changed from "Ask about Jens", Jens, 2026-11-29). On phone it shows the icon and the short label "Ask" ("Back" after an answer); the full label stays for screen readers (Jens, 2026-12-14, after an outside review found the icon-only button unclear; was icon only since 2026-11-29). |
 | Header | The name as the title plus a short intro of at most three sentences. Nothing longer: "nobody reads it". |
 | Chat position | A column docked on the right. It can be closed and reopened; the conversation is kept for the visit. |
 | Chat style | Bubbles. It must always be obvious who said what. No badges, names or source tags on messages (Jens, 2026-11-26: "way too complex"). |
@@ -133,7 +133,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 ## 6. The Ask button
 
 - 52px high, padding 0 22px 0 18px, `--accent` fill, 1px ink border with a 3px bottom border, radius 4px, soft shadow `0 6px 18px rgba(22,24,27,.16)`.
-- Speech-bubble outline icon (18px) and the label "Ask my assistant", 16px/600. On phone the label is visually hidden (section 8).
+- Speech-bubble outline icon (18px) and the label "Ask my assistant", 16px/600. On phone the visible label is "Ask" (section 8).
 - Fixed bottom right: 24px from both edges on desktop, 16px on phone (`--ask-offset`, `--ask-offset-phone`).
 - After at least one answer in this visit, the label is "Back to the conversation" followed by a count badge (answers so far).
 - Hidden while the chat is open.
@@ -186,16 +186,19 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 | Waiting | "Thinking" in small muted text with three 3px dots after it, no bubble, until the answer starts (Jens, 2026-12-03). A light sweeps across the word and a wave runs across the dots (each darkens in turn); with reduced motion the word stays muted and the dots stay still, dark to light. After 4 s without a word, "Reading Jens's CV" takes the place of "Thinking". A question with a link shows "Reading the link" from the start (Jens, 2026-12-09). Then the answer appears in the bubble as it is written. A "From the CV" or "Personal" answer only starts once its passages check out. "Not in the CV" and job-match answers have no passage check on their text, with or without streaming, so they show as they come. The finished, checked reply takes its place at the end, so in the rare case the checks fail after all the text gives way to "Answer failed". |
 | Answer failed | "I drifted off mid-answer. Try me again?" and a "Try again" button. A question with a job link that runs out of time: "That job page took too long to read. Try again, or tell me the main requirements." (Jens, 2026-12-09; no automatic retry, the wait would be too long). |
 | Bot check blocked | "The bot check didn't load, so I can't answer. A content blocker may be stopping it." and a "Try again" button. |
-| Too many questions at once | "Lots of questions right now. Try again in a minute." and a "Try again" button. |
+| Too many questions at once | "Lots of questions right now. Try again in a minute." No "Try again" button; the message box stays open (review, 2026-12-14). |
+| No words ("?", only emoji) | "Ask me anything about Jens: his work, his skills or what he is like to work with." plus the "Try instead" suggestions. No model call. |
+| Message turned down (HTTP 400) | "I couldn't take that message. Try a shorter one, or put it differently." No "Try again" button. |
 | Off-topic or hostile | "I only answer questions about Jens: his work, his skills and what he's like to work with." plus one or two suggestions under "Try instead". |
-| Visit limit | "That's the limit for one visit: [N] questions. The CV is all still here, and Jens answers email himself." with an "Email Jens" link. The message box is disabled (`--disabled-bg`, `--disabled-border`, placeholder "Limit reached for this visit"). |
+| Limits | Each limit says which one it is, with an "Email Jens" link and no "Try again". The message box is disabled (`--disabled-bg`, `--disabled-border`, placeholder "Limit reached"). Visit: "That's the limit for one visit: [N] questions. The CV is all still here, and Jens answers email himself." Per IP (an hour or a day): "That's a lot of questions from one place in a short time, so I'm pausing for now. Try again later. …" Site-wide day cap or daily budget: "I've answered all the questions I can for today. Try again tomorrow. …" (review, 2026-12-14: these used to show as "Answer failed"). The visit limit stays for the visit; the other two are a pause that "Start over" or a reload ends (the next question asks the API again). |
 | Send Jens this question | A link that opens the visitor's own email app: to Jens, subject "A question from your site", the question as the body. No form, nothing sent by the site. |
 
 ## 8. Phone (390px)
 
-- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with the 76×96 portrait beside it, centred on the name. The intro at 19px. Then the CV sections stacked full width: Skills (area label above its skills, 8px between them), Experience (one line per role: company, years on the right; when the row is open the line on what was built shows under the company, then the card at full width with the period under the role title), Education.
+- **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with the 76×96 portrait beside it, centred on the name. The intro at 19px. Then the CV sections stacked full width: Skills (area label above its skills, 8px between them), Experience (one line per role: company, years on the right; the line on what was built shows under the company, also while the row is closed (Jens, 2026-12-14); an open row adds the card at full width with the period under the role title), Education.
 - The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px and with the chat docked (section 7.1). The top bar and name keep the desktop layout there.
-- **Ask button.** Fixed bottom right, same style as desktop, but icon only (52×52; with the count badge after an answer). The label stays for screen readers (Jens, 2026-11-29).
+- **Ask button.** Fixed bottom right, same style as desktop, with the icon and the short label "Ask" ("Back" after an answer, with the count badge). The full label stays for screen readers (Jens, 2026-12-14).
+- **Top bar.** "Email me" and "Download CV" move under the eyebrow when they don't fit beside it, so the eyebrow keeps one line.
 - **Chat.** A full-screen sheet, the same as the desktop column. The × closes it, and the Ask button then reads "Back to the conversation".
 
 ## 9. Assistant behaviour

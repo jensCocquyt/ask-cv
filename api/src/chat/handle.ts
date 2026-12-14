@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { TimedError, AnswerModel } from './answer';
+import type { AnswerModel } from './answer';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
 import { FIXED, limitText } from './copy';
@@ -132,7 +132,13 @@ export async function answerQuestion(
   return { reply: outcome.reply, saved };
 }
 
-async function ask(question: Question, { config, content, answer, log }: ChatDeps, deadline: AbortSignal, lang: Lang, onText?: OnText): Promise<Outcome> {
+async function ask(
+  question: Question,
+  { config, content, answer, log }: ChatDeps,
+  deadline: AbortSignal,
+  lang: Lang,
+  onText?: OnText,
+): Promise<Outcome> {
   try {
     const started = Date.now();
     let firstTextMs: number | undefined;
@@ -159,7 +165,7 @@ async function ask(question: Question, { config, content, answer, log }: ChatDep
     return { reply: grounded?.reply ?? noAnswer(lang), passages: grounded?.passages ?? [], cost };
   } catch (err) {
     const timedOut = deadline.aborted || (err as Error).name === 'TimeoutError';
-    log('answer failed', { error: (err as Error).message, timed_out: timedOut, model_first_ms: (err as TimedError).firstOutputMs });
+    log('answer failed', { error: (err as Error).message, timed_out: timedOut });
     const pageTimedOut = timedOut && isLinkQuestion(question.message);
     return { reply: pageTimedOut ? chatReply('no_answer', FIXED[lang].pageTimedOut) : noAnswer(lang), passages: [] };
   }

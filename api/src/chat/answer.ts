@@ -24,9 +24,6 @@ export interface Answer {
   timing?: Timing;
 }
 
-/** Keeps how long the model took to start, null when it didn't. */
-export type TimedError = Error & { firstOutputMs?: number | null };
-
 interface Timing {
   /** Per step, until its first output (thinking included). */
   model_first_ms: (number | null)[];
@@ -89,7 +86,8 @@ export function answerModel(
       messages: [{ role: 'user', content: prompt }],
       tools: { check_job_fit: jobFit.tool },
       // The tool runs in the first step only, but stays defined: Anthropic rejects the thinking block when the tools change between steps.
-      prepareStep: ({ stepNumber }) => (stepNumber > 0 ? { toolChoice: 'none' as const, providerOptions: options(config.jobFitEffort) } : undefined),
+      prepareStep: ({ stepNumber }) =>
+        stepNumber > 0 ? { toolChoice: 'none' as const, providerOptions: options(config.jobFitEffort) } : undefined,
       stopWhen: stepCountIs(2),
       maxOutputTokens: config.maxTokens,
       output: Output.object({ schema: ModelReply }),
@@ -105,15 +103,21 @@ export function answerModel(
       const [finish, total, check, steps] = await Promise.all([result.finishReason, result.totalUsage, jobFit.check(), result.steps]);
       const checked = check?.checked;
       const usage = checked ? addUsage(tokens(total), checked.usage) : tokens(total);
-      const done = { usage, fit: checked?.requirements ?? undefined, fitError: checked?.error, pageError: check?.pageError, timing: timing(steps) };
+      const done = {
+        usage,
+        fit: checked?.requirements ?? undefined,
+        fitError: checked?.error,
+        pageError: check?.pageError,
+        timing: timing(steps),
+      };
       if (finish === 'content-filter') return { reply: null, ...done };
       return { reply: await result.output, ...done };
     } catch (err) {
       // A visitor who left is not a timeout.
       const ranOut = timeout.aborted || (signal?.reason as Error | undefined)?.name === 'TimeoutError';
-      const error = ranOut ? new DOMException('The answer ran out of time.', 'TimeoutError') : err;
-      if (error instanceof Error) (error as TimedError).firstOutputMs = firstOutputMs ?? null;
-      throw error;
+      if (!ranOut) throw err;
+      const output = firstOutputMs === undefined ? 'no output' : `first output after ${firstOutputMs} ms`;
+      throw new DOMException(`The answer ran out of time (${output}).`, 'TimeoutError');
     }
   };
 }

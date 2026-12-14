@@ -17,7 +17,7 @@ const FIXTURE = {
   personal: [{ id: 'music', topic: 'Music I like', text: 'Mostly jazz.' }],
   opinions: [{ id: 'testing', topic: 'Testing', text: 'Test behaviour, not implementation.' }],
   off_limits: ['money', 'family'],
-  settings: { questions_per_visit: 30 },
+  settings: { question_retention_days: 30 },
 };
 
 describe('compileContent', () => {

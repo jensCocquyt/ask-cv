@@ -5,8 +5,9 @@ import type { Plugin } from 'vite';
 import content from '../docs/content.json';
 import type { ChatReply } from '../api/src/chat/types';
 import { FIXED, NO_ANSWER, limitText } from '../api/src/chat/copy';
+import { readConfig } from '../api/src/chat/config';
 
-const QUESTIONS = content.settings.questions_per_visit;
+const QUESTIONS = readConfig().quota.perVisit;
 const hobbies = content.personal.find((p) => p.id === 'hobbies')!;
 const thisSite = content.personal.find((p) => p.id === 'this-site')!;
 const orise = content.experience.find((e) => e.id === 'orise')!;

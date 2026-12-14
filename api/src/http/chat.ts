@@ -5,7 +5,16 @@ import { loggedFetch } from '../chat/calls';
 import { requiredConfig } from '../chat/config';
 import { loadContent } from '../chat/content';
 import { buildSystemPrompt } from '../chat/prompt';
-import { answerQuestion, noAnswer, parseRequest, questionDeadline, type Answered, type Asked, type ChatDeps, type OnText } from '../chat/handle';
+import {
+  answerQuestion,
+  noAnswer,
+  parseRequest,
+  questionDeadline,
+  type Answered,
+  type Asked,
+  type ChatDeps,
+  type OnText,
+} from '../chat/handle';
 import { tableHistory } from '../chat/history';
 import { questionLog } from '../chat/questions';
 import { quota } from '../chat/quota';
@@ -78,16 +87,15 @@ export function answerStream(c: Context, work: (onText: OnText) => Promise<Answe
     function send(event: ChatEvent) {
       void events.write(`data: ${JSON.stringify(event)}\n\n`);
     }
-    await work((text) => send({ text }))
-      .catch((err) => {
-        log.error('chat failed', err);
-        return { reply: noAnswer(), saved: undefined };
-      })
-      .then(({ reply, saved }) => {
-        send({ reply });
-        return saved;
-      })
-      .catch((err) => log.error('sending the reply failed', err));
+    let answered: Answered;
+    try {
+      answered = await work((text) => send({ text }));
+    } catch (err) {
+      log.error('chat failed', err);
+      answered = { reply: noAnswer(), saved: Promise.resolve() };
+    }
+    send({ reply: answered.reply });
+    await answered.saved;
   });
 }
 

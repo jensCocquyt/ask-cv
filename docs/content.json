@@ -22,7 +22,8 @@
         "Defined frontend architecture (Nx, state management, component structure)",
         "Set up a base application used as a standard across teams",
         "Built backend APIs and telemetry ingestion pipelines in .NET, with data stored and queried in ADX",
-        "Implemented near real-time data flows (SignalR, Event Hub)"
+        "Implemented near real-time data flows (SignalR, Event Hub)",
+        "Built automated onboarding for industrial machines: an IoT device registers itself and an admin approves it with one click"
       ],
       "stack": [
         "Angular",
@@ -172,9 +173,9 @@
     {
       "id": "databases",
       "area": "Cloud & data",
-      "skills": ["SQL Server"],
-      "used_at": "ArcelorMittal",
-      "years": "SQL Server 2018"
+      "skills": ["SQL Server", "Oracle"],
+      "used_at": "ArcelorMittal (SQL Server), Attentia (Oracle)",
+      "years": "SQL Server 2018; Oracle 2014–2018 and 2020–2022, at Attentia"
     },
     {
       "id": "engineering-monorepos",
@@ -232,7 +233,7 @@
     {
       "id": "this-site",
       "topic": "The assistant on this site",
-      "text": "I built this site and its AI assistant. The assistant is an experiment: it answers from my CV and notes, and it can get things wrong. The site is React and Vite on Azure Static Web Apps. The API is a Hono app on Azure Functions Flex Consumption, which scales to zero when nobody is chatting. Answers stream from Claude Haiku in Microsoft Foundry, through the Vercel AI SDK, which also runs the job-match tool. I didn't use LangChain: one prompt and one tool don't need an agent framework, and the AI SDK keeps the code small. There is no vector search: my whole CV goes into a cached prompt, and code checks the CV passages each answer cites. A job match goes through a tool that can also read a job link. Cloudflare Turnstile, visit limits and a daily budget keep costs in check. About 60 test questions, graded by a second model, check the answers after each change. The code is public: https://github.com/jensCocquyt/ask-cv"
+      "text": "I built this site and its AI assistant. The assistant is an experiment: it answers from my CV and notes, and it can get things wrong. The site is React and Vite on Azure Static Web Apps. The API is a Hono app on Azure Functions Flex Consumption, which scales to zero when nobody is chatting. Answers stream from Claude Haiku in Microsoft Foundry, through the Vercel AI SDK, which also runs the job-match tool. I didn't use LangChain: one prompt and one tool don't need an agent framework, and the AI SDK keeps the code small. There is no vector search: my whole CV goes into a cached prompt, and code checks the CV passages each answer cites. A job match goes through a tool that can also read a job link. Cloudflare Turnstile, visit limits and a daily budget keep costs in check. About 70 test questions, graded by a second model, check the answers after each change. I built it with a coding agent (Claude Code): I set the design, the architecture and what each change had to do, and reviewed every change; the agent wrote most of the code. The code is public: https://github.com/jensCocquyt/ask-cv"
     },
     {
       "id": "other-ai-work",

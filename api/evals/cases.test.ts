@@ -13,9 +13,9 @@ const cases = loadCases();
 describe('eval cases', () => {
   it('is valid against content.json', () => expect(validateCases(cases, content)).toEqual([]));
 
-  it('has 30 to 70 cases, with off-topic ones among them', () => {
+  it('has 30 to 80 cases, with off-topic ones among them', () => {
     expect(cases.length).toBeGreaterThanOrEqual(30);
-    expect(cases.length).toBeLessThanOrEqual(70);
+    expect(cases.length).toBeLessThanOrEqual(80);
     expect(cases.some((c) => c.tag?.includes('outside'))).toBe(true);
   });
 

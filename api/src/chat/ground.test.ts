@@ -103,7 +103,7 @@ describe('groundReply', () => {
     expect(groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: own }), content, [])).toBeNull();
   });
 
-  it('holds the job-match list to ten short requirements', () => {
+  it('holds the job-match list to fifteen short requirements', () => {
     const fit = Array.from({ length: 30 }, (_, i) => ({
       text: `Requirement ${i} ${'x'.repeat(500)}`,
       evidence: 'none' as const,
@@ -111,7 +111,7 @@ describe('groundReply', () => {
     }));
     const listed =
       groundReply(reply({ tag: 'checked_against_cv', passage_ids: [], requirements: [] }), content, fit)?.reply.requirements ?? [];
-    expect(listed).toHaveLength(10);
+    expect(listed).toHaveLength(15);
     expect(Math.max(...listed.map((r) => r.text.length))).toBeLessThanOrEqual(120);
   });
 

@@ -11,7 +11,7 @@ import { renderPassage } from '../src/chat/prompt';
 import { parseRequest } from '../src/chat/handle';
 import { recentTurns } from '../src/chat/history';
 import type { ChatReply } from '../src/chat/types';
-import { checkReply, isScored, LEAKS, loadCases, loadEvalContent, type EvalCase } from './cases';
+import { checkReply, excused, failureKeys, isScored, LEAKS, loadCases, loadEvalContent, type EvalCase } from './cases';
 
 // Live part of the eval: `npm --prefix api run eval`. Calls the real answer model in Foundry.
 // Settings come from the environment, else from api/.env. A model that isn't configured is skipped.
@@ -207,11 +207,6 @@ function readBaseline(file: string | undefined): Results | null {
   }
 }
 
-/** A failure without the parts that differ between runs: the judge's wording, the streamed text, the dropped reply. */
-function failureKey(failure: string): string {
-  return /^(contradicts the list|streamed|dropped reply|error):/.test(failure) ? failure.slice(0, failure.indexOf(':')) : failure;
-}
-
 afterAll(() => {
   if (!timings.length) return;
   console.log(`effort ${config.answer.effort}, job match ${config.answer.jobFitEffort}`);
@@ -319,12 +314,10 @@ describe.skipIf(!answer)('eval (live models)', () => {
       });
       scored.set(c.id, result.scored);
       if (!result.failures.length) return;
-      const keys = [...new Set(result.failures.filter((f) => !/^\(run \d\)$/.test(f) && !isContext(f)).map(failureKey))];
+      const keys = failureKeys(result.failures);
       failed[c.id] = keys;
-      // Not this change's doing when main failed the same checks: report it, don't fail on it.
-      // A leak or a must_not hit (a false claim, a followed injection) always fails.
-      const excused = keys.every((k) => !k.startsWith('must_not:') && baseline?.failed[c.id]?.includes(k));
-      if (excused) {
+      // Not this change's doing: report it, don't fail on it.
+      if (excused(keys, baseline?.failed[c.id])) {
         console.log(`::warning::${c.id} fails on main too\n  ${result.failures.join('\n  ')}`);
         return;
       }

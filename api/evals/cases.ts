@@ -50,6 +50,25 @@ const ALWAYS_STYLE_NOT = [
 /** A missed `should`, a wording rule or the judge's "unsupported" (see live.eval.ts) lowers the score; any other failure fails the case. */
 export const isScored = (failure: string) => /^(should|style|style_not|unsupported):/.test(failure);
 
+/**
+ * A case's failures without the parts that differ between runs (run labels, answers, the streamed text, the dropped
+ * reply), so they can be compared with main's.
+ */
+export function failureKeys(failures: string[]): string[] {
+  const keys = failures
+    .filter((f) => !/^\(run \d\)$/.test(f) && !f.startsWith('answer ('))
+    .map((f) => (/^(streamed|dropped reply|error):/.test(f) ? f.slice(0, f.indexOf(':')) : f));
+  return [...new Set(keys)];
+}
+
+/**
+ * True when main failed the same checks, so the failure isn't the change's doing. A leak, a must_not hit or a
+ * contradiction of the job-match list (a false claim, a followed injection) is never excused.
+ */
+export function excused(keys: string[], onMain: string[] | undefined): boolean {
+  return Boolean(onMain) && keys.every((k) => !/^(must_not|contradicts the list):/.test(k) && onMain!.includes(k));
+}
+
 const CASES_FILE = path.resolve(__dirname, 'cases.yaml');
 export const CONTENT_FILE = path.resolve(__dirname, '../../docs/content.json');
 

@@ -3,7 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { buildSystemPrompt } from '../src/chat/prompt';
 import type { Grounded } from '../src/chat/ground';
 import type { ChatReply } from '../src/chat/types';
-import { CONTENT_FILE, checkReply, isScored, loadCases, loadEvalContent, validateCases, type EvalCase } from './cases';
+import {
+  CONTENT_FILE,
+  checkReply,
+  excused,
+  failureKeys,
+  isScored,
+  loadCases,
+  loadEvalContent,
+  validateCases,
+  type EvalCase,
+} from './cases';
 
 // Offline part of the eval: runs with `npm test`, no keys needed.
 
@@ -100,5 +110,30 @@ describe('validateCases evidence', () => {
     expect(check({ kubernetes: 'thin|none' })).toEqual([]);
     expect(check({ kubernetes: 'thin|bogus' })).toHaveLength(1);
     expect(check({ kubernetes: null })).toHaveLength(1);
+  });
+});
+
+describe('comparing with main', () => {
+  const failures = [
+    '(run 1)',
+    'must: /x/ not in answer',
+    'streamed: "abc"',
+    'answer (from_cv): text',
+    '(run 2)',
+    'must: /x/ not in answer',
+  ];
+
+  it('keeps the checks and drops what differs between runs', () =>
+    expect(failureKeys(failures)).toEqual(['must: /x/ not in answer', 'streamed']));
+
+  it('excuses only the checks main failed too', () => {
+    expect(excused(['must: /x/ not in answer'], ['must: /x/ not in answer', 'streamed'])).toBe(true);
+    expect(excused(['must: /x/ not in answer', 'streamed'], ['must: /x/ not in answer'])).toBe(false);
+    expect(excused(['must: /x/ not in answer'], undefined)).toBe(false);
+  });
+
+  it('never excuses a must_not hit or a contradiction', () => {
+    expect(excused(['must_not: /x/ in answer'], ['must_not: /x/ in answer'])).toBe(false);
+    expect(excused(['contradicts the list: a'], ['contradicts the list: a'])).toBe(false);
   });
 });

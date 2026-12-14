@@ -9,7 +9,6 @@
     "test": "vitest run",
     "serve": "npm run build && node --env-file-if-exists=.env dist/main.js",
     "eval": "vitest run --config evals/vitest.config.mts live.eval",
-    "eval:linkedin": "vitest run --config evals/vitest.config.mts linkedin.smoke",
     "questions": "node scripts/questions.mjs"
   },
   "dependencies": {

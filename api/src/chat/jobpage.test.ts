@@ -6,12 +6,41 @@ const description = 'We build real-time dashboards with React and .NET. You have
 const posting = (extra = '') =>
   `<html><head><script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',
-    '@graph': [{ '@type': 'Organization', name: 'Acme' }, { '@type': 'JobPosting', title: 'Senior developer', hiringOrganization: { name: 'Acme' }, description: `<p>${description}</p><ul><li>React</li><li>Azure</li></ul>` }],
+    '@graph': [
+      { '@type': 'Organization', name: 'Acme' },
+      {
+        '@type': 'JobPosting',
+        title: 'Senior developer',
+        hiringOrganization: { name: 'Acme' },
+        description: `<p>${description}</p><ul><li>React</li><li>Azure</li></ul>`,
+      },
+    ],
   })}</script></head><body><nav>Jobs Home</nav>${extra}<main><p>Other text</p></main></body></html>`;
 
 describe('isPrivateAddress', () => {
   it('refuses private, loopback, link-local, metadata and mapped addresses', () => {
-    for (const a of ['10.1.2.3', '127.0.0.1', '169.254.169.254', '168.63.129.16', '172.20.0.1', '192.168.1.1', '100.64.0.1', '0.0.0.0', '::1', '::', 'fd00::1', 'fe80::1', '::ffff:10.0.0.1', '::ffff:127.0.0.1', '2002:a00:1::1', '2001::1', '::ffff:7f00:1', '::ffff:a00:1', '::7f00:1', 'not-an-ip']) {
+    for (const a of [
+      '10.1.2.3',
+      '127.0.0.1',
+      '169.254.169.254',
+      '168.63.129.16',
+      '172.20.0.1',
+      '192.168.1.1',
+      '100.64.0.1',
+      '0.0.0.0',
+      '::1',
+      '::',
+      'fd00::1',
+      'fe80::1',
+      '::ffff:10.0.0.1',
+      '::ffff:127.0.0.1',
+      '2002:a00:1::1',
+      '2001::1',
+      '::ffff:7f00:1',
+      '::ffff:a00:1',
+      '::7f00:1',
+      'not-an-ip',
+    ]) {
       expect(isPrivateAddress(a), a).toBe(true);
     }
   });
@@ -25,7 +54,15 @@ describe('refuseUrl', () => {
   it('allows a plain https link', () => expect(refuseUrl('https://jobs.example.com/123')).toBeNull());
 
   it('refuses other schemes, ports, credentials and IP literals', () => {
-    for (const url of ['http://jobs.example.com/', 'https://jobs.example.com:8443/', 'https://u:p@jobs.example.com/', 'https://10.0.0.1/', 'https://[::1]/', 'file:///etc/passwd', 'nonsense']) {
+    for (const url of [
+      'http://jobs.example.com/',
+      'https://jobs.example.com:8443/',
+      'https://u:p@jobs.example.com/',
+      'https://10.0.0.1/',
+      'https://[::1]/',
+      'file:///etc/passwd',
+      'nonsense',
+    ]) {
       expect(refuseUrl(url), url).toEqual({ ok: false, reason: 'not_allowed' });
     }
   });
@@ -45,7 +82,8 @@ describe('refuseUrl', () => {
 
 describe('guardedLookup', () => {
   const resolver = (addresses: LookupAddress[]) =>
-    ((_host: string, _options: object, callback: (err: Error | null, addresses: LookupAddress[]) => void) => callback(null, addresses)) as never;
+    ((_host: string, _options: object, callback: (err: Error | null, addresses: LookupAddress[]) => void) =>
+      callback(null, addresses)) as never;
 
   function look(addresses: LookupAddress[], all = false) {
     return new Promise<{ err: Error | null; address: unknown }>((resolve) =>
@@ -59,7 +97,10 @@ describe('guardedLookup', () => {
   });
 
   it('fails a host with any private address', async () => {
-    const { err } = await look([{ address: '93.184.216.34', family: 4 }, { address: '10.0.0.5', family: 4 }]);
+    const { err } = await look([
+      { address: '93.184.216.34', family: 4 },
+      { address: '10.0.0.5', family: 4 },
+    ]);
     expect(err?.message).toContain('not allowed');
   });
 
@@ -81,14 +122,18 @@ describe('fetchJobText', () => {
   });
 
   it('gives the page URL percent-encoded', async () => {
-    const get = vi.fn<Get>(async (url) => (url.pathname === '/final' ? page(posting()) : { status: 302, location: '/final?x="><job', contentType: '', body: '' }));
+    const get = vi.fn<Get>(async (url) =>
+      url.pathname === '/final' ? page(posting()) : { status: 302, location: '/final?x="><job', contentType: '', body: '' },
+    );
     const out = await fetchJobText('https://jobs.example.com/a', { get });
     expect(out.ok && out.url).toBe('https://jobs.example.com/final?x=%22%3E%3Cjob');
   });
 
   it('follows up to three redirects, each checked again', async () => {
     const get = vi.fn<Get>(async (url) =>
-      url.pathname === '/final' ? page(posting()) : { status: 302, location: url.pathname === '/a' ? '/b' : '/final', contentType: '', body: '' },
+      url.pathname === '/final'
+        ? page(posting())
+        : { status: 302, location: url.pathname === '/a' ? '/b' : '/final', contentType: '', body: '' },
     );
     expect((await fetchJobText('https://jobs.example.com/a', { get })).ok).toBe(true);
     expect(get.mock.calls.map(([url]) => url.pathname)).toEqual(['/a', '/b', '/final']);
@@ -102,16 +147,33 @@ describe('fetchJobText', () => {
   });
 
   it('gives "unreadable" for errors, other content types and pages without text', async () => {
-    expect(await fetchJobText('https://jobs.example.com/', { get: async () => page('{}', 'application/json') })).toMatchObject({ ok: false, reason: 'unreadable' });
-    expect(await fetchJobText('https://jobs.example.com/', { get: async () => ({ ...page(posting()), status: 404 }) })).toMatchObject({ ok: false, reason: 'unreadable' });
-    expect(await fetchJobText('https://jobs.example.com/', { get: async () => page('<body>Loading…</body>') })).toMatchObject({ ok: false, reason: 'unreadable' });
-    expect(await fetchJobText('https://jobs.example.com/', { get: async () => { throw new Error('ETIMEDOUT'); } })).toMatchObject({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://jobs.example.com/', { get: async () => page('{}', 'application/json') })).toMatchObject({
+      ok: false,
+      reason: 'unreadable',
+    });
+    expect(await fetchJobText('https://jobs.example.com/', { get: async () => ({ ...page(posting()), status: 404 }) })).toMatchObject({
+      ok: false,
+      reason: 'unreadable',
+    });
+    expect(await fetchJobText('https://jobs.example.com/', { get: async () => page('<body>Loading…</body>') })).toMatchObject({
+      ok: false,
+      reason: 'unreadable',
+    });
+    expect(
+      await fetchJobText('https://jobs.example.com/', {
+        get: async () => {
+          throw new Error('ETIMEDOUT');
+        },
+      }),
+    ).toMatchObject({ ok: false, reason: 'unreadable' });
   });
 });
 
 describe('cachedJobText', () => {
   it('fetches a readable page once a day, and retries an unreadable one', async () => {
-    const fetchPage = vi.fn(async (url: string) => (url.endsWith('ok') ? { ok: true as const, url, text: 'x' } : { ok: false as const, reason: 'unreadable' as const }));
+    const fetchPage = vi.fn(async (url: string) =>
+      url.endsWith('ok') ? { ok: true as const, url, text: 'x' } : { ok: false as const, reason: 'unreadable' as const },
+    );
     const read = cachedJobText(fetchPage);
     await read('https://a.example/ok');
     await read('https://a.example/ok');
@@ -162,9 +224,15 @@ describe('LinkedIn job links', () => {
 
   it("gives 'unreadable' when LinkedIn refuses, and 'blocked_site' when it redirects to a login", async () => {
     const refused = vi.fn<Get>(async () => ({ status: 999, contentType: 'text/html', body: '' }));
-    expect(await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get: refused })).toMatchObject({ ok: false, reason: 'unreadable' });
+    expect(await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get: refused })).toMatchObject({
+      ok: false,
+      reason: 'unreadable',
+    });
     const login = vi.fn<Get>(async () => ({ status: 302, location: 'https://www.linkedin.com/authwall?trk=x', contentType: '', body: '' }));
-    expect(await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get: login })).toEqual({ ok: false, reason: 'blocked_site' });
+    expect(await fetchJobText('https://www.linkedin.com/jobs/view/4471123622/', { get: login })).toEqual({
+      ok: false,
+      reason: 'blocked_site',
+    });
     expect(login).toHaveBeenCalledTimes(1);
   });
 

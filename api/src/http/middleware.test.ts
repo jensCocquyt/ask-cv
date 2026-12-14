@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { issueVisit, readVisit } from '../chat/visit';
-import { failed, ipHop, jsonBody, maxBytes, once, perRequest, requireVisit, switchedOn, type Env, type Log } from './middleware';
+import { failed, jsonBody, maxBytes, once, perRequest, requireVisit, switchedOn, type Env, type Log } from './middleware';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 function req(body: string): Request {
@@ -20,12 +20,15 @@ function spec({ needsVisit = true, max = 1000, handle = vi.fn(async (c: Context<
 
 function chunked(chunks: string[], length?: number) {
   let read = 0;
-  const body = new ReadableStream<Uint8Array>({
-    pull(controller) {
-      if (read === chunks.length) return controller.close();
-      controller.enqueue(new TextEncoder().encode(chunks[read++]));
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        if (read === chunks.length) return controller.close();
+        controller.enqueue(new TextEncoder().encode(chunks[read++]));
+      },
     },
-  }, { highWaterMark: 0 });
+    { highWaterMark: 0 },
+  );
   const headers = length === undefined ? undefined : { 'content-length': String(length) };
   const request = new Request('http://localhost/api/t', { method: 'POST', body, headers, duplex: 'half' } as RequestInit);
   return { request, read: () => read };
@@ -42,19 +45,6 @@ describe('once', () => {
   });
 });
 
-describe('ipHop', () => {
-  afterEach(() => vi.unstubAllEnvs());
-
-  it('is 1 unless set to a whole number of 1 or more', () => {
-    for (const value of ['', '0', '-1', '1.5', 'two']) {
-      vi.stubEnv('CLIENT_IP_HOP', value);
-      expect(ipHop()).toBe(1);
-    }
-    vi.stubEnv('CLIENT_IP_HOP', '2');
-    expect(ipHop()).toBe(2);
-  });
-});
-
 describe('chat route checks', () => {
   afterEach(() => vi.unstubAllEnvs());
   function on() {
@@ -65,7 +55,8 @@ describe('chat route checks', () => {
   it('logs the raw X-Forwarded-For only when asked, even with the chat off', async () => {
     const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
     const { handler } = spec();
-    const request = () => new Request('http://localhost/api/t', { method: 'POST', body: '{}', headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.9' } });
+    const request = () =>
+      new Request('http://localhost/api/t', { method: 'POST', body: '{}', headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.9' } });
     await handler(request(), log);
     expect(log.log).not.toHaveBeenCalled();
     vi.stubEnv('LOG_FORWARDED_FOR', 'true');
@@ -137,7 +128,12 @@ describe('chat route checks', () => {
   it('turns a thrown error into a logged 500', async () => {
     on();
     const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    const { handler } = spec({ needsVisit: false, handle: vi.fn(async () => { throw new Error('Set X.'); }) });
+    const { handler } = spec({
+      needsVisit: false,
+      handle: vi.fn(async () => {
+        throw new Error('Set X.');
+      }),
+    });
     const res = await handler(req('{}'), log);
     expect(res.status).toBe(500);
     expect(res.headers.get('Cache-Control')).toBe('no-store');

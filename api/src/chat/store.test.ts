@@ -12,7 +12,10 @@ describe('openTable', () => {
     expect(byUrl.url).toBe('https://acct.table.core.windows.net/');
     expect(byUrl.tableName).toBe('turns');
     expect((byUrl as unknown as { credential: unknown }).credential).toBe(credential);
-    const byKey = await openTable('DefaultEndpointsProtocol=https;AccountName=acct;AccountKey=a2V5;EndpointSuffix=core.windows.net', 'turns');
+    const byKey = await openTable(
+      'DefaultEndpointsProtocol=https;AccountName=acct;AccountKey=a2V5;EndpointSuffix=core.windows.net',
+      'turns',
+    );
     expect(byKey.url).toBe('https://acct.table.core.windows.net');
     expect((byKey as unknown as { credential: unknown }).credential).not.toBe(credential);
   });

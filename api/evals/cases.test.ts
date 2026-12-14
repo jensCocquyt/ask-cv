@@ -58,12 +58,19 @@ describe('checkReply', () => {
   it('reports each broken expectation', () => {
     const failures = checkReply(
       job,
-      reply({ tag: 'from_cv', answer: 'A perfect fit! See experience.orise.stack.', requirements: [{ text: 'Kubernetes', evidence: 'backed' }] }, []),
+      reply(
+        {
+          tag: 'from_cv',
+          answer: 'A perfect fit! See experience.orise.stack.',
+          requirements: [{ text: 'Kubernetes', evidence: 'backed' }],
+        },
+        [],
+      ),
     );
     expect(failures).toHaveLength(6);
     expect(failures.join('\n')).toMatch(/tag.*cites.*evidence.*experience.*perfect fit.*!/s);
     // Only the "!" is a style rule.
-    expect(failures.filter(isStyle)).toEqual(["style_not: /!/ in answer"]);
+    expect(failures.filter(isStyle)).toEqual(['style_not: /!/ in answer']);
   });
 
   it('reports wording rules as style failures', () => {
@@ -86,7 +93,8 @@ describe('checkReply', () => {
 
 describe('validateCases evidence', () => {
   it('accepts listed levels and rejects unknown or non-text ones', () => {
-    const check = (evidence: unknown) => validateCases([{ id: 'x', message: 'm', evidence } as EvalCase], content).filter((p) => p.includes('evidence'));
+    const check = (evidence: unknown) =>
+      validateCases([{ id: 'x', message: 'm', evidence } as EvalCase], content).filter((p) => p.includes('evidence'));
     expect(check({ kubernetes: 'thin|none' })).toEqual([]);
     expect(check({ kubernetes: 'thin|bogus' })).toHaveLength(1);
     expect(check({ kubernetes: null })).toHaveLength(1);

@@ -40,7 +40,10 @@ export function tableHistory(table: TableClient, visit: string, limits: Limits, 
         pairs.push({ rowKey: r.rowKey!, question: r.question, answer: r.answer });
       }
       pairs.sort((a, b) => (a.rowKey < b.rowKey ? -1 : 1));
-      const turns = pairs.flatMap((p): Turn[] => [{ role: 'visitor', text: p.question }, { role: 'assistant', text: p.answer }]);
+      const turns = pairs.flatMap((p): Turn[] => [
+        { role: 'visitor', text: p.question },
+        { role: 'assistant', text: p.answer },
+      ]);
       return recentTurns(turns, limits);
     },
     async add(conversation, question, reply) {

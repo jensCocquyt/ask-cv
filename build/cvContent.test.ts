@@ -7,7 +7,10 @@ const content = JSON.parse(readFileSync('docs/content.json', 'utf8'));
 describe('cvContent', () => {
   it('drops draft entries at any depth', () => {
     const cv = cvContent({
-      experience: [{ id: 'a', company: 'A' }, { id: 'b', company: 'B', draft: true }],
+      experience: [
+        { id: 'a', company: 'A' },
+        { id: 'b', company: 'B', draft: true },
+      ],
       identity: { name: 'Jens', intro: { draft: true, text: 'x' } },
     });
     expect(cv.experience).toEqual([{ id: 'a', company: 'A' }]);
@@ -25,7 +28,8 @@ describe('cvContent', () => {
     const { skills } = cvContent(content) as { skills: object[] };
     for (const entry of skills) expect(entry).not.toHaveProperty('years');
     const cv = JSON.stringify(cvContent(content));
-    for (const assistantOnly of ['also_used', 'REST APIs', 'about 10 years', 'Docker Compose', 'not an expert']) expect(cv).not.toContain(assistantOnly);
+    for (const assistantOnly of ['also_used', 'REST APIs', 'about 10 years', 'Docker Compose', 'not an expert'])
+      expect(cv).not.toContain(assistantOnly);
   });
 
   it('ships the spoken languages for the Languages section', () => {
@@ -55,7 +59,8 @@ describe('headTags', () => {
   });
 
   it('adds the canonical link and preview image only when the site address is known', () => {
-    const find = (tags: ReturnType<typeof headTags>, key: string) => tags.find((t) => t.attrs?.property === key || t.attrs?.rel === key)?.attrs;
+    const find = (tags: ReturnType<typeof headTags>, key: string) =>
+      tags.find((t) => t.attrs?.property === key || t.attrs?.rel === key)?.attrs;
     expect(find(headTags(content), 'og:image')).toBeUndefined();
     const card = (tags: ReturnType<typeof headTags>) => tags.find((t) => t.attrs?.name === 'twitter:card')?.attrs?.content;
     expect(card(headTags(content))).toBe('summary');

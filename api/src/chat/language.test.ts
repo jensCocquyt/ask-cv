@@ -16,7 +16,6 @@ describe('languageOf', () => {
     expect(languageOf('https://www.linkedin.com/jobs/view/4488952030/?trackingId=abc')).toBeNull();
     expect(languageOf('ok')).toBeNull();
     expect(languageOf('Rammstein')).toBeNull();
-
   });
 });
 

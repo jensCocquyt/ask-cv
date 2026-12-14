@@ -6,7 +6,13 @@ import { jobFitCheck } from './jobfit';
 
 const content: CompiledContent = {
   passages: [
-    { id: 'experience.orise.what-you-built', kind: 'cv', location: 'Experience · Orise', label: 'What you built', text: 'Real-time monitoring.' },
+    {
+      id: 'experience.orise.what-you-built',
+      kind: 'cv',
+      location: 'Experience · Orise',
+      label: 'What you built',
+      text: 'Real-time monitoring.',
+    },
     { id: 'personal.music', kind: 'personal', location: 'Approved personal facts', label: 'Music', text: 'Jazz.' },
   ],
   offLimits: [],
@@ -45,11 +51,20 @@ describe('jobFitCheck', () => {
     const mock = model(cached);
     const out = await jobFitCheck(mock, config, content)('A vacancy.');
     expect(out.usage).toEqual({ input_tokens: 5000, cached_input_tokens: 4800, cache_write_tokens: 0, output_tokens: 20 });
-    expect(mock.doGenerateCalls[0].prompt[0]).toMatchObject({ role: 'system', providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } } });
+    expect(mock.doGenerateCalls[0].prompt[0]).toMatchObject({
+      role: 'system',
+      providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } },
+    });
   });
 
   it('gives no list, the reason and the most it may cost when the call fails', async () => {
-    const out = await jobFitCheck(model(async () => { throw new Error('401 Unauthorized'); }), config, content)('A vacancy.');
+    const out = await jobFitCheck(
+      model(async () => {
+        throw new Error('401 Unauthorized');
+      }),
+      config,
+      content,
+    )('A vacancy.');
     expect(out.requirements).toBeNull();
     expect(out.error).toContain('401 Unauthorized');
     expect(out.usage.output_tokens).toBe(config.maxTokens);
@@ -57,7 +72,9 @@ describe('jobFitCheck', () => {
 
   it('gives up at its own deadline', async () => {
     const hang = (({ abortSignal }: { abortSignal?: AbortSignal }) =>
-      new Promise((_, reject) => abortSignal?.addEventListener('abort', () => reject(abortSignal.reason)))) as unknown as MockLanguageModelV4['doGenerate'];
+      new Promise((_, reject) =>
+        abortSignal?.addEventListener('abort', () => reject(abortSignal.reason)),
+      )) as unknown as MockLanguageModelV4['doGenerate'];
     const started = Date.now();
     const out = await jobFitCheck(model(hang), config, content, 50)('A vacancy.');
     expect(out.requirements).toBeNull();

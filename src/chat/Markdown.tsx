@@ -36,14 +36,23 @@ function blocks(text: string): Block[] {
 // Only these URLs become links, always with copy.ts's label: a pasted vacancy can't steer a link's target or text.
 // Longest first, so a profile URL doesn't take the start of a repo URL; the trailing slash is optional.
 const bare = (url: string) => url.replace(/\/$/, '');
-const ALLOWED = `(?:${[...LINKS].sort((a, b) => b.length - a.length).map((u) => `${bare(u).replace(/[.]/g, '\\.')}/?`).join('|')})`;
+const ALLOWED = `(?:${[...LINKS]
+  .sort((a, b) => b.length - a.length)
+  .map((u) => `${bare(u).replace(/[.]/g, '\\.')}/?`)
+  .join('|')})`;
 const LINK = new RegExp(`\\[([^\\[\\]\\n]{1,40})\\]\\((${ALLOWED})\\)|(${ALLOWED})(?![\\w/-]|\\.\\w)`, 'g');
 
 /** An unclosed ** while the answer streams shows as text. */
 function inline(text: string, lang: Lang): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*)/g).flatMap((part, i) =>
-    part.length > 4 && part.startsWith('**') && part.endsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong> : withLinks(part, lang, i),
-  );
+  return text
+    .split(/(\*\*[^*]+\*\*)/g)
+    .flatMap((part, i) =>
+      part.length > 4 && part.startsWith('**') && part.endsWith('**') ? (
+        <strong key={i}>{part.slice(2, -2)}</strong>
+      ) : (
+        withLinks(part, lang, i)
+      ),
+    );
 }
 
 function withLinks(text: string, lang: Lang, key: number): ReactNode[] {
@@ -57,8 +66,7 @@ function withLinks(text: string, lang: Lang, key: number): ReactNode[] {
     if (!href) continue;
     out.push(
       <a key={`${key}.${link.index}`} href={href} target="_blank" rel="noopener noreferrer">
-        {LINK_TEXT[lang][href]}
-        {' '}<span className="visually-hidden">(opens in a new tab)</span>
+        {LINK_TEXT[lang][href]} <span className="visually-hidden">(opens in a new tab)</span>
       </a>,
     );
   }

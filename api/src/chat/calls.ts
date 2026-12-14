@@ -36,7 +36,8 @@ export function loggedFetch(warn: (message: string, data: Record<string, unknown
   return async function (input, init) {
     const started = Date.now();
     const res = await fetchFn(input, init);
-    if (!res.ok) warn('model call failed', { status: res.status, headers_ms: Date.now() - started, retry_after: res.headers.get('retry-after') });
+    if (!res.ok)
+      warn('model call failed', { status: res.status, headers_ms: Date.now() - started, retry_after: res.headers.get('retry-after') });
     return res;
   };
 }

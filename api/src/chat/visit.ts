@@ -5,7 +5,12 @@ import { sign, verify } from 'hono/jwt';
 
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
-export async function verifyTurnstile(token: string, ip: string | undefined, secret: string, fetchFn: typeof fetch = fetch): Promise<boolean> {
+export async function verifyTurnstile(
+  token: string,
+  ip: string | undefined,
+  secret: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<boolean> {
   const form = new URLSearchParams({ secret, response: token });
   if (ip) form.set('remoteip', ip);
   const res = await fetchFn(SITEVERIFY, { method: 'POST', body: form, signal: AbortSignal.timeout(10_000) });
@@ -32,7 +37,11 @@ export async function readVisit(token: unknown, secret: string): Promise<string 
 
 /** The Function App appends the client last, with a port (measured). Earlier entries can be forged. */
 export function clientIp(forwardedFor: string | null, fromEnd = 1): string | undefined {
-  const hops = forwardedFor?.split(',').map((hop) => hop.trim()).filter(Boolean) ?? [];
+  const hops =
+    forwardedFor
+      ?.split(',')
+      .map((hop) => hop.trim())
+      .filter(Boolean) ?? [];
   // A single entry is what the one hop in front saw (run locally).
   const client = hops.at(-fromEnd) ?? hops.at(-1);
   if (!client) return undefined;

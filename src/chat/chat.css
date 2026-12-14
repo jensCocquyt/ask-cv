@@ -48,7 +48,6 @@
   border-left: var(--border);
 }
 
-
 .chat__header {
   display: flex;
   align-items: center;
@@ -142,8 +141,12 @@
   padding-left: var(--space-20);
 }
 /* The page reset removes markers; answers need them. */
-.bubble--ai ul:not(.requirements) { list-style: disc; }
-.bubble--ai ol { list-style: decimal; }
+.bubble--ai ul:not(.requirements) {
+  list-style: disc;
+}
+.bubble--ai ol {
+  list-style: decimal;
+}
 .bubble--ai strong {
   font-weight: 600;
 }
@@ -205,8 +208,12 @@
   border-radius: 50%;
   background: var(--dot-1);
 }
-.dots i:nth-child(2) { background: var(--dot-2); }
-.dots i:nth-child(3) { background: var(--dot-3); }
+.dots i:nth-child(2) {
+  background: var(--dot-2);
+}
+.dots i:nth-child(3) {
+  background: var(--dot-3);
+}
 
 /* With reduced motion the words stay muted and the dots stay as above: dark to light. */
 @media (prefers-reduced-motion: no-preference) {
@@ -214,8 +221,14 @@
     background: var(--muted);
     animation: dot-pulse var(--dot-pulse) ease-in-out infinite;
   }
-  .dots i:nth-child(2) { background: var(--muted); animation-delay: calc(var(--dot-pulse) / 6); }
-  .dots i:nth-child(3) { background: var(--muted); animation-delay: calc(var(--dot-pulse) / 3); }
+  .dots i:nth-child(2) {
+    background: var(--muted);
+    animation-delay: calc(var(--dot-pulse) / 6);
+  }
+  .dots i:nth-child(3) {
+    background: var(--muted);
+    animation-delay: calc(var(--dot-pulse) / 3);
+  }
 }
 /* The sweep needs text clipping; without it, or in forced colours, the word stays plain muted text. */
 @supports (background-clip: text) or (-webkit-background-clip: text) {
@@ -231,12 +244,22 @@
   }
 }
 @keyframes shimmer {
-  from { background-position: 100% 0; }
-  to { background-position: 0 0; }
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
 }
 @keyframes dot-pulse {
-  0%, 60%, 100% { opacity: var(--dot-dim); }
-  30% { opacity: 1; }
+  0%,
+  60%,
+  100% {
+    opacity: var(--dot-dim);
+  }
+  30% {
+    opacity: 1;
+  }
 }
 
 /* A caret after the last word while the answer is being written. */
@@ -252,7 +275,9 @@
   animation: caret 1s steps(1) infinite;
 }
 @keyframes caret {
-  50% { opacity: 0; }
+  50% {
+    opacity: 0;
+  }
 }
 
 /* Job match */

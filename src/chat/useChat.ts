@@ -16,7 +16,8 @@ interface Visit {
   conversation: number;
 }
 
-type Action = { type: 'ask'; question?: VisitorMessage } | { type: 'text'; text: string } | { type: 'reply'; reply: ChatReply } | { type: 'reset' };
+type Action =
+  { type: 'ask'; question?: VisitorMessage } | { type: 'text'; text: string } | { type: 'reply'; reply: ChatReply } | { type: 'reset' };
 
 const KEY = 'ask-jens.visit';
 

@@ -31,7 +31,10 @@ function answerFor(message: string): ChatReply {
   }
   if (/chatbot/i.test(message)) return reply('personal', `In his words: "${thisSite.text}"`);
   if (/real-?time/i.test(message)) {
-    const bullets = orise.responsibilities.slice(2).map((r) => `- ${r}`).join('\n');
+    const bullets = orise.responsibilities
+      .slice(2)
+      .map((r) => `- ${r}`)
+      .join('\n');
     return reply('from_cv', `Yes. At ${orise.company}: **${orise.built}**\n${bullets}`);
   }
   if (/outside|hobb/i.test(message)) return reply('personal', `In his words: "${hobbies.text}"`);

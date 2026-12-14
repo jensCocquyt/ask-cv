@@ -7,7 +7,9 @@ describe('visitorLink', () => {
     expect(visitorLink('Fit? https://a.example/job', 'https://evil.example/job')).toBeNull();
     expect(visitorLink('https://a.example/1 or https://a.example/2', 'https://a.example/3')).toBeNull();
     // A link the model copied right is used as written, brackets in its path included.
-    expect(visitorLink('Fit? https://b.example/Engineer_(m/f)', 'https://b.example/Engineer_(m/f)')).toBe('https://b.example/Engineer_(m/f)');
+    expect(visitorLink('Fit? https://b.example/Engineer_(m/f)', 'https://b.example/Engineer_(m/f)')).toBe(
+      'https://b.example/Engineer_(m/f)',
+    );
   });
 });
 

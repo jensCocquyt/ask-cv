@@ -22,7 +22,7 @@ const LINK_NOT_READ = 'The link inside the pasted text was not read: these requi
 const CHECK_FAILED = 'The check failed. Write the requirements list yourself this time, from the vacancy and the approved content.';
 
 const DESCRIPTION =
-  "Lists the main requirements of a vacancy, each with its evidence in the CV. Call it once, only for a job match against a vacancy. " +
+  'Lists the main requirements of a vacancy, each with its evidence in the CV. Call it once, only for a job match against a vacancy. ' +
   "For a vacancy pasted into the visitor's message (or an earlier turn), pass nothing: it reads the text itself. " +
   "For a link to a job page in the visitor's message, pass that link as url, exactly as written. " +
   "When they ask to try again after a page couldn't be read, pass the link from their last message.";
@@ -63,7 +63,12 @@ async function checkJob(
   let page: string | undefined;
   if (url) {
     // "Try again" has no link of its own: it reuses a short message's link from the visitor's last two.
-    const withLink = history.filter((t) => t.role === 'visitor').slice(-2).filter((t) => t.text.match(LINK)).at(-1)?.text ?? '';
+    const withLink =
+      history
+        .filter((t) => t.role === 'visitor')
+        .slice(-2)
+        .filter((t) => t.text.match(LINK))
+        .at(-1)?.text ?? '';
     const source = !message.match(LINK) && isLinkMessage(message) ? withLink : message;
     // Only a link the visitor wrote: never one the model made up.
     const link = visitorLink(source, url);

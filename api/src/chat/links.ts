@@ -1,4 +1,3 @@
-
 export const LINK = /https:\/\/[^\s<>"'`]+/g;
 /** A longer message is a pasted text. */
 const MAX_LINK_MESSAGE = 500;

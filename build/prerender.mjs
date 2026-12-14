@@ -7,5 +7,8 @@ const file = 'dist/index.html';
 const page = readFileSync(file, 'utf8');
 const empty = '<div id="root"></div>';
 if (!page.includes(empty)) throw new Error(`${file} has no ${empty}`);
-writeFileSync(file, page.replace(empty, () => `<div id="root">${html()}</div>`));
+writeFileSync(
+  file,
+  page.replace(empty, () => `<div id="root">${html()}</div>`),
+);
 rmSync('dist-ssr', { recursive: true });

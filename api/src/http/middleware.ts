@@ -1,7 +1,7 @@
 import type { Context, ErrorHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { createMiddleware } from 'hono/factory';
-import { requiredConfig } from '../chat/config';
+import { readConfig, requiredConfig } from '../chat/config';
 import { clientIp, readVisit } from '../chat/visit';
 
 // In order: kill switch, body size, JSON, visit token. A thrown error ends in app.onError as a loud 500.
@@ -46,14 +46,8 @@ export function once<T>(build: () => Promise<T>): () => Promise<T> {
   };
 }
 
-/** Counted from the end of X-Forwarded-For. Falls back to 1: entries further back are whatever the client sent. */
-export function ipHop(): number {
-  const hop = Number(process.env.CLIENT_IP_HOP);
-  return Number.isInteger(hop) && hop >= 1 ? hop : 1;
-}
-
 export function ipOf(c: Context): string | undefined {
-  return clientIp(c.req.header('x-forwarded-for') ?? null, ipHop());
+  return clientIp(c.req.header('x-forwarded-for') ?? null, readConfig().http.clientIpHop);
 }
 
 /** Sets the log and arrival time, and keeps every reply out of caches. */
@@ -72,9 +66,9 @@ export const failed: ErrorHandler<Env> = (err, c) => {
 };
 
 export const switchedOn = createMiddleware<Env>(async (c, next) => {
-  // To check CLIENT_IP_HOP on a new host. It logs IP addresses, so it stays off otherwise.
-  if (process.env.LOG_FORWARDED_FOR === 'true') c.get('log').log('x-forwarded-for', c.req.header('x-forwarded-for') ?? null);
-  if (process.env.CHAT_ENABLED !== 'true') return c.json({ error: 'The chat is switched off.' }, 503);
+  const { enabled, logForwardedFor } = readConfig().http;
+  if (logForwardedFor) c.get('log').log('x-forwarded-for', c.req.header('x-forwarded-for') ?? null);
+  if (!enabled) return c.json({ error: 'The chat is switched off.' }, 503);
   await next();
 });
 

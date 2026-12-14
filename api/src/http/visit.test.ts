@@ -6,7 +6,11 @@ import { createApp } from '../server';
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 const visit = (request: Request, log: Log) => createApp(log).request(request);
 function req(body: unknown): Request {
-  return new Request('http://localhost/api/visit', { method: 'POST', body: JSON.stringify(body), headers: { 'x-forwarded-for': '203.0.113.7:5000' } });
+  return new Request('http://localhost/api/visit', {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: { 'x-forwarded-for': '203.0.113.7:5000' },
+  });
 }
 
 describe('POST /api/visit', () => {
@@ -27,7 +31,10 @@ describe('POST /api/visit', () => {
 
   it('issues a signed visit when Turnstile passes', async () => {
     on();
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ success: true })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ success: true })),
+    );
     const res = await visit(req({ turnstile: 't' }), context);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { visit: string };
@@ -36,7 +43,10 @@ describe('POST /api/visit', () => {
 
   it('refuses a failed or missing bot check', async () => {
     on();
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ success: false })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ success: false })),
+    );
     expect((await visit(req({ turnstile: 't' }), context)).status).toBe(403);
     expect((await visit(req({}), context)).status).toBe(400);
   });

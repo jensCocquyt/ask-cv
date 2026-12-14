@@ -17,4 +17,9 @@ export function adapt(fetch: Fetch): HttpHandler {
 app.setup({ enableHttpStream: true });
 
 const api = createApp();
-app.http('api', { route: '{*path}', methods: ['GET', 'POST', 'OPTIONS'], authLevel: 'anonymous', handler: adapt((request) => api.fetch(request)) });
+app.http('api', {
+  route: '{*path}',
+  methods: ['GET', 'POST', 'OPTIONS'],
+  authLevel: 'anonymous',
+  handler: adapt((request) => api.fetch(request)),
+});

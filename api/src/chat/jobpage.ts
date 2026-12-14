@@ -37,7 +37,9 @@ export function linkedInGuestUrl(raw: string): string | null {
 
 /** No other path, no query. */
 function isLinkedInGuest(url: URL): boolean {
-  return url.hostname === 'www.linkedin.com' && /^\/jobs-guest\/jobs\/api\/jobPosting\/\d{5,15}$/.test(url.pathname) && !url.search && !url.hash;
+  return (
+    url.hostname === 'www.linkedin.com' && /^\/jobs-guest\/jobs\/api\/jobPosting\/\d{5,15}$/.test(url.pathname) && !url.search && !url.hash
+  );
 }
 
 const PRIVATE = new BlockList();
@@ -85,8 +87,7 @@ export function isPrivateAddress(address: string): boolean {
 }
 
 export type JobPage =
-  | { ok: true; url: string; text: string }
-  | { ok: false; reason: 'blocked_site' | 'not_allowed' | 'unreadable'; detail?: string };
+  { ok: true; url: string; text: string } | { ok: false; reason: 'blocked_site' | 'not_allowed' | 'unreadable'; detail?: string };
 
 export function refuseUrl(raw: string): JobPage | null {
   let url: URL;
@@ -95,8 +96,12 @@ export function refuseUrl(raw: string): JobPage | null {
   } catch {
     return { ok: false, reason: 'not_allowed' };
   }
-  if (url.protocol !== 'https:' || (url.port && url.port !== '443') || url.username || url.password) return { ok: false, reason: 'not_allowed' };
-  const host = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
+  if (url.protocol !== 'https:' || (url.port && url.port !== '443') || url.username || url.password)
+    return { ok: false, reason: 'not_allowed' };
+  const host = url.hostname
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.$/, '')
+    .toLowerCase();
   if (isIP(host)) return { ok: false, reason: 'not_allowed' };
   if (isLinkedInGuest(url)) return null;
   if (BLOCKED_SITES.some((site) => site.test(host))) return { ok: false, reason: 'blocked_site' };
@@ -107,12 +112,20 @@ type LookupFn = typeof dnsLookup;
 
 /** Runs at connect time, so the checked address is the one used. */
 export function guardedLookup(resolve: LookupFn = dnsLookup): LookupFn {
-  return ((hostname: string, options: object, callback: (err: Error | null, address: string | LookupAddress[], family?: number) => void) => {
+  return ((
+    hostname: string,
+    options: object,
+    callback: (err: Error | null, address: string | LookupAddress[], family?: number) => void,
+  ) => {
     resolve(hostname, { ...options, all: true }, (err, addresses) => {
       if (err) return callback(err, '', 0);
       const list = addresses as LookupAddress[];
       if (!list.length || list.some((a) => isPrivateAddress(a.address))) {
-        return callback(Object.assign(new Error(`${hostname} resolves to an address that is not allowed`), { code: 'EADDRNOTALLOWED' }), '', 0);
+        return callback(
+          Object.assign(new Error(`${hostname} resolves to an address that is not allowed`), { code: 'EADDRNOTALLOWED' }),
+          '',
+          0,
+        );
       }
       if ((options as { all?: boolean }).all) return callback(null, list);
       callback(null, list[0].address, list[0].family);

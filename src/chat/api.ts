@@ -70,12 +70,7 @@ const TAGS = new Set<string>(SOURCE_TAGS);
 /** Guards against a malformed body or a stored reply from an older build. */
 export function isReply(x: unknown): x is ChatReply {
   const r = x as ChatReply | null;
-  return (
-    typeof r?.answer === 'string' &&
-    TAGS.has(r.tag) &&
-    Array.isArray(r.requirements) &&
-    Array.isArray(r.suggestions)
-  );
+  return typeof r?.answer === 'string' && TAGS.has(r.tag) && Array.isArray(r.requirements) && Array.isArray(r.suggestions);
 }
 
 function parseEvent(json: string): { text?: unknown; reply?: unknown } {

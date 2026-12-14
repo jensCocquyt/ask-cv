@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import type { Degree, Role, SkillEntry } from './content';
+import type { Cv as CvContent, Role, SkillEntry } from './content';
 
 /** "February 2024 – now" → "2024 – now", "April 2018 – October 2018" → "2018" */
 export function years(period: string) {
@@ -31,9 +31,7 @@ function Skills({ skills }: { skills: SkillEntry[] }) {
             {entries.map((entry, i) => (
               <Fragment key={entry.id}>
                 {i > 0 && ', '}
-                <span id={`skills.${entry.id}`}>
-                  {entry.skills.join(', ')}
-                </span>
+                <span id={`skills.${entry.id}`}>{entry.skills.join(', ')}</span>
               </Fragment>
             ))}
           </span>
@@ -61,9 +59,7 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
           <span className="role-line">
             <span className="date">{years(role.period)}</span>
             <strong className="company">{role.company}</strong>
-            <span className="built">
-              {lead}
-            </span>
+            <span className="built">{lead}</span>
             <Chevron />
           </span>
         </summary>
@@ -78,9 +74,7 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
                 </span>
               )}
             </span>
-            <span className="meta">
-              {role.period}
-            </span>
+            <span className="meta">{role.period}</span>
           </p>
           {rest && rest.length > 0 && (
             <ul className="duties">
@@ -98,18 +92,16 @@ function RoleRow({ role, client }: { role: Role; client: boolean }) {
               ))}
             </ul>
           )}
-          {role.note && (
-            <p className="meta">
-              {role.note}
-            </p>
-          )}
+          {role.note && <p className="meta">{role.note}</p>}
         </div>
       </details>
     </li>
   );
 }
 
-export function Cv({ experience, skills, education, languages }: { experience: Role[]; skills: SkillEntry[]; education: Degree[]; languages: string[] }) {
+type CvProps = Pick<CvContent, 'experience' | 'skills' | 'education'> & { languages: string[] };
+
+export function Cv({ experience, skills, education, languages }: CvProps) {
   return (
     <section className="cv" aria-label="CV">
       <section aria-labelledby="skills-title">

@@ -19,7 +19,7 @@ describe('config', () => {
   });
 });
 
-describe('http settings', () => {
+describe('httpConfig', () => {
   it('reads the switch, origins and IP hop', () => {
     const http = readConfig({ CHAT_ENABLED: 'true', ALLOWED_ORIGINS: ' https://a.dev, ,https://b-*.net ', CLIENT_IP_HOP: '2' }).http;
     expect(http).toEqual({ enabled: true, origins: ['https://a.dev', 'https://b-*.net'], clientIpHop: 2, logForwardedFor: false });

@@ -71,6 +71,13 @@ describe('chat route checks', () => {
     expect(handle).not.toHaveBeenCalled();
   });
 
+  it('stays a clean 503 when an unrelated setting is invalid', async () => {
+    vi.stubEnv('CHAT_ENABLED', '');
+    vi.stubEnv('ANSWER_EFFORT_JOB_FIT', 'max');
+    const { handler } = spec();
+    expect((await handler(req('{}'), context)).status).toBe(503);
+  });
+
   it('rejects an oversized body and a body that is not JSON', async () => {
     on();
     const { handler, handle } = spec();

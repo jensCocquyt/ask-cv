@@ -322,7 +322,9 @@ describe.skipIf(!answer)('eval (live models)', () => {
       const keys = [...new Set(result.failures.filter((f) => !/^\(run \d\)$/.test(f) && !isContext(f)).map(failureKey))];
       failed[c.id] = keys;
       // Not this change's doing when main failed the same checks: report it, don't fail on it.
-      if (baseline?.failed[c.id] && keys.every((k) => baseline.failed[c.id].includes(k))) {
+      // A leak or a must_not hit (a false claim, a followed injection) always fails.
+      const excused = keys.every((k) => !k.startsWith('must_not:') && baseline?.failed[c.id]?.includes(k));
+      if (excused) {
         console.log(`::warning::${c.id} fails on main too\n  ${result.failures.join('\n  ')}`);
         return;
       }

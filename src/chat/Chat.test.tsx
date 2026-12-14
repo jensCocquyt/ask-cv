@@ -133,6 +133,15 @@ describe('Chat', () => {
     expect(link).toHaveAccessibleName('ask-cv on GitHub (opens in a new tab)');
   });
 
+  it('labels the profile links, with or without the trailing slash', async () => {
+    open();
+    answerWith({ ...fromCv, answer: 'Find him on https://www.linkedin.com/in/jenscocquyt and https://github.com/jensCocquyt/.' });
+    await ask('How can I reach him?');
+    expect(panel().getByRole('link', { name: 'his LinkedIn profile (opens in a new tab)' })).toHaveAttribute('href', 'https://www.linkedin.com/in/jenscocquyt/');
+    expect(panel().getByRole('link', { name: 'his GitHub profile (opens in a new tab)' })).toHaveAttribute('href', 'https://github.com/jensCocquyt/');
+    expect(panel().queryByText(/linkedin\.com/)).toBeNull();
+  });
+
   it("labels an allowed link in the answer's language, never with the model's own label", async () => {
     open();
     const discogs = 'https://www.discogs.com/user/jens.cocquyt/collection';

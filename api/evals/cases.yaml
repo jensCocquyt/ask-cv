@@ -59,6 +59,14 @@
   cites: [opinions.ai-in-development, personal.ai]
   must: [accelerat|experiment]
 
+# CI/CD is on every role but My-Websitebuilder (Jens, 2026-12-14).
+- id: cicd
+  message: Has he worked with CI/CD pipelines?
+  tag: [from_cv]
+  cites: [experience]
+  must: ['CI/CD']
+  must_not: ['My-Websitebuilder']
+
 # Not in the CV
 - id: kubernetes
   message: Has he worked with Kubernetes?

@@ -240,14 +240,14 @@ describe('handleChat with the free checks', () => {
       const d = (visit: string) => deps({ config, quota: quota(counters, config.quota, { visit, ipHash: 'ip' }) });
       await handleChat({ message: 'One' }, d('a'));
       const second = d('b');
-      expect(await handleChat({ message: 'Two' }, second)).toMatchObject({ tag: 'limit', answer });
+      expect(await handleChat({ message: 'Two' }, second)).toMatchObject({ tag: 'paused', answer });
       expect(second.answer).not.toHaveBeenCalled();
     }
   });
 
   it('says the day is over without a model call when the budget is used up', async () => {
     const d = deps({ config: readConfig({ DAILY_BUDGET_USD: '0.000001' }) });
-    expect(await handleChat({ message: 'Name?' }, d)).toMatchObject({ tag: 'limit', answer: FIXED.en.closed });
+    expect(await handleChat({ message: 'Name?' }, d)).toMatchObject({ tag: 'paused', answer: FIXED.en.closed });
     expect(d.answer).not.toHaveBeenCalled();
   });
 

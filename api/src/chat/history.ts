@@ -14,7 +14,7 @@ export interface History {
 type Limits = ChatConfig['limits'];
 
 // Declined or failed answers say nothing the next question can build on.
-const SKIP = new Set<ChatReply['tag']>(['no_answer', 'outside', 'notice', 'limit']);
+const SKIP = new Set<ChatReply['tag']>(['no_answer', 'outside', 'notice', 'paused', 'limit']);
 
 export function recentTurns(turns: Turn[], limits: Limits): Turn[] {
   if (!limits.historyTurns) return [];

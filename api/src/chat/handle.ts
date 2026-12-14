@@ -84,10 +84,10 @@ function stoppedReply(admitted: Admission | void, config: ChatConfig, lang: Lang
     case 'visit':
       return reply('limit', limitText(config.quota.perVisit, lang));
     case 'ip':
-      return reply('limit', FIXED[lang].ipLimit);
+      return reply('paused', FIXED[lang].ipLimit);
     case 'site':
     case 'budget':
-      return reply('limit', FIXED[lang].closed);
+      return reply('paused', FIXED[lang].closed);
     case 'busy':
       return reply('notice', FIXED[lang].busy);
     default:

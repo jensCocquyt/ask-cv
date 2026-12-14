@@ -339,6 +339,25 @@ describe('Chat', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
+  it('keeps the visit limit after "Start over", but ends a pause', async () => {
+    open();
+    answerWith({ ...notInCv, tag: 'limit', answer: 'Visit limit.' });
+    await ask('How did he build this chatbot?');
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(screen.getByText('Visit limit.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Your message')).toBeDisabled();
+  });
+
+  it('ends a pause with "Start over"', async () => {
+    open();
+    answerWith({ ...notInCv, tag: 'paused', answer: "I'm pausing for now." });
+    await ask('How did he build this chatbot?');
+    expect(screen.getByLabelText('Your message')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(screen.queryByText("I'm pausing for now.")).toBeNull();
+    expect(screen.getByLabelText('Your message')).toBeEnabled();
+  });
+
   it('shows a notice without "Try again" and keeps the message box open', async () => {
     open();
     answerWith({ ...notInCv, tag: 'notice', answer: 'Lots of questions right now. Try again in a minute.' });
@@ -352,7 +371,7 @@ describe('Chat', () => {
     open();
     fetchMock.mockResolvedValueOnce(new Response('{}', { status: 400 }));
     await ask('How did he build this chatbot?');
-    expect(await screen.findByText(/couldn't read that message/)).toBeInTheDocument();
+    expect(await screen.findByText(/couldn't take that message/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 

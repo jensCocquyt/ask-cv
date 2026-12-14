@@ -65,7 +65,7 @@ async function readReply(body: ReadableStream<Uint8Array>, onText: (text: string
   }
 }
 
-const TAGS = new Set<string>(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'assistant', 'no_answer', 'notice', 'limit']);
+const TAGS = new Set<string>(['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'assistant', 'no_answer', 'notice', 'paused', 'limit']);
 
 /** Guards against a malformed body or a stored reply from an older build. */
 export function isReply(x: unknown): x is ChatReply {

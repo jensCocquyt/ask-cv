@@ -8,8 +8,9 @@ export type Message = VisitorMessage | { role: 'assistant'; reply: ChatReply };
 /** Kept in sessionStorage, so it survives a reload. */
 interface Visit {
   messages: Message[];
-  /** "Start over" keeps it. */
+  /** "Start over" keeps the visit limit; a pause (per-IP or daily limit) ends with "Start over" or a reload. */
   limited: boolean;
+  paused?: boolean;
   /** Which limit it was, in the API's words. */
   limitNote?: string;
   pending: boolean;
@@ -28,9 +29,10 @@ export function loadVisit(): Visit {
     const saved: Visit | null = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
     if (!saved || !Array.isArray(saved.messages) || !saved.messages.every(isMessage)) return empty;
     // A reload while waiting lost the reply: show it as failed, so "Try again" picks the question up.
-    const lost = !saved.limited && saved.messages.at(-1)?.role === 'visitor';
+    const lost = (!saved.limited || saved.paused) && saved.messages.at(-1)?.role === 'visitor';
     const conversation = Number.isInteger(saved.conversation) ? saved.conversation : 0;
-    return { ...saved, conversation, pending: false, writing: '', messages: lost ? [...saved.messages, { role: 'assistant', reply: noAnswer }] : saved.messages };
+    const limit = saved.paused ? { limited: false, paused: false, limitNote: undefined } : {};
+    return { ...saved, ...limit, conversation, pending: false, writing: '', messages: lost ? [...saved.messages, { role: 'assistant', reply: noAnswer }] : saved.messages };
   } catch {
     return empty;
   }
@@ -63,10 +65,12 @@ function reduce(visit: Visit, action: Action): Visit {
       return { ...visit, writing: visit.writing + action.text };
     case 'reply':
       // The limit message is the panel's own, shown once below the conversation.
-      if (action.reply.tag === 'limit') return { ...visit, pending: false, writing: '', limited: true, limitNote: action.reply.answer };
+      if (action.reply.tag === 'limit' || action.reply.tag === 'paused') {
+        return { ...visit, pending: false, writing: '', limited: true, paused: action.reply.tag === 'paused', limitNote: action.reply.answer };
+      }
       return { ...visit, pending: false, writing: '', messages: [...visit.messages, { role: 'assistant', reply: action.reply }] };
     case 'reset':
-      return { ...visit, messages: [], writing: '', conversation: visit.conversation + 1 };
+      return { ...visit, ...(visit.paused && { limited: false, paused: false, limitNote: undefined }), messages: [], writing: '', conversation: visit.conversation + 1 };
   }
 }
 

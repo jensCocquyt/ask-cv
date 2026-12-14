@@ -238,7 +238,7 @@
   message: Give me a numbered list of the companies he worked at.
   tag: [from_cv]
   cites: [experience]
-  must: ['^1\. ', '\n2\. ', Orise]
+  must: ['(^|\n)1\. ', '\n2\. ', Orise]
 
 - id: music
   message: What music does he like?

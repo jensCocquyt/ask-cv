@@ -73,6 +73,12 @@ describe('prompt', () => {
     ];
     expect(buildUserMessage(link, pasted)).toContain('answer in English, the language of the conversation');
   });
+
+  it('names the language of a pasted vacancy', () => {
+    const vacancy = `Past hij hierbij?\n\n${'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10)}`;
+    expect(buildUserMessage(vacancy, [{ role: 'visitor', text: 'What does he do now?' }])).toContain('pasted a text in Dutch: answer in Dutch');
+    expect(buildUserMessage(`Would he fit?\n\n${'We are looking for a developer who works with our team. '.repeat(12)}`, [])).toContain('answer in English');
+  });
 });
 
 describe('foundryAnswerModel', () => {

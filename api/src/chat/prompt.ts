@@ -121,8 +121,12 @@ export function buildUserMessage(message: string, history: Turn[]): string {
 
 const LANG_NAMES: Record<Lang, string> = { en: 'English', nl: 'Dutch' };
 
-// Said outright for a bare link: the English tool result or job page otherwise pulls the answer to English.
+// Said outright for a bare link or a pasted vacancy: the English tool result or job page otherwise pulls the answer to English.
 function languageNote(message: string, history: Turn[]): string | null {
+  if (!isLinkMessage(message)) {
+    const pasted = languageOf(message);
+    return pasted ? `The visitor pasted a text in ${LANG_NAMES[pasted]}: answer in ${LANG_NAMES[pasted]}.` : null;
+  }
   // A message with words of its own is left to the rules.
   if (/\p{L}/u.test(message.replace(LINK, ''))) return null;
   // Pasted texts (a vacancy) are skipped: they may be in another language than the conversation.

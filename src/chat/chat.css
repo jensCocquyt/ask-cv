@@ -21,6 +21,9 @@
 .ask-dock[hidden] {
   display: none;
 }
+.ask-dock__short {
+  display: none;
+}
 .ask-dock__count {
   min-width: var(--count-size);
   padding: 0 var(--count-pad);
@@ -387,11 +390,15 @@
 
 /* Phone: a full-screen sheet */
 @media (max-width: 600px) {
-  /* Icon only, so it covers less of the CV; the label stays for screen readers. */
+  /* A short label, so it covers less of the CV; the full one stays for screen readers (review, 2026-12-14). */
   .ask-dock {
     right: var(--ask-offset-phone);
     bottom: var(--ask-offset-phone);
-    padding: 0 var(--ask-pad-icon-only);
+    gap: var(--space-8);
+    padding: 0 var(--ask-pad-phone);
+  }
+  .ask-dock__short {
+    display: inline;
   }
   /* Same as .visually-hidden, but only on phone */
   .ask-dock__label {

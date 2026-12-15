@@ -42,6 +42,8 @@ describe('statedLanguage', () => {
   it('answers a short message in another language in English', () => {
     expect(statedLanguage('Kannst du bitte Deutsch mit mir sprechen?', dutch)).toBe('en');
     expect(statedLanguage('Est-ce que vous pouvez parler français ?', [])).toBe('en');
+    // Few telling words, "du" in both French and German: still English.
+    expect(statedLanguage('Hast du Zeit?', [])).toBe('en');
     expect(statedLanguage('Praat Duits', [])).toBeNull();
     expect(statedLanguage('Can you answer in French from now on?', [])).toBeNull();
     // Dutch with words that look German ("der", "das" aren't Dutch, "met" isn't "mit") stays with the prompt.

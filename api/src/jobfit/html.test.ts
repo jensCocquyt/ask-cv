@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { htmlToText, jobText, linkedInText } from './html';
 
-const description = 'We build real-time dashboards with React and .NET. You have five years of experience with C# and Azure. '.repeat(3);
+const description =
+  'We build real-time dashboards with React and .NET. You have five years of experience with C# and Azure. '.repeat(
+    3,
+  );
 
 describe('jobText', () => {
   it('falls back to the main text without scripts or navigation', () => {
@@ -28,7 +31,8 @@ describe('jobText', () => {
     expect(jobText(html)).toBe('');
   });
 
-  it('caps the text', () => expect(jobText(`<main>${'word '.repeat(5000)}</main>`).length).toBe(12_000));
+  it('caps the text', () =>
+    expect(jobText(`<main>${'word '.repeat(5000)}</main>`).length).toBe(12_000));
 
   it('reads a hostile page in linear time', () => {
     const size = 1_000_000;
@@ -54,16 +58,21 @@ describe('jobText', () => {
   });
 
   it('keeps the text of a page wrapped in a form, and an article header', () => {
-    expect(jobText(`<body><form><article><header><h1>Developer</h1></header><p>${description}</p></article></form></body>`)).toMatch(
-      /^Developer\nWe build/,
-    );
+    expect(
+      jobText(
+        `<body><form><article><header><h1>Developer</h1></header><p>${description}</p></article></form></body>`,
+      ),
+    ).toMatch(/^Developer\nWe build/);
   });
 
   it("keeps a '<' that starts no tag", () => {
-    expect(htmlToText('<p>Experience < 5 years, C# <-> Java</p>')).toBe('Experience < 5 years, C# <-> Java');
+    expect(htmlToText('<p>Experience < 5 years, C# <-> Java</p>')).toBe(
+      'Experience < 5 years, C# <-> Java',
+    );
   });
 
-  it('decodes entities', () => expect(htmlToText('R&amp;D &lt;3 caf&#233; &#x1F600;')).toBe('R&D <3 café 😀'));
+  it('decodes entities', () =>
+    expect(htmlToText('R&amp;D &lt;3 caf&#233; &#x1F600;')).toBe('R&D <3 café 😀'));
   it('reads a hostile guest page in linear time', () => {
     const start = performance.now();
     linkedInText(`<div class="show-more-less-html__markup">${'<div>'.repeat(100_000)}</div>`);

@@ -28,7 +28,11 @@ function validIds(ids: string[], kinds: string[], content: CompiledContent): str
  * The passages a reply rests on, null when its tag needs passages it doesn't have.
  * Checks that the passages exist, not that the text follows from them.
  */
-function grounding(tag: ModelTag, ids: string[], content: CompiledContent): { tag: ModelTag; passages: string[] } | null {
+function grounding(
+  tag: ModelTag,
+  ids: string[],
+  content: CompiledContent,
+): { tag: ModelTag; passages: string[] } | null {
   switch (tag) {
     case 'from_cv': {
       const passages = validIds(ids, ['cv', 'opinion'], content);
@@ -59,7 +63,9 @@ export function textFeed(content: CompiledContent, onText: (text: string) => voi
   return function (part: PartialReply) {
     if (usable === false || typeof part.answer !== 'string') return;
     const tag = MODEL_TAGS.find((t) => t === part.tag);
-    const ids = Array.isArray(part.passage_ids) ? part.passage_ids.filter((id) => typeof id === 'string') : [];
+    const ids = Array.isArray(part.passage_ids)
+      ? part.passage_ids.filter((id) => typeof id === 'string')
+      : [];
     usable ??= tag !== undefined && grounding(tag, ids, content) !== null;
     // Half an emoji: wait for the other half.
     const answer = part.answer.replace(/[\uD800-\uDBFF]$/, '');
@@ -78,25 +84,44 @@ export const MAX_REQUIREMENTS = 15;
 const MAX_REQUIREMENT_CHARS = 120;
 
 /** Null ("No answer") when the reply fails its passage check, or a job match has no requirements. */
-export function groundReply(reply: ModelReply, content: CompiledContent, fit?: FitRequirement[], lang: Lang = 'en'): Grounded | null {
+export function groundReply(
+  reply: ModelReply,
+  content: CompiledContent,
+  fit?: FitRequirement[],
+  lang: Lang = 'en',
+): Grounded | null {
   if (reply.tag === 'outside')
-    return { reply: chatReply('outside', FIXED[lang].outside, { suggestions: FIXED[lang].tryInstead }), passages: [] };
+    return {
+      reply: chatReply('outside', FIXED[lang].outside, { suggestions: FIXED[lang].tryInstead }),
+      passages: [],
+    };
   const answer = reply.answer.trim();
   if (!answer) return null;
-  if (reply.tag === 'checked_against_cv') return jobMatch(answer, fit ?? reply.requirements, content);
+  if (reply.tag === 'checked_against_cv')
+    return jobMatch(answer, fit ?? reply.requirements, content);
   const grounded = grounding(reply.tag, reply.passage_ids, content);
   return grounded && { reply: chatReply(grounded.tag, answer), passages: grounded.passages };
 }
 
 /** The list from check_job_fit wins over one the model wrote itself, even an empty one ("No answer"). */
-function jobMatch(answer: string, listed: FitRequirement[], content: CompiledContent): Grounded | null {
+function jobMatch(
+  answer: string,
+  listed: FitRequirement[],
+  content: CompiledContent,
+): Grounded | null {
   if (!listed.length) return null;
   const passages = new Set<string>();
   // The model read a visitor's text, so its list is held to the prompt's limits here.
   const requirements = listed.slice(0, MAX_REQUIREMENTS).map((r) => {
     const ids = validIds(r.passage_ids, ['cv', 'opinion'], content);
     for (const id of ids) passages.add(id);
-    return { text: r.text.trim().slice(0, MAX_REQUIREMENT_CHARS).trim(), evidence: ids.length ? r.evidence : ('none' as const) };
+    return {
+      text: r.text.trim().slice(0, MAX_REQUIREMENT_CHARS).trim(),
+      evidence: ids.length ? r.evidence : ('none' as const),
+    };
   });
-  return { reply: chatReply('checked_against_cv', answer, { requirements }), passages: [...passages] };
+  return {
+    reply: chatReply('checked_against_cv', answer, { requirements }),
+    passages: [...passages],
+  };
 }

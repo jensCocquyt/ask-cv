@@ -1,7 +1,15 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { httpConfig } from './config';
-import { jsonBody, maxBytes, onError, perRequest, requireVisit, switchedOn, type Env } from './http/middleware';
+import {
+  jsonBody,
+  maxBytes,
+  onError,
+  perRequest,
+  requireVisit,
+  switchedOn,
+  type Env,
+} from './http/middleware';
 import { jsonLog, type Log } from './log';
 import { chat, MAX_CHAT_BYTES } from './routes/chat';
 import { health } from './routes/health';
@@ -39,7 +47,12 @@ export function originAllowed(origin: string, allowed: string[]): boolean {
     if (parts.length > 2) return false;
     const [before, after] = parts;
     // The length check keeps before and after from overlapping on a short origin.
-    if (origin.length <= before.length + after.length || !origin.startsWith(before) || !origin.endsWith(after)) return false;
+    if (
+      origin.length <= before.length + after.length ||
+      !origin.startsWith(before) ||
+      !origin.endsWith(after)
+    )
+      return false;
     return /^[a-z0-9-]+$/i.test(origin.slice(before.length, origin.length - after.length));
   });
 }

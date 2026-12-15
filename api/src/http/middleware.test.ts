@@ -3,14 +3,26 @@ import { HTTPException } from 'hono/http-exception';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { issueVisit, readVisit } from '../visit/token';
 import type { Log } from '../log';
-import { jsonBody, maxBytes, onError, perRequest, requireVisit, switchedOn, type Env } from './middleware';
+import {
+  jsonBody,
+  maxBytes,
+  onError,
+  perRequest,
+  requireVisit,
+  switchedOn,
+  type Env,
+} from './middleware';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 function req(body: string): Request {
   return new Request('http://localhost/api/t', { method: 'POST', body });
 }
 
-function spec({ needsVisit = true, max = 1000, handle = vi.fn(async (c: Context<Env>) => c.json({ ok: true })) } = {}) {
+function spec({
+  needsVisit = true,
+  max = 1000,
+  handle = vi.fn(async (c: Context<Env>) => c.json({ ok: true })),
+} = {}) {
   const checks = needsVisit ? [jsonBody, requireVisit] : [jsonBody];
   function handler(request: Request, log: Log) {
     const app = new Hono<Env>().use(perRequest(log));
@@ -32,7 +44,12 @@ function chunked(chunks: string[], length?: number) {
     { highWaterMark: 0 },
   );
   const headers = length === undefined ? undefined : { 'content-length': String(length) };
-  const request = new Request('http://localhost/api/t', { method: 'POST', body, headers, duplex: 'half' } as RequestInit);
+  const request = new Request('http://localhost/api/t', {
+    method: 'POST',
+    body,
+    headers,
+    duplex: 'half',
+  } as RequestInit);
   return { request, read: () => read };
 }
 
@@ -47,7 +64,11 @@ describe('chat route checks', () => {
     const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
     const { handler } = spec();
     const request = () =>
-      new Request('http://localhost/api/t', { method: 'POST', body: '{}', headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.9' } });
+      new Request('http://localhost/api/t', {
+        method: 'POST',
+        body: '{}',
+        headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.9' },
+      });
     await handler(request(), log);
     expect(log.log).not.toHaveBeenCalled();
     vi.stubEnv('LOG_FORWARDED_FOR', 'true');

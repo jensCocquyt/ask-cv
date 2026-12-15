@@ -77,23 +77,37 @@ export async function answerQuestion(
   if (isBlank(message)) {
     // Counts toward the visit, but costs nothing.
     const saved = limits.spend(-reserved).catch(logFailure(log, 'booking the cost failed'));
-    return { reply: chatReply('notice', FIXED[lang].blank, { suggestions: FIXED[lang].tryInstead }), saved };
+    return {
+      reply: chatReply('notice', FIXED[lang].blank, { suggestions: FIXED[lang].tryInstead }),
+      saved,
+    };
   }
 
   const outcome = await askModel(question, deps, deadline, lang, onText);
 
-  const sentChars = systemPrompt.length + message.length + question.history.reduce((chars, turn) => chars + turn.text.length, 0);
+  const sentChars =
+    systemPrompt.length +
+    message.length +
+    question.history.reduce((chars, turn) => chars + turn.text.length, 0);
   const cost = outcome.cost ?? Math.min(reserved, failedCost(sentChars, config));
   const saved = Promise.all([
     limits.spend(cost - reserved).catch(logFailure(log, 'booking the cost failed')),
     record(question, outcome).catch(logFailure(log, 'logging the question failed')),
-    history.add(conversation, message, outcome.reply).catch(logFailure(log, 'keeping the turn failed')),
+    history
+      .add(conversation, message, outcome.reply)
+      .catch(logFailure(log, 'keeping the turn failed')),
   ]);
 
   return { reply: outcome.reply, saved };
 }
 
-async function askModel(question: Question, deps: QuestionDeps, deadline: AbortSignal, lang: Lang, onText?: OnText): Promise<Outcome> {
+async function askModel(
+  question: Question,
+  deps: QuestionDeps,
+  deadline: AbortSignal,
+  lang: Lang,
+  onText?: OnText,
+): Promise<Outcome> {
   const { config, content, model, systemPrompt, log } = deps;
   const started = Date.now();
   let firstTextMs: number | undefined;
@@ -133,10 +147,15 @@ async function askModel(question: Question, deps: QuestionDeps, deadline: AbortS
   } catch (err) {
     const timedOut = deadline.aborted || (err as Error).name === 'TimeoutError';
     const rateLimited = isRateLimited(err);
-    log('answer failed', { error: (err as Error).message, timed_out: timedOut, rate_limited: rateLimited });
+    log('answer failed', {
+      error: (err as Error).message,
+      timed_out: timedOut,
+      rate_limited: rateLimited,
+    });
 
     if (rateLimited) return { reply: chatReply('notice', FIXED[lang].busy), passages: [] };
-    if (timedOut && isLinkQuestion(question.message)) return { reply: chatReply('no_answer', FIXED[lang].pageTimedOut), passages: [] };
+    if (timedOut && isLinkQuestion(question.message))
+      return { reply: chatReply('no_answer', FIXED[lang].pageTimedOut), passages: [] };
     return { reply: noAnswer(lang), passages: [] };
   }
 }

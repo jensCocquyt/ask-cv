@@ -36,7 +36,9 @@ describe.skipIf(!emulator)('Table storage (Azurite)', () => {
 
   it('counts every concurrent add once and never passes the maximum', async () => {
     const { add } = tableCounters(counters);
-    const results = await Promise.all(Array.from({ length: 5 }, () => add('site', 'questions', 1, 3)));
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => add('site', 'questions', 1, 3)),
+    );
     expect(results.filter(Boolean)).toHaveLength(3);
     expect((await counters.getEntity<{ n: number }>('site', 'questions')).n).toBe(3);
   });
@@ -50,7 +52,8 @@ describe.skipIf(!emulator)('Table storage (Azurite)', () => {
 
   it('reads back one conversation of one visit, oldest first', async () => {
     const limits = readConfig({}).limits;
-    const reply = (answer: string) => ({ tag: 'from_cv', answer, requirements: [], suggestions: [] }) as ChatReply;
+    const reply = (answer: string) =>
+      ({ tag: 'from_cv', answer, requirements: [], suggestions: [] }) as ChatReply;
     let tick = 0;
     const clock = () => new Date(Date.UTC(2026, 10, 29, 12, 0, tick++));
     const mine = tableHistory(turns, 'visit-a', limits, clock);

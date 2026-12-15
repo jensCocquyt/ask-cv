@@ -67,7 +67,9 @@ export async function streamAnswer(input: StreamAnswerInput): Promise<ModelResul
     tools: { check_job_fit: jobFit.tool },
     // The tool runs in the first step only, but stays defined: Anthropic rejects the thinking block when the tools change between steps.
     prepareStep: ({ stepNumber }) =>
-      stepNumber > 0 ? { toolChoice: 'none' as const, providerOptions: options(config.jobFitEffort) } : undefined,
+      stepNumber > 0
+        ? { toolChoice: 'none' as const, providerOptions: options(config.jobFitEffort) }
+        : undefined,
     stopWhen: stepCountIs(2),
     maxOutputTokens: config.maxTokens,
     output: Output.object({ schema: ModelReply }),
@@ -88,7 +90,12 @@ export async function streamAnswer(input: StreamAnswerInput): Promise<ModelResul
     await sendText(result.partialOutputStream, content, onText);
     if (failure) throw failure;
 
-    const [finishReason, total, check, steps] = await Promise.all([result.finishReason, result.totalUsage, jobFit.check(), result.steps]);
+    const [finishReason, total, check, steps] = await Promise.all([
+      result.finishReason,
+      result.totalUsage,
+      jobFit.check(),
+      result.steps,
+    ]);
     const checked = check?.checked;
     const reply = finishReason === 'content-filter' ? null : await result.output;
 
@@ -110,7 +117,11 @@ function options(effort: ChatConfig['answer']['effort']) {
 }
 
 /** Each step writes the reply from the start, so an answer shorter than the last one means a new step. */
-async function sendText(partials: AsyncIterable<PartialReply>, content: CompiledContent, onText?: (text: string) => void) {
+async function sendText(
+  partials: AsyncIterable<PartialReply>,
+  content: CompiledContent,
+  onText?: (text: string) => void,
+) {
   let shown = false;
   function show(text: string) {
     shown = true;
@@ -129,20 +140,33 @@ async function sendText(partials: AsyncIterable<PartialReply>, content: Compiled
 }
 
 /** A timeout says how far the model got. A visitor who left is not a timeout. */
-function timeoutWithProgress(err: unknown, timeout: AbortSignal, signal: AbortSignal | undefined, firstOutputMs: number | undefined) {
+function timeoutWithProgress(
+  err: unknown,
+  timeout: AbortSignal,
+  signal: AbortSignal | undefined,
+  firstOutputMs: number | undefined,
+) {
   const ranOut = timeout.aborted || (signal?.reason as Error | undefined)?.name === 'TimeoutError';
   if (!ranOut) return err;
 
-  const progress = firstOutputMs === undefined ? 'no output' : `first output after ${firstOutputMs} ms`;
+  const progress =
+    firstOutputMs === undefined ? 'no output' : `first output after ${firstOutputMs} ms`;
   return new DOMException(`The answer ran out of time (${progress}).`, 'TimeoutError');
 }
 
-type StepPerformance = { timeToFirstOutputMs: number | undefined; stepTimeMs: number; toolExecutionMs: Readonly<Record<string, number>> };
+type StepPerformance = {
+  timeToFirstOutputMs: number | undefined;
+  stepTimeMs: number;
+  toolExecutionMs: Readonly<Record<string, number>>;
+};
 
 function timing(steps: { performance: StepPerformance }[]): Timing {
   return {
     model_first_ms: steps.map((s) => s.performance.timeToFirstOutputMs ?? null),
     model_step_ms: steps.map((s) => s.performance.stepTimeMs),
-    tool_ms: steps.reduce((ms, s) => ms + Object.values(s.performance.toolExecutionMs).reduce((a, b) => a + b, 0), 0),
+    tool_ms: steps.reduce(
+      (ms, s) => ms + Object.values(s.performance.toolExecutionMs).reduce((a, b) => a + b, 0),
+      0,
+    ),
   };
 }

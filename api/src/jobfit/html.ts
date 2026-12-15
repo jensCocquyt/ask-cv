@@ -11,8 +11,32 @@ const MIN_JOB_TEXT = 200;
 const MAX_DEPTH = 500;
 
 // Not <form> or <header>: some job sites wrap the whole page in a form, or the job title in an <article>'s header.
-const SKIPPED = new Set(['script', 'style', 'noscript', 'svg', 'nav', 'footer', 'aside', 'iframe', 'template']);
-const BLOCKS = new Set(['p', 'div', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'section', 'ul', 'ol']);
+const SKIPPED = new Set([
+  'script',
+  'style',
+  'noscript',
+  'svg',
+  'nav',
+  'footer',
+  'aside',
+  'iframe',
+  'template',
+]);
+const BLOCKS = new Set([
+  'p',
+  'div',
+  'li',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'tr',
+  'section',
+  'ul',
+  'ol',
+]);
 
 /** A JobPosting's JSON-LD when the page has one, else the page's main text. */
 export function jobText(html: string): string {
@@ -24,9 +48,18 @@ export function jobText(html: string): string {
 
 /** Without the guest page's buttons and lists of other jobs. */
 export function linkedInText(html: string): string {
-  const classes = ['top-card-layout__title', 'topcard__org-name-link', 'topcard__flavor--bullet', 'show-more-less-html__markup'];
+  const classes = [
+    'top-card-layout__title',
+    'topcard__org-name-link',
+    'topcard__flavor--bullet',
+    'show-more-less-html__markup',
+  ];
   const text = classes
-    .map((name) => htmlToText(elementHtml(html, (_, attribs) => (attribs.class ?? '').split(/\s+/).includes(name))))
+    .map((name) =>
+      htmlToText(
+        elementHtml(html, (_, attribs) => (attribs.class ?? '').split(/\s+/).includes(name)),
+      ),
+    )
     .filter(Boolean)
     .join('\n\n');
   return text.length >= MIN_JOB_TEXT ? text.slice(0, MAX_JOB_TEXT) : '';
@@ -35,7 +68,11 @@ export function linkedInText(html: string): string {
 /** <main> or <article>. When that is a teaser (Jobat's first <article>), the body from the <h1> on. */
 function pageText(html: string): string {
   const body = elementHtml(html, (name) => name === 'body') || html;
-  const main = htmlToText(elementHtml(html, (name) => name === 'main') || elementHtml(html, (name) => name === 'article') || body);
+  const main = htmlToText(
+    elementHtml(html, (name) => name === 'main') ||
+      elementHtml(html, (name) => name === 'article') ||
+      body,
+  );
   if (main.length >= MIN_JOB_TEXT) return main;
   // Only when it can cut at the title: without one, the body is menus and footers as much as a vacancy.
   const title = htmlToText(elementHtml(html, (name) => name === 'h1'));
@@ -55,7 +92,9 @@ function jobPosting(html: string): string {
     }
     const found = findPosting(data);
     if (found) {
-      const parts = [found.title, found.hiringOrganization?.name, found.description].filter((p): p is string => typeof p === 'string');
+      const parts = [found.title, found.hiringOrganization?.name, found.description].filter(
+        (p): p is string => typeof p === 'string',
+      );
       return htmlToText(parts.join('\n\n'));
     }
   }
@@ -104,7 +143,10 @@ function jsonLdScripts(html: string): string[] {
 }
 
 /** An element that is never closed runs to the end. */
-function elementHtml(html: string, matches: (name: string, attribs: Record<string, string>) => boolean): string {
+function elementHtml(
+  html: string,
+  matches: (name: string, attribs: Record<string, string>) => boolean,
+): string {
   let start = -1;
   let end = -1;
   let depth = 0;

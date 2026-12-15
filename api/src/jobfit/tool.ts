@@ -17,9 +17,11 @@ const PAGE_ERRORS: Record<Exclude<JobPage, { ok: true }>['reason'], string> = {
   unreadable: "The page couldn't be read, or it holds no job description.",
 };
 
-const LINK_NOT_READ = 'The link inside the pasted text was not read: these requirements come from the text itself.';
+const LINK_NOT_READ =
+  'The link inside the pasted text was not read: these requirements come from the text itself.';
 
-const CHECK_FAILED = 'The check failed. Write the requirements list yourself this time, from the vacancy and the approved content.';
+const CHECK_FAILED =
+  'The check failed. Write the requirements list yourself this time, from the vacancy and the approved content.';
 
 const DESCRIPTION =
   'Lists the main requirements of a vacancy, each with its evidence in the CV. Call it once, only for a job match against a vacancy. ' +
@@ -52,7 +54,10 @@ export function jobFitTool(input: JobFitToolInput) {
     tool: tool({
       description: DESCRIPTION,
       inputSchema: z.object({
-        url: z.string().optional().describe("A link to a job page, copied exactly from the visitor's message."),
+        url: z
+          .string()
+          .optional()
+          .describe("A link to a job page, copied exactly from the visitor's message."),
       }),
       async execute({ url }, { abortSignal }) {
         check ??= checkVacancy(input, url, abortSignal);
@@ -64,7 +69,11 @@ export function jobFitTool(input: JobFitToolInput) {
   };
 }
 
-async function checkVacancy(input: JobFitToolInput, url: string | undefined, signal?: AbortSignal): Promise<JobCheck> {
+async function checkVacancy(
+  input: JobFitToolInput,
+  url: string | undefined,
+  signal?: AbortSignal,
+): Promise<JobCheck> {
   const { question, prompt, model, config, content } = input;
 
   const page = url ? await readLinkedPage(question, url, input.readJobPage, signal) : {};
@@ -75,10 +84,16 @@ async function checkVacancy(input: JobFitToolInput, url: string | undefined, sig
   if (!checked.requirements) return { result: { error: CHECK_FAILED }, checked };
 
   // In a job match any message without a link is the vacancy, however short.
-  const lang = statedLanguage(question.message, question.history, !isLinkQuestion(question.message));
+  const lang = statedLanguage(
+    question.message,
+    question.history,
+    !isLinkQuestion(question.message),
+  );
   // Said, so the reply doesn't claim the page was read.
   const notes = [url && !page.text && LINK_NOT_READ, lang && answerIn(lang)].filter(Boolean);
-  const result = notes.length ? { requirements: checked.requirements, note: notes.join(' ') } : { requirements: checked.requirements };
+  const result = notes.length
+    ? { requirements: checked.requirements, note: notes.join(' ') }
+    : { requirements: checked.requirements };
 
   return { result, checked };
 }

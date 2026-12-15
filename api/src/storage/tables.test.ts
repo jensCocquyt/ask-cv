@@ -41,7 +41,11 @@ function fakeTable() {
       if (rows.has(key)) throw fail(409);
       rows.set(key, { n: toNumber(e.n), etag: String(++version) });
     },
-    async updateEntity(e: { partitionKey: string; rowKey: string; n: { value: string } }, _mode: string, { etag }: { etag: string }) {
+    async updateEntity(
+      e: { partitionKey: string; rowKey: string; n: { value: string } },
+      _mode: string,
+      { etag }: { etag: string },
+    ) {
       await Promise.resolve();
       const key = `${e.partitionKey}/${e.rowKey}`;
       if (rows.get(key)?.etag !== etag) throw fail(412);
@@ -54,7 +58,9 @@ describe('tableCounters', () => {
   it('never passes the max under concurrent requests', async () => {
     const table = fakeTable();
     const counters = tableCounters(table as unknown as TableClient);
-    const results = await Promise.all(Array.from({ length: 6 }, () => counters.add('p', 'r', 1, 4)));
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () => counters.add('p', 'r', 1, 4)),
+    );
     expect(results.filter(Boolean)).toHaveLength(4);
     expect(table.rows.get('p/r')?.n).toBe(4);
   });

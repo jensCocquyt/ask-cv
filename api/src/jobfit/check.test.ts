@@ -13,12 +13,24 @@ const content: CompiledContent = {
       label: 'What you built',
       text: 'Real-time monitoring.',
     },
-    { id: 'personal.music', kind: 'personal', location: 'Approved personal facts', label: 'Music', text: 'Jazz.' },
+    {
+      id: 'personal.music',
+      kind: 'personal',
+      location: 'Approved personal facts',
+      label: 'Music',
+      text: 'Jazz.',
+    },
   ],
   offLimits: [],
 };
 const config = readConfig({ ANSWER_MODEL: 'my-haiku' }).answer;
-const requirements = [{ text: 'Real-time systems', evidence: 'backed', passage_ids: ['experience.orise.what-you-built'] }];
+const requirements = [
+  {
+    text: 'Real-time systems',
+    evidence: 'backed',
+    passage_ids: ['experience.orise.what-you-built'],
+  },
+];
 
 function model(doGenerate: MockLanguageModelV4['doGenerate']) {
   return new MockLanguageModelV4({ doGenerate });
@@ -34,8 +46,16 @@ const answered = (async () => ({
 describe('checkJobFit', () => {
   it('lists the requirements against the CV and work passages only', async () => {
     const mock = model(answered);
-    const out = await checkJobFit({ model: mock, config, content, vacancy: '<visitor_message>Real-time, please.</visitor_message>' });
-    expect(out).toEqual({ requirements, usage: { input_tokens: 50, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 20 } });
+    const out = await checkJobFit({
+      model: mock,
+      config,
+      content,
+      vacancy: '<visitor_message>Real-time, please.</visitor_message>',
+    });
+    expect(out).toEqual({
+      requirements,
+      usage: { input_tokens: 50, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 20 },
+    });
     const prompt = JSON.stringify(mock.doGenerateCalls[0].prompt);
     expect(prompt).toContain('experience.orise.what-you-built');
     expect(prompt).not.toContain('personal.music');
@@ -46,11 +66,19 @@ describe('checkJobFit', () => {
   it('caches the system prompt and reports cached tokens', async () => {
     const cached = (async () => ({
       ...(await answered({} as never)),
-      usage: { inputTokens: { total: 5000, noCache: 200, cacheRead: 4800, cacheWrite: 0 }, outputTokens: { total: 20 } },
+      usage: {
+        inputTokens: { total: 5000, noCache: 200, cacheRead: 4800, cacheWrite: 0 },
+        outputTokens: { total: 20 },
+      },
     })) as unknown as MockLanguageModelV4['doGenerate'];
     const mock = model(cached);
     const out = await checkJobFit({ model: mock, config, content, vacancy: 'A vacancy.' });
-    expect(out.usage).toEqual({ input_tokens: 5000, cached_input_tokens: 4800, cache_write_tokens: 0, output_tokens: 20 });
+    expect(out.usage).toEqual({
+      input_tokens: 5000,
+      cached_input_tokens: 4800,
+      cache_write_tokens: 0,
+      output_tokens: 20,
+    });
     expect(mock.doGenerateCalls[0].prompt[0]).toMatchObject({
       role: 'system',
       providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } },
@@ -77,7 +105,13 @@ describe('checkJobFit', () => {
         abortSignal?.addEventListener('abort', () => reject(abortSignal.reason)),
       )) as unknown as MockLanguageModelV4['doGenerate'];
     const started = Date.now();
-    const out = await checkJobFit({ model: model(hang), config, content, vacancy: 'A vacancy.', timeoutMs: 50 });
+    const out = await checkJobFit({
+      model: model(hang),
+      config,
+      content,
+      vacancy: 'A vacancy.',
+      timeoutMs: 50,
+    });
     expect(out.requirements).toBeNull();
     expect(Date.now() - started).toBeLessThan(2000);
   });

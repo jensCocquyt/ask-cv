@@ -14,7 +14,8 @@ export function tableCounters(client: TableClient): Counters {
     async add(partitionKey, rowKey, amount, max = Infinity) {
       for (let attempt = 0; attempt < 12; attempt++) {
         // Site-wide rows are shared: back off with jitter after a lost race.
-        if (attempt) await new Promise((resolve) => setTimeout(resolve, Math.random() * 20 * attempt));
+        if (attempt)
+          await new Promise((resolve) => setTimeout(resolve, Math.random() * 20 * attempt));
         let current: TableEntityResult<{ n: number }> | undefined;
         try {
           current = await client.getEntity<{ n: number }>(partitionKey, rowKey);
@@ -56,7 +57,9 @@ export function memoryCounters(): Counters & { values: Map<string, number> } {
 export async function openTable(storage: string, name: string): Promise<TableClient> {
   const client = storage.startsWith('https://')
     ? new TableClient(storage, name, azureCredential())
-    : TableClient.fromConnectionString(storage, name, { allowInsecureConnection: storage.includes('UseDevelopmentStorage') });
+    : TableClient.fromConnectionString(storage, name, {
+        allowInsecureConnection: storage.includes('UseDevelopmentStorage'),
+      });
   try {
     await client.createTable();
   } catch (err) {

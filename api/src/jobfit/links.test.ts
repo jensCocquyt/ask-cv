@@ -3,19 +3,24 @@ import { isLinkIn, isLinkMessage, visitorLink } from './links';
 
 describe('visitorLink', () => {
   it("falls back to the visitor's one link only on the same host", () => {
-    expect(visitorLink('Fit? https://a.example/job?id=1%2B2.', 'https://a.example/job?id=1+2')).toBe('https://a.example/job?id=1%2B2');
+    expect(
+      visitorLink('Fit? https://a.example/job?id=1%2B2.', 'https://a.example/job?id=1+2'),
+    ).toBe('https://a.example/job?id=1%2B2');
     expect(visitorLink('Fit? https://a.example/job', 'https://evil.example/job')).toBeNull();
-    expect(visitorLink('https://a.example/1 or https://a.example/2', 'https://a.example/3')).toBeNull();
+    expect(
+      visitorLink('https://a.example/1 or https://a.example/2', 'https://a.example/3'),
+    ).toBeNull();
     // A link the model copied right is used as written, brackets in its path included.
-    expect(visitorLink('Fit? https://b.example/Engineer_(m/f)', 'https://b.example/Engineer_(m/f)')).toBe(
-      'https://b.example/Engineer_(m/f)',
-    );
+    expect(
+      visitorLink('Fit? https://b.example/Engineer_(m/f)', 'https://b.example/Engineer_(m/f)'),
+    ).toBe('https://b.example/Engineer_(m/f)');
   });
 });
 
 describe('isLinkIn', () => {
   it('matches a link the visitor wrote, with or without the punctuation after it', () => {
-    const text = 'See https://a.example/job?id=1. And https://b.example/Engineer_(m/f)! Not http://c.example/';
+    const text =
+      'See https://a.example/job?id=1. And https://b.example/Engineer_(m/f)! Not http://c.example/';
     expect(isLinkIn(text, 'https://a.example/job?id=1')).toBe(true);
     expect(isLinkIn(text, 'https://b.example/Engineer_(m/f)')).toBe(true);
     expect(isLinkIn(text, 'https://b.example/Engineer_(m/f')).toBe(true);

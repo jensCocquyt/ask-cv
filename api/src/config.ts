@@ -6,7 +6,12 @@ import { MAX_MESSAGE_CHARS } from './chat/replies';
 type Env = Record<string, string | undefined>;
 
 /** Throws when out of range. */
-function num(env: Env, key: string, fallback: number, { min = 1, max = Infinity, whole = true } = {}): number {
+function num(
+  env: Env,
+  key: string,
+  fallback: number,
+  { min = 1, max = Infinity, whole = true } = {},
+): number {
   const raw = env[key]?.trim();
   if (!raw) return fallback;
   const number = z.coerce.number().min(min).max(max);
@@ -18,7 +23,8 @@ function num(env: Env, key: string, fallback: number, { min = 1, max = Infinity,
 function effort(env: Env, key: string, fallback: 'low' | 'medium'): 'low' | 'medium' | 'high' {
   const value = env[key] || fallback;
   const parsed = z.enum(['low', 'medium', 'high']).safeParse(value);
-  if (!parsed.success) throw new Error(`App setting ${key} must be low, medium or high, got "${value}"`);
+  if (!parsed.success)
+    throw new Error(`App setting ${key} must be low, medium or high, got "${value}"`);
   return parsed.data;
 }
 
@@ -46,7 +52,8 @@ export function httpConfig(env: Env = process.env) {
 }
 
 export function readConfig(env: Env = process.env) {
-  const dollars = (key: string, fallback: number) => num(env, key, fallback, { min: 0, whole: false });
+  const dollars = (key: string, fallback: number) =>
+    num(env, key, fallback, { min: 0, whole: false });
 
   return {
     http: httpConfig(env),
@@ -102,7 +109,9 @@ const REQUIRED = {
 } as const;
 
 /** readConfig, throwing for each of these settings that is missing. */
-export function requiredConfig<K extends keyof typeof REQUIRED>(...keys: K[]): ChatConfig & Record<K, string> {
+export function requiredConfig<K extends keyof typeof REQUIRED>(
+  ...keys: K[]
+): ChatConfig & Record<K, string> {
   const config = readConfig();
   const missing = keys.filter((key) => !config[key]);
   if (missing.length) throw new Error(`Set ${missing.map((key) => REQUIRED[key]).join(' and ')}.`);

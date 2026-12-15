@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { questionRow } from './questions';
 
-const question = { message: 'Has he built anything real-time?', history: [{ role: 'visitor' as const, text: 'Hi' }] };
+const question = {
+  message: 'Has he built anything real-time?',
+  history: [{ role: 'visitor' as const, text: 'Hi' }],
+};
 const reply = {
   tag: 'from_cv' as const,
   answer: 'Yes, at Orise.',
@@ -10,7 +13,12 @@ const reply = {
 };
 describe('questionRow', () => {
   it('keeps the question, reply and cost under the UTC day', () => {
-    const row = questionRow('visit-1', question, { reply, passages: ['experience.orise'], cost: 150 }, new Date('2026-11-23T23:30:00Z'));
+    const row = questionRow(
+      'visit-1',
+      question,
+      { reply, passages: ['experience.orise'], cost: 150 },
+      new Date('2026-11-23T23:30:00Z'),
+    );
     expect(row).toMatchObject({
       partitionKey: '2026-11-23',
       visit: 'visit-1',
@@ -30,12 +38,21 @@ describe('questionRow', () => {
   });
 
   it('clips text to what a Table storage property holds', () => {
-    expect(questionRow('v', { ...question, message: 'x'.repeat(40_000) }, { reply, passages: [] }).message).toHaveLength(30_000);
+    expect(
+      questionRow('v', { ...question, message: 'x'.repeat(40_000) }, { reply, passages: [] })
+        .message,
+    ).toHaveLength(30_000);
   });
 
   it('keeps the requirements valid JSON under the limit', () => {
-    const requirements = Array.from({ length: 200 }, () => ({ text: 'y'.repeat(1000), evidence: 'thin' as const }));
-    const json = questionRow('v', question, { reply: { ...reply, tag: 'checked_against_cv', requirements }, passages: [] }).requirements;
+    const requirements = Array.from({ length: 200 }, () => ({
+      text: 'y'.repeat(1000),
+      evidence: 'thin' as const,
+    }));
+    const json = questionRow('v', question, {
+      reply: { ...reply, tag: 'checked_against_cv', requirements },
+      passages: [],
+    }).requirements;
     expect(json.length).toBeLessThanOrEqual(30_000);
     expect(JSON.parse(json)[0].text).toHaveLength(500);
   });

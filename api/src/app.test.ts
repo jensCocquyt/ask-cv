@@ -15,15 +15,26 @@ describe('the Hono server', () => {
 
   it('lets only the listed sites call it from a browser', async () => {
     const preflight = (origin: string) =>
-      app.request('/api/chat', { method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'POST' } });
-    expect((await preflight('https://jenscocquyt.dev')).headers.get('Access-Control-Allow-Origin')).toBe('https://jenscocquyt.dev');
-    expect((await preflight('https://evil.example')).headers.get('Access-Control-Allow-Origin')).toBeNull();
+      app.request('/api/chat', {
+        method: 'OPTIONS',
+        headers: { Origin: origin, 'Access-Control-Request-Method': 'POST' },
+      });
+    expect(
+      (await preflight('https://jenscocquyt.dev')).headers.get('Access-Control-Allow-Origin'),
+    ).toBe('https://jenscocquyt.dev');
+    expect(
+      (await preflight('https://evil.example')).headers.get('Access-Control-Allow-Origin'),
+    ).toBeNull();
   });
 
   it('keeps CORS and no-store on a 500 from a thrown error', async () => {
     vi.stubEnv('CHAT_ENABLED', 'true');
     vi.stubEnv('CHAT_SECRET', '');
-    const res = await app.request('/api/chat', { method: 'POST', body: '{}', headers: { Origin: 'https://jenscocquyt.dev' } });
+    const res = await app.request('/api/chat', {
+      method: 'POST',
+      body: '{}',
+      headers: { Origin: 'https://jenscocquyt.dev' },
+    });
     expect(res.status).toBe(500);
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://jenscocquyt.dev');
     expect(res.headers.get('Cache-Control')).toBe('no-store');
@@ -43,7 +54,9 @@ describe('the Hono server', () => {
   });
 
   it('matches nothing for an entry with more than one *', () => {
-    expect(originAllowed('https://a-1.b-2.example.net', ['https://a-*.b-*.example.net'])).toBe(false);
+    expect(originAllowed('https://a-1.b-2.example.net', ['https://a-*.b-*.example.net'])).toBe(
+      false,
+    );
   });
 
   it('routes the chat endpoints to their handlers', async () => {

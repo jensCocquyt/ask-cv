@@ -3,7 +3,11 @@ import { readConfig } from '../config';
 import { limitsFor } from './limits';
 import { memoryCounters } from '../storage/tables';
 
-const config = readConfig({ QUESTIONS_PER_VISIT: '2', QUESTIONS_PER_IP_HOUR: '3', DAILY_BUDGET_USD: '0.01' });
+const config = readConfig({
+  QUESTIONS_PER_VISIT: '2',
+  QUESTIONS_PER_IP_HOUR: '3',
+  DAILY_BUDGET_USD: '0.01',
+});
 const now = new Date('2026-11-23T19:00:00Z');
 
 describe('limitsFor', () => {
@@ -14,23 +18,33 @@ describe('limitsFor', () => {
     expect(await q.admit(1)).toBe('ok');
     expect(await q.admit(1)).toBe('visit');
     // A new visit from the same IP still counts toward the IP's hour.
-    expect(await limitsFor(counters, config.quota, { visit: 'v2', ipHash: 'ip' }, now).admit(1)).toBe('ok');
-    expect(await limitsFor(counters, config.quota, { visit: 'v3', ipHash: 'ip' }, now).admit(1)).toBe('ip');
+    expect(
+      await limitsFor(counters, config.quota, { visit: 'v2', ipHash: 'ip' }, now).admit(1),
+    ).toBe('ok');
+    expect(
+      await limitsFor(counters, config.quota, { visit: 'v3', ipHash: 'ip' }, now).admit(1),
+    ).toBe('ip');
   });
 
   it('turns a burst away as "busy", and lets questions in again the next minute', async () => {
     const counters = memoryCounters();
     const perMinute = readConfig({ QUESTIONS_PER_MINUTE: '2' }).quota;
-    for (const visit of ['a', 'b']) expect(await limitsFor(counters, perMinute, { visit }, now).admit(1)).toBe('ok');
+    for (const visit of ['a', 'b'])
+      expect(await limitsFor(counters, perMinute, { visit }, now).admit(1)).toBe('ok');
     expect(await limitsFor(counters, perMinute, { visit: 'c' }, now).admit(1)).toBe('busy');
     // Nothing was counted for the visit that was turned away.
     expect(counters.values.get('visit/c')).toBe(0);
-    expect(await limitsFor(counters, perMinute, { visit: 'c' }, new Date('2026-11-23T19:01:00Z')).admit(1)).toBe('ok');
+    expect(
+      await limitsFor(counters, perMinute, { visit: 'c' }, new Date('2026-11-23T19:01:00Z')).admit(
+        1,
+      ),
+    ).toBe('ok');
   });
 
   it('skips the IP limits without a client IP', async () => {
     const counters = memoryCounters();
-    for (const visit of ['a', 'b', 'c', 'd']) expect(await limitsFor(counters, config.quota, { visit }, now).admit(1)).toBe('ok');
+    for (const visit of ['a', 'b', 'c', 'd'])
+      expect(await limitsFor(counters, config.quota, { visit }, now).admit(1)).toBe('ok');
   });
 
   it('counts nothing when a later check fails', async () => {
@@ -44,9 +58,13 @@ describe('limitsFor', () => {
     const counters = memoryCounters();
     const flaky = {
       add: (p: string, r: string, a: number, m?: number) =>
-        p.startsWith('site') && a > 0 ? Promise.reject(new Error('busy')) : counters.add(p, r, a, m),
+        p.startsWith('site') && a > 0
+          ? Promise.reject(new Error('busy'))
+          : counters.add(p, r, a, m),
     };
-    await expect(limitsFor(flaky, config.quota, { visit: 'v1', ipHash: 'ip' }, now).admit(1)).rejects.toThrow('busy');
+    await expect(
+      limitsFor(flaky, config.quota, { visit: 'v1', ipHash: 'ip' }, now).admit(1),
+    ).rejects.toThrow('busy');
     expect([...counters.values.values()].every((n) => n === 0)).toBe(true);
   });
 
@@ -57,7 +75,12 @@ describe('limitsFor', () => {
     await q.admit(1);
     const before = new Map(counters.values);
     const adds: string[] = [];
-    const watched = { add: (p: string, r: string, a: number, m?: number) => (adds.push(p), counters.add(p, r, a, m)) };
+    const watched = {
+      add: (p: string, r: string, a: number, m?: number) => (
+        adds.push(p),
+        counters.add(p, r, a, m)
+      ),
+    };
     expect(await limitsFor(watched, config.quota, { visit: 'v1' }, now).admit(1)).toBe('visit');
     expect(adds).toEqual(['visit']);
     expect(counters.values).toEqual(before);
@@ -65,12 +88,22 @@ describe('limitsFor', () => {
 
   it('gives back the visit and the other counters when one shared limit is hit', async () => {
     const counters = memoryCounters();
-    const q = limitsFor(counters, readConfig({ QUESTIONS_PER_DAY: '1' }).quota, { visit: 'v1', ipHash: 'ip' }, now);
+    const q = limitsFor(
+      counters,
+      readConfig({ QUESTIONS_PER_DAY: '1' }).quota,
+      { visit: 'v1', ipHash: 'ip' },
+      now,
+    );
     expect(await q.admit(1)).toBe('ok');
     const after = new Map(counters.values);
-    expect(await limitsFor(counters, readConfig({ QUESTIONS_PER_DAY: '1' }).quota, { visit: 'v2', ipHash: 'ip' }, now).admit(1)).toBe(
-      'site',
-    );
+    expect(
+      await limitsFor(
+        counters,
+        readConfig({ QUESTIONS_PER_DAY: '1' }).quota,
+        { visit: 'v2', ipHash: 'ip' },
+        now,
+      ).admit(1),
+    ).toBe('site');
     expect(counters.values.get('visit/v2')).toBe(0);
     expect(counters.values.get(`ip-2026-11-23T19/ip`)).toBe(after.get(`ip-2026-11-23T19/ip`));
   });

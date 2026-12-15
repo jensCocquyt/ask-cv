@@ -10,7 +10,9 @@ export const chatServices = once(async function () {
   const config = requiredConfig('storage', 'secret');
   const content = loadContent();
   const tableNames = ['counters', 'questions', 'turns'];
-  const [counters, questions, turns] = await Promise.all(tableNames.map((name) => openTable(config.storage, name)));
+  const [counters, questions, turns] = await Promise.all(
+    tableNames.map((name) => openTable(config.storage, name)),
+  );
 
   return {
     config,

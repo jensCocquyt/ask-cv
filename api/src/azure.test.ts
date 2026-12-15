@@ -20,7 +20,10 @@ describe('the Functions adapter', () => {
           headers: { 'Content-Type': 'text/event-stream' },
         }),
     );
-    const res = await adapt(fetch)(request('POST', { 'x-forwarded-for': '1.2.3.4' }, '{}'), {} as InvocationContext);
+    const res = await adapt(fetch)(
+      request('POST', { 'x-forwarded-for': '1.2.3.4' }, '{}'),
+      {} as InvocationContext,
+    );
     expect(fetch.mock.calls[0][0].url).toBe('https://ask-cv-api.azurewebsites.net/api/chat');
     expect(res).toMatchObject({ status: 201, headers: { 'content-type': 'text/event-stream' } });
     expect(await new Response(res.body as ReadableStream).text()).toBe('got {} from 1.2.3.4');

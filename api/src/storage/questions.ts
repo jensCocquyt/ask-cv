@@ -34,5 +34,6 @@ export function questionRow(visit: string, question: Question, outcome: Outcome,
 }
 
 export function questionLog(table: TableClient, visit: string) {
-  return (question: Question, outcome: Outcome) => table.createEntity(questionRow(visit, question, outcome));
+  return (question: Question, outcome: Outcome) =>
+    table.createEntity(questionRow(visit, question, outcome));
 }

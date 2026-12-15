@@ -15,7 +15,11 @@ const TIMEOUT_MS = 5000;
 const MAX_REDIRECTS = 3;
 
 /** Sites that refuse to serve a job page to a server. */
-const BLOCKED_SITES = [/(^|\.)linkedin\.com$/, /(^|\.)indeed\.[a-z.]+$/, /(^|\.)glassdoor\.[a-z.]+$/];
+const BLOCKED_SITES = [
+  /(^|\.)linkedin\.com$/,
+  /(^|\.)indeed\.[a-z.]+$/,
+  /(^|\.)glassdoor\.[a-z.]+$/,
+];
 
 // LinkedIn shows servers a login wall, but serves each job at a fixed guest address. Other LinkedIn pages stay refused.
 const LINKEDIN = /(^|\.)linkedin\.com$/;
@@ -29,7 +33,8 @@ export function linkedInGuestUrl(raw: string): string | null {
   } catch {
     return null;
   }
-  if (url.protocol !== 'https:' || !LINKEDIN.test(url.hostname.replace(/\.$/, '').toLowerCase())) return null;
+  if (url.protocol !== 'https:' || !LINKEDIN.test(url.hostname.replace(/\.$/, '').toLowerCase()))
+    return null;
   const fromPath = /^\/(?:comm\/)?jobs\/view\/(?:[^/]*-)?(\d{5,15})\/?$/.exec(url.pathname)?.[1];
   const fromQuery = url.pathname.startsWith('/jobs/') ? url.searchParams.get('currentJobId') : null;
   const id = fromPath ?? fromQuery;
@@ -39,12 +44,16 @@ export function linkedInGuestUrl(raw: string): string | null {
 /** No other path, no query. */
 function isLinkedInGuest(url: URL): boolean {
   return (
-    url.hostname === 'www.linkedin.com' && /^\/jobs-guest\/jobs\/api\/jobPosting\/\d{5,15}$/.test(url.pathname) && !url.search && !url.hash
+    url.hostname === 'www.linkedin.com' &&
+    /^\/jobs-guest\/jobs\/api\/jobPosting\/\d{5,15}$/.test(url.pathname) &&
+    !url.search &&
+    !url.hash
   );
 }
 
 export type JobPage =
-  { ok: true; url: string; text: string } | { ok: false; reason: 'blocked_site' | 'not_allowed' | 'unreadable'; detail?: string };
+  | { ok: true; url: string; text: string }
+  | { ok: false; reason: 'blocked_site' | 'not_allowed' | 'unreadable'; detail?: string };
 
 export function refuseUrl(raw: string): JobPage | null {
   let url: URL;
@@ -66,7 +75,9 @@ export function refuseUrl(raw: string): JobPage | null {
 }
 
 // Refuses private, reserved, link-local (cloud metadata) and mapped addresses, plus Azure's platform endpoint.
-export const jobPageAgent = new RequestFilteringHttpsAgent({ denyIPAddressList: ['168.63.129.16'] });
+export const jobPageAgent = new RequestFilteringHttpsAgent({
+  denyIPAddressList: ['168.63.129.16'],
+});
 
 interface Fetched {
   status: number;
@@ -85,7 +96,10 @@ export const httpsGet: Get = (url, signal) =>
         method: 'GET',
         agent: jobPageAgent,
         signal,
-        headers: { 'user-agent': 'ask-cv job page reader', accept: 'text/html,application/xhtml+xml' },
+        headers: {
+          'user-agent': 'ask-cv job page reader',
+          accept: 'text/html,application/xhtml+xml',
+        },
       },
       (res) => {
         const status = res.statusCode ?? 0;
@@ -101,7 +115,9 @@ export const httpsGet: Get = (url, signal) =>
           if (size > MAX_BYTES) return req.destroy(new Error('The page is larger than 1 MB.'));
           chunks.push(chunk);
         });
-        res.on('end', () => resolve({ status, contentType, body: Buffer.concat(chunks).toString('utf8') }));
+        res.on('end', () =>
+          resolve({ status, contentType, body: Buffer.concat(chunks).toString('utf8') }),
+        );
         res.on('error', reject);
       },
     );
@@ -110,7 +126,10 @@ export const httpsGet: Get = (url, signal) =>
   });
 
 /** Never throws. */
-export async function fetchJobText(raw: string, { get = httpsGet, signal }: { get?: Get; signal?: AbortSignal } = {}): Promise<JobPage> {
+export async function fetchJobText(
+  raw: string,
+  { get = httpsGet, signal }: { get?: Get; signal?: AbortSignal } = {},
+): Promise<JobPage> {
   const deadline = AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), ...(signal ? [signal] : [])]);
   let url = raw;
   try {
@@ -124,11 +143,17 @@ export async function fetchJobText(raw: string, { get = httpsGet, signal }: { ge
         continue;
       }
       if (res.status !== 200 || !/^(text\/html|application\/xhtml\+xml)\b/i.test(res.contentType)) {
-        return { ok: false, reason: 'unreadable', detail: `HTTP ${res.status} ${res.contentType}`.trim() };
+        return {
+          ok: false,
+          reason: 'unreadable',
+          detail: `HTTP ${res.status} ${res.contentType}`.trim(),
+        };
       }
       const text = isLinkedInGuest(new URL(url)) ? linkedInText(res.body) : jobText(res.body);
       // Normalised, so the URL is percent-encoded: no quote or bracket in it.
-      return text ? { ok: true, url: new URL(url).toString(), text } : { ok: false, reason: 'unreadable', detail: 'no job text' };
+      return text
+        ? { ok: true, url: new URL(url).toString(), text }
+        : { ok: false, reason: 'unreadable', detail: 'no job text' };
     }
   } catch (err) {
     // Timeouts, DNS failures, refused addresses, oversized pages: all the same to the visitor.

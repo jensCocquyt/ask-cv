@@ -7,7 +7,10 @@ import type { Usage } from './usage';
 const CACHE_READ = 0.1;
 const CACHE_WRITE = 1.25;
 
-export function answerCost(usage: Pick<Usage, 'input_tokens' | 'output_tokens'> & Partial<Usage>, prices: ChatConfig['prices']): number {
+export function answerCost(
+  usage: Pick<Usage, 'input_tokens' | 'output_tokens'> & Partial<Usage>,
+  prices: ChatConfig['prices'],
+): number {
   const read = usage.cached_input_tokens ?? 0;
   const written = usage.cache_write_tokens ?? 0;
   const input = usage.input_tokens - read - written + read * CACHE_READ + written * CACHE_WRITE;
@@ -23,10 +26,19 @@ export function worstCase(message: string, systemChars: number, config: ChatConf
   const historyChars = config.limits.historyTurns * 2 * config.limits.historyChars;
   const input = systemChars + message.length + historyChars + OVERHEAD_TOKENS;
   // All of it as a cache write, the dearest input.
-  return 3 * answerCost({ input_tokens: input, cache_write_tokens: input, output_tokens: config.answer.maxTokens }, config.prices);
+  return (
+    3 *
+    answerCost(
+      { input_tokens: input, cache_write_tokens: input, output_tokens: config.answer.maxTokens },
+      config.prices,
+    )
+  );
 }
 
 /** A failed question's cost is unknown. Less than the reservation, so a run of failures doesn't use up the day's budget. */
 export function failedCost(inputChars: number, config: ChatConfig): number {
-  return answerCost({ input_tokens: 3 * (inputChars + OVERHEAD_TOKENS), output_tokens: config.answer.maxTokens }, config.prices);
+  return answerCost(
+    { input_tokens: 3 * (inputChars + OVERHEAD_TOKENS), output_tokens: config.answer.maxTokens },
+    config.prices,
+  );
 }

@@ -19,7 +19,14 @@ export interface Question {
 }
 
 /** The tags the model writes. */
-export const MODEL_TAGS = ['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'assistant'] as const;
+export const MODEL_TAGS = [
+  'from_cv',
+  'checked_against_cv',
+  'not_in_cv',
+  'personal',
+  'outside',
+  'assistant',
+] as const;
 
 /**
  * The model's tags and the ones only the server sets. The panel shows no tag, but acts on it: not_in_cv gets "Send Jens this question",
@@ -47,6 +54,10 @@ export interface ChatReply {
 /** Pieces of the answer, then the reply, which replaces them: text that fails the checks at the end doesn't stay. */
 export type ChatEvent = { text: string } | { reply: ChatReply };
 
-export function chatReply(tag: SourceTag, answer: string, more: Partial<Pick<ChatReply, 'requirements' | 'suggestions'>> = {}): ChatReply {
+export function chatReply(
+  tag: SourceTag,
+  answer: string,
+  more: Partial<Pick<ChatReply, 'requirements' | 'suggestions'>> = {},
+): ChatReply {
   return { tag, answer, requirements: [], suggestions: [], ...more };
 }

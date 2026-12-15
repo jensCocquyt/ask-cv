@@ -27,6 +27,11 @@ function requestSchema(maxChars: number) {
       .string(empty)
       .refine((message) => message.trim(), empty)
       .max(maxChars, `"message" is longer than ${maxChars} characters.`),
-    conversation: z.number(conversation).int(conversation).min(0, conversation).max(MAX_CONVERSATION, conversation).default(0),
+    conversation: z
+      .number(conversation)
+      .int(conversation)
+      .min(0, conversation)
+      .max(MAX_CONVERSATION, conversation)
+      .default(0),
   });
 }

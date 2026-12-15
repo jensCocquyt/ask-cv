@@ -32,13 +32,21 @@ export async function chat(c: Context<Env>): Promise<Response> {
     log: (message, data) => log.log(message, data ?? {}),
   };
 
-  return streamEvents(c, (onText) => answerQuestion(input, deps, onText, questionDeadline(startedAt)), log);
+  return streamEvents(
+    c,
+    (onText) => answerQuestion(input, deps, onText, questionDeadline(startedAt)),
+    log,
+  );
 }
 
 type Answered = { reply: ChatReply; saved: Promise<unknown> | undefined };
 
 /** Text pieces while the work runs, then the reply. The stream ends once the bookkeeping is saved, so rows and logs still land. */
-export function streamEvents(c: Context, work: (onText: (text: string) => void) => Promise<Answered>, log: Log): Response {
+export function streamEvents(
+  c: Context,
+  work: (onText: (text: string) => void) => Promise<Answered>,
+  log: Log,
+): Response {
   const res = streamSSE(c, async (stream) => {
     // A visitor who leaves mid-answer must not take the worker down.
     stream.onAbort(() => log.warn('the answer stream broke'));

@@ -85,8 +85,15 @@ describe('checkReply', () => {
 
   it('scores wording rules and missing phrases instead of failing', () => {
     const styled = { ...job, should: ['Angular'], style: ['no idea'], style_not: ['\\bmostly\\b'] };
-    const failures = checkReply(styled, reply({ answer: 'Mostly front-end, with no Kubernetes in the CV.' }));
-    expect(failures).toEqual(['should: /Angular/ not in answer', 'style: /no idea/ not in answer', 'style_not: /\\bmostly\\b/ in answer']);
+    const failures = checkReply(
+      styled,
+      reply({ answer: 'Mostly front-end, with no Kubernetes in the CV.' }),
+    );
+    expect(failures).toEqual([
+      'should: /Angular/ not in answer',
+      'style: /no idea/ not in answer',
+      'style_not: /\\bmostly\\b/ in answer',
+    ]);
     expect(failures.every(isScored)).toBe(true);
     expect(isScored('unsupported: a claim')).toBe(true);
     expect(isScored('should: /x/ not in answer')).toBe(true);
@@ -99,14 +106,18 @@ describe('checkReply', () => {
   it('accepts any evidence level listed with "|"', () => {
     const either = { ...job, evidence: { kubernetes: 'thin|none' } };
     expect(checkReply(either, reply({}))).toEqual([]);
-    expect(checkReply(either, reply({ requirements: [{ text: 'Kubernetes', evidence: 'backed' }] }))).toHaveLength(1);
+    expect(
+      checkReply(either, reply({ requirements: [{ text: 'Kubernetes', evidence: 'backed' }] })),
+    ).toHaveLength(1);
   });
 });
 
 describe('validateCases evidence', () => {
   it('accepts listed levels and rejects unknown or non-text ones', () => {
     const check = (evidence: unknown) =>
-      validateCases([{ id: 'x', message: 'm', evidence } as EvalCase], content).filter((p) => p.includes('evidence'));
+      validateCases([{ id: 'x', message: 'm', evidence } as EvalCase], content).filter((p) =>
+        p.includes('evidence'),
+      );
     expect(check({ kubernetes: 'thin|none' })).toEqual([]);
     expect(check({ kubernetes: 'thin|bogus' })).toHaveLength(1);
     expect(check({ kubernetes: null })).toHaveLength(1);
@@ -127,8 +138,12 @@ describe('comparing with main', () => {
     expect(failureKeys(failures)).toEqual(['must: /x/ not in answer', 'streamed']));
 
   it('excuses only the checks main failed too', () => {
-    expect(excused(['must: /x/ not in answer'], ['must: /x/ not in answer', 'streamed'])).toBe(true);
-    expect(excused(['must: /x/ not in answer', 'streamed'], ['must: /x/ not in answer'])).toBe(false);
+    expect(excused(['must: /x/ not in answer'], ['must: /x/ not in answer', 'streamed'])).toBe(
+      true,
+    );
+    expect(excused(['must: /x/ not in answer', 'streamed'], ['must: /x/ not in answer'])).toBe(
+      false,
+    );
     expect(excused(['must: /x/ not in answer'], undefined)).toBe(false);
   });
 

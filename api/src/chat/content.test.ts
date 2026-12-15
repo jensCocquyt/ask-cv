@@ -44,9 +44,15 @@ describe('compileContent', () => {
       label: 'Stack',
       text: 'Angular, .NET',
     });
-    expect(byId['experience.orise.responsibilities'].text).toBe('Set up the architecture (Nx, NgRx); Built the data flows');
+    expect(byId['experience.orise.responsibilities'].text).toBe(
+      'Set up the architecture (Nx, NgRx); Built the data flows',
+    );
     expect(byId['skills.cloud'].text).toBe('Area: Cloud; Skills: Azure, [CI/CD]; Used at: Orise');
-    expect(byId['personal.music']).toMatchObject({ kind: 'personal', label: 'Music I like', text: 'Mostly jazz.' });
+    expect(byId['personal.music']).toMatchObject({
+      kind: 'personal',
+      label: 'Music I like',
+      text: 'Mostly jazz.',
+    });
     expect(byId['opinions.testing'].kind).toBe('opinion');
   });
 

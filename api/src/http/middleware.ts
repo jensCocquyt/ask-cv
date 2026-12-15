@@ -45,7 +45,10 @@ export const switchedOn = createMiddleware<Env>(async (c, next) => {
 });
 
 export function maxBytes(maxSize: number) {
-  return bodyLimit({ maxSize, onError: (c) => c.json({ error: 'The request is too large.' }, 413) });
+  return bodyLimit({
+    maxSize,
+    onError: (c) => c.json({ error: 'The request is too large.' }, 413),
+  });
 }
 
 // Not hono's json validator: it needs application/json, and the site sends text/plain to skip the CORS preflight.

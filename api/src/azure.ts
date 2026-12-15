@@ -7,9 +7,18 @@ type Fetch = (request: Request) => Response | Promise<Response>;
 
 export function adapt(fetch: Fetch): HttpHandler {
   return async function (req: HttpRequest) {
-    const request = new Request(req.url, { method: req.method, headers: req.headers, body: req.body, duplex: 'half' } as RequestInit);
+    const request = new Request(req.url, {
+      method: req.method,
+      headers: req.headers,
+      body: req.body,
+      duplex: 'half',
+    } as RequestInit);
     const res = await fetch(request);
-    return { status: res.status, headers: Object.fromEntries(res.headers), body: res.body ?? undefined };
+    return {
+      status: res.status,
+      headers: Object.fromEntries(res.headers),
+      body: res.body ?? undefined,
+    };
   };
 }
 

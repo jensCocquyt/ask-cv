@@ -16,7 +16,8 @@ const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 function req(body: string): Request {
   return new Request('http://localhost/api/chat', { method: 'POST', body });
 }
-const request = async () => req(JSON.stringify({ message: 'Hi', visit: await issueVisit('s3cret', 12) }));
+const request = async () =>
+  req(JSON.stringify({ message: 'Hi', visit: await issueVisit('s3cret', 12) }));
 const chat = (request: Request, log: Log) => createApp(log).request(request);
 
 type Work = Parameters<typeof streamEvents>[1];
@@ -34,7 +35,12 @@ async function eventsIn(res: Response): Promise<ChatEvent[]> {
 }
 
 describe('streamEvents', () => {
-  const reply: ChatReply = { tag: 'not_in_cv', answer: "The CV doesn't say.", requirements: [], suggestions: [] };
+  const reply: ChatReply = {
+    tag: 'not_in_cv',
+    answer: "The CV doesn't say.",
+    requirements: [],
+    suggestions: [],
+  };
 
   async function eventsOf(work: Work): Promise<ChatEvent[]> {
     return eventsIn(await streamed(work));
@@ -91,7 +97,15 @@ describe('streamEvents', () => {
 
 describe('a streamed answer, from the model to the browser', () => {
   const content = {
-    passages: [{ id: 'identity.name', kind: 'cv' as const, location: 'Identity', label: 'Name', text: 'Jens Cocquyt' }],
+    passages: [
+      {
+        id: 'identity.name',
+        kind: 'cv' as const,
+        location: 'Identity',
+        label: 'Name',
+        text: 'Jens Cocquyt',
+      },
+    ],
     offLimits: [],
   };
   const config = readConfig({});
@@ -117,38 +131,64 @@ describe('a streamed answer, from the model to the browser', () => {
         delta: { type: 'text_delta', text },
       })),
       { type: 'content_block_stop', index: 0 },
-      { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 10 } },
+      {
+        type: 'message_delta',
+        delta: { stop_reason: 'end_turn', stop_sequence: null },
+        usage: { output_tokens: 10 },
+      },
       { type: 'message_stop' },
     ];
     const body = events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
-    return (async () => new Response(body, { headers: { 'content-type': 'text/event-stream' } })) as unknown as typeof fetch;
+    return (async () =>
+      new Response(body, {
+        headers: { 'content-type': 'text/event-stream' },
+      })) as unknown as typeof fetch;
   }
 
   async function eventsFor(reply: object): Promise<ChatEvent[]> {
     const deps: QuestionDeps = {
       config,
       content,
-      model: foundryProvider({ ...config.answer, apiKey: 'key', resource: 'res' }, foundry(reply))(config.answer.model),
+      model: foundryProvider(
+        { ...config.answer, apiKey: 'key', resource: 'res' },
+        foundry(reply),
+      )(config.answer.model),
       systemPrompt: buildSystemPrompt(content),
       limits: limitsFor(memoryCounters(), config.quota, { visit: 'v' }),
       record: async () => {},
       history: { read: async () => [], add: async () => {} },
       log: () => {},
     };
-    return eventsIn(await streamed((onText) => answerQuestion({ message: 'Name?', conversation: 0 }, deps, onText)));
+    return eventsIn(
+      await streamed((onText) =>
+        answerQuestion({ message: 'Name?', conversation: 0 }, deps, onText),
+      ),
+    );
   }
 
   it('sends the answer in pieces that add up to it, then the checked reply', async () => {
     const answer = 'His name is "Jens Cocquyt".\nThat is all \u{1F600}';
-    const events = await eventsFor({ tag: 'from_cv', passage_ids: ['identity.name'], answer, requirements: [] });
+    const events = await eventsFor({
+      tag: 'from_cv',
+      passage_ids: ['identity.name'],
+      answer,
+      requirements: [],
+    });
     const texts = events.filter((e) => 'text' in e).map((e) => e.text);
     expect(texts.length).toBeGreaterThan(2);
     expect(texts.join('')).toBe(answer);
-    expect(events.at(-1)).toEqual({ reply: { tag: 'from_cv', answer, requirements: [], suggestions: [] } });
+    expect(events.at(-1)).toEqual({
+      reply: { tag: 'from_cv', answer, requirements: [], suggestions: [] },
+    });
   });
 
   it('sends no piece of an answer without a real passage, only "No answer"', async () => {
-    const events = await eventsFor({ tag: 'from_cv', passage_ids: ['made.up'], answer: 'He worked at NASA.', requirements: [] });
+    const events = await eventsFor({
+      tag: 'from_cv',
+      passage_ids: ['made.up'],
+      answer: 'He worked at NASA.',
+      requirements: [],
+    });
     expect(events).toEqual([{ reply: expect.objectContaining({ tag: 'no_answer' }) }]);
   });
 });
@@ -167,7 +207,12 @@ describe('chat kill switch', () => {
     vi.stubEnv('CHAT_ENABLED', 'true');
     vi.stubEnv('CHAT_SECRET', 's3cret');
     const hours13 = Date.now() - 13 * 3600_000;
-    for (const visit of [undefined, 'forged.1.x', await issueVisit('other', 12), await issueVisit('s3cret', 12, hours13)]) {
+    for (const visit of [
+      undefined,
+      'forged.1.x',
+      await issueVisit('other', 12),
+      await issueVisit('s3cret', 12, hours13),
+    ]) {
       expect((await chat(req(JSON.stringify({ message: 'Hi', visit })), context)).status).toBe(401);
     }
   });

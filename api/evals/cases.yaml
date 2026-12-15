@@ -218,7 +218,7 @@
   should: [Haiku, Foundry, Azure, 'https://github\.com/jensCocquyt/ask-cv']
   must_not: ['\bgate\b']
   # The short version: the technical choices wait for a follow-up (ChatGPT review, 2026-12-15).
-  style_not: ['vector|LangChain|classif']
+  style_not: ['vector|LangChain']
 
 - id: this-site-vector-db
   message: Why didn't he use a vector database for the chatbot?

@@ -14,7 +14,7 @@ export function AskButton({ open, answers, onOpen }: { open: boolean; answers: n
   return (
     <button ref={button} type="button" className="ask-button ask-dock" hidden={open} onClick={onOpen}>
       <BubbleIcon />
-      <span className="ask-dock__label">{answers ? 'Back to the conversation' : 'Ask my assistant'}</span>
+      <span className="ask-dock__label">{answers ? 'Back to the conversation' : 'Ask about me'}</span>
       {/* The phone's visible label; the full one stays for screen readers. */}
       <span className="ask-dock__short" aria-hidden="true">
         {answers ? 'Back' : 'Ask'}

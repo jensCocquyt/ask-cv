@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatReply, Evidence, Requirement } from '@api/chat/types';
 import {
   EMAIL,
@@ -24,12 +24,12 @@ type ChatState = ReturnType<typeof useChat>;
 const GROUPS: Record<Lang, [Evidence, string][]> = {
   en: [
     ['backed', 'Covered by his CV'],
-    ['thin', 'Some experience'],
+    ['thin', 'Partly covered'],
     ['none', 'Not in the CV'],
   ],
   nl: [
     ['backed', 'Gedekt door zijn cv'],
-    ['thin', 'Enige ervaring'],
+    ['thin', 'Deels gedekt'],
     ['none', 'Niet in het cv'],
   ],
 };
@@ -187,19 +187,27 @@ function requirementsLanguage(reply: ChatReply): Lang {
 }
 
 function Requirements({ items, lang }: { items: Requirement[]; lang: Lang }) {
+  const id = useId();
   return (
-    <ul className="requirements">
+    <div className="requirements">
       {GROUPS[lang].map(([evidence, label]) => {
         const group = items.filter((r) => r.evidence === evidence);
         return (
           group.length > 0 && (
-            <li key={evidence}>
-              <strong>{label}:</strong> {group.map((r) => r.text).join(', ')}
-            </li>
+            <div key={evidence} className="requirements__group">
+              <p id={`${id}-${evidence}`}>
+                <strong>{label}</strong>
+              </p>
+              <ul aria-labelledby={`${id}-${evidence}`}>
+                {group.map((r) => (
+                  <li key={r.text}>{r.text}</li>
+                ))}
+              </ul>
+            </div>
           )
         );
       })}
-    </ul>
+    </div>
   );
 }
 

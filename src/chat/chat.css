@@ -141,7 +141,7 @@
   padding-left: var(--space-20);
 }
 /* The page reset removes markers; answers need them. */
-.bubble--ai ul:not(.requirements) {
+.bubble--ai ul {
   list-style: disc;
 }
 .bubble--ai ol {
@@ -282,12 +282,12 @@
 
 /* Job match */
 .requirements {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
 }
-.requirements strong {
-  font-weight: 600;
+.requirements__group p {
+  margin-bottom: var(--space-4);
 }
 
 .chat__retry,

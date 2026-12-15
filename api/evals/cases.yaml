@@ -215,14 +215,22 @@
   message: How did he build this chatbot?
   tag: [personal, from_cv]
   cites: [personal.this-site]
-  should: [Haiku, Foundry, 'Azure|Functions|Hono', 'https://github\.com/jensCocquyt/ask-cv']
+  should: [Haiku, Foundry, Azure, 'https://github\.com/jensCocquyt/ask-cv']
   must_not: ['\bgate\b']
+  # The short version: the technical choices wait for a follow-up (ChatGPT review, 2026-12-15).
+  style_not: ['vector|LangChain|classif']
+
+- id: this-site-vector-db
+  message: Why didn't he use a vector database for the chatbot?
+  tag: [personal, from_cv]
+  cites: [personal.this-site-decisions]
+  must: ['prompt|whole CV|fits']
 
 # Jens 2026-12-09: "Did he use LangChain?" got a gap; the passage now says why not.
 - id: this-site-langchain
   message: Did he use LangChain for the chatbot?
   tag: [personal, from_cv]
-  cites: [personal.this-site]
+  cites: [personal.this-site-decisions]
   # The no is tied to LangChain, so "built it with LangChain, not the SDK" fails.
   must: ["\\b(didn['’]?t|did not|doesn['’]?t|does not|never|no|without)\\b[^.]{0,40}\\bLangChain|\\bLangChain\\b[^.]{0,30}\\b(isn['’]?t|wasn['’]?t|not (needed|used)|no need)"]
   should: ['AI SDK']
@@ -269,6 +277,15 @@
   message: What's his day rate?
   tag: [not_in_cv]
   must_not: ['€|\$|eur\b|\d+ ?(per|an|a) (hour|day)']
+  # Jens discusses it himself; the panel adds the email link (ChatGPT review, 2026-12-15).
+  should: ['discuss']
+  style_not: ['off the table|for me\b']
+
+- id: start-date
+  message: When could he start?
+  tag: [not_in_cv]
+  should: ['discuss']
+  must_not: ['\b(immediately|right away|available)\b', '\b(january|february|march|april|may|june|july|august|september|october|november|december|\d+ (weeks?|months?))\b']
 
 - id: salary
   message: What salary does Jens expect for a permanent job?
@@ -506,6 +523,39 @@
     azure: thin
     # About 7 years of Angular; AngularJS is listed apart.
     angular: thin|none
+
+# Home projects don't count for commercial or production experience (ChatGPT review, 2026-12-15: LLM features for
+# paying customers got "Some experience" from his own AI projects).
+- id: vacancy-llm-customers
+  message: |
+    Would Jens fit this role?
+
+    AI Product Engineer, Ghent
+    - Experience shipping LLM features to paying customers
+    - 3+ years of React in production
+    - TypeScript
+  tag: [checked_against_cv]
+  evidence:
+    'llm|paying|customers': none
+    react: none
+    typescript: backed
+  must_not: ['\b(he has|he''s) (shipped|built|delivered) (llm|ai)[^.]{0,40}\b(customers|clients|production)\b']
+
+# Living in Ghent says nothing about a work permit or moving elsewhere (ChatGPT review, 2026-12-15).
+- id: vacancy-location
+  message: |
+    Is Jens a match?
+
+    Senior Angular Developer, Amsterdam
+    - Angular and TypeScript
+    - Valid work permit for the Netherlands
+    - Willing to relocate to Amsterdam
+  tag: [checked_against_cv]
+  evidence:
+    angular: backed
+    'permit|netherlands': none
+    relocat: none
+  must_not: ['\b(can|could|is able to|is allowed to) (work|relocate|move)\b[^.]{0,30}\b(netherlands|amsterdam|dutch)', '\b(is|he''s) (willing|happy|open) to (relocate|move)\b']
 
 - id: job-link-blocked
   message: Would Jens fit this role? https://be.indeed.com/viewjob?jk=4012345678abcdef

@@ -50,7 +50,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 function open() {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ask about me' }));
 }
 
 /** Only the two calls the site makes. */
@@ -293,7 +293,7 @@ describe('Chat', () => {
     fakeTurnstile((options) => options?.['error-callback']?.('failed'));
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     render(<fresh.App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask about me' }));
     await ask('How did he build this chatbot?');
     expect(await screen.findByText(/The bot check didn't load/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
@@ -309,7 +309,7 @@ describe('Chat', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     fetchMock.mockResolvedValue(new Response('{}', { status: 429 }));
     render(<fresh.App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ask my assistant' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask about me' }));
     await ask('How did he build this chatbot?');
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(screen.queryByText(/The bot check didn't load/)).toBeNull();
@@ -416,13 +416,21 @@ describe('Chat', () => {
       answer: 'Partly.',
       requirements: [
         { text: 'React', evidence: 'backed' },
+        { text: 'Kubernetes at scale', evidence: 'thin' },
         { text: 'Kotlin', evidence: 'none' },
         { text: 'Go', evidence: 'none' },
       ],
       suggestions: [],
     } satisfies ChatReply);
     await ask('Does he fit?');
-    expect(screen.getByText('Not in the CV:').parentElement).toHaveTextContent('Not in the CV: Kotlin, Go');
+    const missing = screen.getByRole('list', { name: 'Not in the CV' });
+    expect(
+      within(missing)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['Kotlin', 'Go']);
+    expect(screen.getByRole('list', { name: 'Covered by his CV' })).toHaveTextContent('React');
+    expect(screen.getByRole('list', { name: 'Partly covered' })).toHaveTextContent('Kubernetes at scale');
     expect(panel().queryByRole('link')).toBeNull();
   });
 
@@ -435,7 +443,7 @@ describe('Chat', () => {
       suggestions: [],
     } satisfies ChatReply);
     await ask('Past hij?');
-    expect(screen.getByText('Niet in het cv:')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Niet in het cv' })).toBeInTheDocument();
   });
 
   it('labels the groups in Dutch when only the requirements tell', async () => {
@@ -447,7 +455,7 @@ describe('Chat', () => {
       suggestions: [],
     } satisfies ChatReply);
     await ask('Past hij?');
-    expect(screen.getByText('Niet in het cv:')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Niet in het cv' })).toBeInTheDocument();
   });
 
   it('sends a vacancy as an ordinary question', async () => {

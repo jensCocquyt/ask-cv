@@ -20,7 +20,7 @@ function reply(tag: ChatReply['tag'], answer: string, extra: Partial<ChatReply> 
 
 function answerFor(message: string): ChatReply {
   if (/\bfit|vacancy/i.test(message)) {
-    return reply('checked_against_cv', 'A good part of this vacancy is backed by the CV. One requirement has nothing behind it.', {
+    return reply('checked_against_cv', "His Angular and Azure work covers most of this role. Kubernetes doesn't come up in his work.", {
       requirements: [
         { text: 'Angular and TypeScript', evidence: 'backed' },
         { text: 'Azure', evidence: 'backed' },

@@ -51,7 +51,7 @@ describe('cvContent', () => {
 describe('headTags', () => {
   it('fills the description and link preview from the content file, never from text of its own', () => {
     const all = headTags(content);
-    expect(all.find((tag) => tag.tag === 'title')?.children).toBe(content.identity.name);
+    expect(all.find((tag) => tag.tag === 'title')?.children).toBe(`${content.identity.name}, ${content.identity.eyebrow}`);
     const tags = all.map((tag) => (tag.attrs ?? {}) as Record<string, string>);
     expect(tags.find((a) => a.name === 'description')?.content).toBe(content.identity.intro);
     expect(tags.find((a) => a.property === 'og:title')?.content).toContain(content.identity.name);
@@ -72,6 +72,36 @@ describe('headTags', () => {
     expect(find(tags, 'og:image:alt')?.content).toContain(content.identity.name);
     expect(find(tags, 'og:url')?.content).toBe('https://example.org/');
     expect(find(tags, 'canonical')?.href).toBe('https://example.org/');
+  });
+
+  it('describes Jens as a schema.org Person, from the content file', () => {
+    const script = headTags(content, 'https://example.org').find((t) => t.tag === 'script');
+    expect(script?.attrs).toEqual({ type: 'application/ld+json' });
+    const [jobTitle, place] = content.identity.eyebrow.split(' · ');
+    expect(JSON.parse(script!.children as string)).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: content.identity.name,
+      jobTitle,
+      address: { '@type': 'PostalAddress', addressLocality: place },
+      url: 'https://example.org/',
+      sameAs: [content.contact.linkedin, content.contact.github],
+    });
+  });
+
+  it('leaves the address out of the Person data when the eyebrow names no place', () => {
+    const identity = { ...content.identity, eyebrow: 'Full-stack engineer' };
+    const script = headTags({ ...content, identity }).find((t) => t.tag === 'script');
+    const person = JSON.parse(script!.children as string);
+    expect(person.jobTitle).toBe('Full-stack engineer');
+    expect(person).not.toHaveProperty('address');
+  });
+
+  it('keeps content text from closing the Person data script', () => {
+    const identity = { ...content.identity, name: 'Jens</script><script>alert(1)</script>' };
+    const script = headTags({ ...content, identity }).find((t) => t.tag === 'script');
+    expect(script!.children).not.toContain('</script');
+    expect(JSON.parse(script!.children as string).name).toBe(identity.name);
   });
 
   it('refuses to build tags from a draft intro', () => {

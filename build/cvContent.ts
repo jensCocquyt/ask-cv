@@ -43,14 +43,15 @@ export function cvContent(data: Record<string, unknown>) {
 
 export function headTags(data: Record<string, unknown>, siteUrl?: string): HtmlTagDescriptor[] {
   // Through cvContent, so a draft or a field that stays server side can't reach the tags.
-  const { name, eyebrow, intro } = (cvContent(data).identity ?? {}) as Record<string, unknown>;
+  const cv = cvContent(data);
+  const { name, eyebrow, intro } = (cv.identity ?? {}) as Record<string, unknown>;
   if (![name, eyebrow, intro].every((field) => typeof field === 'string')) {
     throw new Error('content.json: identity needs a published name, eyebrow and intro for the head tags');
   }
   const title = `${name}, ${eyebrow}`;
   const meta = (attrs: Record<string, string>): HtmlTagDescriptor => ({ tag: 'meta', attrs, injectTo: 'head' });
   return [
-    { tag: 'title', children: name as string, injectTo: 'head' },
+    { tag: 'title', children: title, injectTo: 'head' },
     meta({ name: 'description', content: intro as string }),
     meta({ property: 'og:type', content: 'profile' }),
     meta({ property: 'og:title', content: title }),
@@ -58,7 +59,29 @@ export function headTags(data: Record<string, unknown>, siteUrl?: string): HtmlT
     // The large card only with the image, which needs SITE_URL.
     meta({ name: 'twitter:card', content: siteUrl ? 'summary_large_image' : 'summary' }),
     ...(siteUrl ? linkTags(siteUrl, title) : []),
+    personData(name as string, eyebrow as string, (cv.contact ?? {}) as Record<string, string>, siteUrl),
   ];
+}
+
+/** schema.org Person for search engines. The eyebrow reads "Job title · Place". */
+function personData(name: string, eyebrow: string, contact: Record<string, string>, siteUrl?: string): HtmlTagDescriptor {
+  const [jobTitle, place] = eyebrow.split(' · ');
+  const person = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name,
+    jobTitle,
+    ...(place && { address: { '@type': 'PostalAddress', addressLocality: place } }),
+    ...(siteUrl && { url: new URL('/', siteUrl).href }),
+    sameAs: [contact.linkedin, contact.github].filter(Boolean),
+  };
+  // Escaped, so no text from the content file can close the script element.
+  return {
+    tag: 'script',
+    attrs: { type: 'application/ld+json' },
+    children: JSON.stringify(person).replace(/</g, '\\u003c'),
+    injectTo: 'head',
+  };
 }
 
 /** Canonical and og: URLs must be absolute, so only with SITE_URL. */

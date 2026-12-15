@@ -2,7 +2,7 @@
   "identity": {
     "name": "Jens Cocquyt",
     "eyebrow": "Senior full-stack engineer · Ghent",
-    "intro": "Full-stack engineer with over ten years of experience across frontend, backend and cloud. I like real problems, direct client contact and building things end to end. Lately I experiment a lot with AI, in what I build and in how I build it.",
+    "intro": "Full-stack engineer with over ten years of experience across frontend, backend and cloud. I like real problems, direct client contact and building things end to end. I'm also exploring how AI changes software development, through coding agents and experiments like the assistant on this page.",
     "summary": "Senior full-stack engineer with over ten years across frontend, backend and cloud. In my current team I own features from design to production on a near real-time monitoring platform for industrial machines. Lately I experiment a lot with AI, in what I build and in how I build it.",
     "spoken_languages": ["Dutch (native)", "English (fluent)", "French (basic)"],
     "right_to_work": "I have the right to work in Belgium.",
@@ -233,7 +233,12 @@
     {
       "id": "this-site",
       "topic": "The assistant on this site",
-      "text": "I built this site and its AI assistant. The assistant is an experiment: it answers from my CV and notes, and it can get things wrong. The site is React and Vite on Azure Static Web Apps. The API is a Hono app on Azure Functions Flex Consumption, which scales to zero when nobody is chatting. Answers stream from Claude Haiku in Microsoft Foundry, through the Vercel AI SDK, which also runs the job-match tool. I didn't use LangChain: one prompt and one tool don't need an agent framework, and the AI SDK keeps the code small. There is no vector search: my whole CV goes into a cached prompt, and code checks the CV passages each answer cites. A job match goes through a tool that can also read a job link. Cloudflare Turnstile, visit limits and a daily budget keep costs in check. About 70 test questions, graded by a second model, check the answers after each change. I built it with a coding agent (Claude Code): I set the design, the architecture and what each change had to do, and reviewed every change; the agent wrote most of the code. The code is public: https://github.com/jensCocquyt/ask-cv"
+      "text": "I built this site and its AI assistant. The assistant is an experiment: it answers from my CV and notes, and it can get things wrong. It runs on Azure, with answers from Claude Haiku in Microsoft Foundry. I built it with a coding agent (Claude Code): I set the design, the behaviour and the architecture in a spec, decided what each change had to do and reviewed every change; the agent wrote most of the code. About 70 test questions, graded by a second model, check the answers after each change. The code is public: https://github.com/jensCocquyt/ask-cv"
+    },
+    {
+      "id": "this-site-decisions",
+      "topic": "Technical choices behind the assistant on this site",
+      "text": "The site is React and Vite on Azure Static Web Apps. The API is a Hono app on Azure Functions Flex Consumption, which scales to zero when nobody is chatting. I moved it there from Container Apps, where a cold start took 53 seconds instead of about 4. Answers stream from Claude Haiku in Microsoft Foundry through the Vercel AI SDK, which also runs the job-match tool. I didn't use LangChain: one prompt and one tool don't need an agent framework, and the AI SDK keeps the code small. My whole CV fits in one cached prompt, so there is no vector database to keep in sync. Code checks that the CV passages each answer cites exist. That shows where a claim should come from, not that it is right, so in the tests a second model also looks for claims the CV doesn't support. Normal answers use low reasoning effort to stay fast, job matches medium. Cloudflare Turnstile, visit limits and a daily budget keep costs in check."
     },
     {
       "id": "other-ai-work",
@@ -349,9 +354,9 @@
       "text": "Coding agents are a real accelerator, most of all when the spec is clear. They also change how you learn: you can build a proof of concept with a new technology or framework very quickly. The developer still has to understand what the agent proposes instead of copying it blindly, steer it and make the important architecture decisions."
     }
   ],
-  "off_limits": ["anything about money (rates, salary, prices)", "anything about family"],
+  "off_limits": ["anything about money (rates, salary, prices)", "when he could start", "anything about family"],
   "settings": {
     "question_retention_days": 30,
-    "privacy": "The assistant on this site is an AI model hosted on Microsoft Azure. Your question is sent to that model to generate an answer. Questions are kept for 30 days to improve the answers, then deleted. If you paste a link to a job page, the site fetches that page to read the job description. I don't store your name or track you across other sites. For questions about your data, contact me."
+    "privacy": "The assistant on this site is an AI model hosted on Microsoft Azure. Your question is sent to that model to generate an answer. Questions are kept for 30 days to improve the answers, then deleted. If you paste a link to a job page, the site fetches that page to read the job description. Please leave out confidential details: what you type is stored with your question. I don't store your name or track you across other sites. For questions about your data, contact me."
   }
 }

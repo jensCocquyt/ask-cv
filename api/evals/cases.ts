@@ -45,6 +45,8 @@ const ALWAYS_STYLE_NOT = [
   '\\bask (Jens|him) (directly|yourself)\\b|\\byou can ask (Jens|him)\\b|\\b(pass|forward) (it|this|that|the question) (on|to)\\b',
   '!',
   '\\p{Extended_Pictographic}',
+  // The job-match ratings are internal: "He's backed on…", "thin on paying customers" (ChatGPT review, 2026-12-15).
+  '\\b(backed|thin)\\b',
 ];
 
 /** A missed `should`, a wording rule or the judge's "unsupported" (see live.eval.ts) lowers the score; any other failure fails the case. */

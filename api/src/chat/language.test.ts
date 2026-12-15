@@ -10,6 +10,7 @@ describe('languageOf', () => {
     // No French: it gets English, also when it has "je" in it.
     expect(languageOf('Je cherche un développeur pour mon équipe, est-ce que Jens serait disponible ?')).toBe('en');
     expect(languageOf('Qui est-il en dehors du travail ?')).toBe('en');
+    expect(languageOf('Welche Programmiersprachen kennt Jens?')).toBe('en');
   });
 
   it('gives no answer for a text with nothing telling in it', () => {
@@ -37,6 +38,24 @@ describe('statedLanguage', () => {
     expect(statedLanguage(vacancy, [])).toBe('nl');
     expect(statedLanguage('What does he do now?', dutch)).toBeNull();
   });
+
+  it('answers a short message in another language in English', () => {
+    expect(statedLanguage('Kannst du bitte Deutsch mit mir sprechen?', dutch)).toBe('en');
+    expect(statedLanguage('Est-ce que vous pouvez parler français ?', [])).toBe('en');
+    // Few telling words, "du" in both French and German: still English.
+    expect(statedLanguage('Hast du Zeit?', [])).toBe('en');
+    expect(statedLanguage('Praat Duits', [])).toBeNull();
+    expect(statedLanguage('Can you answer in French from now on?', [])).toBeNull();
+    // Dutch with words that look German ("der", "das" aren't Dutch, "met" isn't "mit") stays with the prompt.
+    expect(statedLanguage('Spreekt hij ook Duits of Frans?', [])).toBeNull();
+    expect(statedLanguage('Heeft hij met Angular gewerkt?', [])).toBeNull();
+    expect(statedLanguage('Heeft hij noch Java noch Go gebruikt?', [])).toBeNull();
+    expect(statedLanguage('Is hij de man van de klant?', [])).toBeNull();
+    expect(statedLanguage('Hoe zit het met zijn ervaring in de zorg?', [])).toBeNull();
+  });
+
+  it('answers a pasted German vacancy in English', () =>
+    expect(statedLanguage('Wir suchen einen Angular Entwickler mit Erfahrung und Teamgeist', [], true)).toBe('en'));
 
   it('counts a short message as pasted when the caller says so (a job match without a link)', () => {
     expect(statedLanguage('Wij zoeken een Angular developer met ervaring', [], true)).toBe('nl');

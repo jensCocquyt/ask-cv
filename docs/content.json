@@ -150,7 +150,7 @@
     {
       "id": "frontend-react",
       "area": "Frontend",
-      "skills": ["React (home projects)"],
+      "skills": ["React"],
       "used_at": "Home projects and internal tech talks at Codacious, not in client work",
       "course": "EpicReact.dev, Kent C. Dodds's advanced online React course (2022)"
     },

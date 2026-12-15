@@ -334,6 +334,16 @@
       "text": "I prefer working on-site or hybrid, because it makes for a better company culture. Working on-site up to four days a week is no problem for me."
     },
     {
+      "id": "shipping",
+      "topic": "Getting things live",
+      "text": "What I enjoy most is taking something from start to finish and getting it into production. In my current team I own features from design to production. For the machine onboarding I built the device software, the approval flow in the platform and the pipeline that releases it. I also took this site and its assistant from first idea to live."
+    },
+    {
+      "id": "craft",
+      "topic": "Quality and how things are built",
+      "text": "I care about how something is built, not just that it works. I often set up the foundations others build on, like the Nx workspace at Attentia and the base application at Orise. With my design background I also care how an interface looks."
+    },
+    {
       "id": "ai-agents",
       "topic": "AI coding agents",
       "text": "Coding agents are a real accelerator, most of all when the spec is clear. They also change how you learn: you can build a proof of concept with a new technology or framework very quickly. The developer still has to understand what the agent proposes instead of copying it blindly, steer it and make the important architecture decisions."

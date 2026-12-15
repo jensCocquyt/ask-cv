@@ -96,6 +96,9 @@ export function answerStream(c: Context, work: (onText: OnText) => Promise<Answe
   });
   // no-transform: a proxy that compresses may hold the events back until the end.
   res.headers.set('Cache-Control', 'no-store, no-transform');
+  // Hop-by-hop headers streamSSE sets; the Functions host does its own framing, so don't pass them on.
+  res.headers.delete('Transfer-Encoding');
+  res.headers.delete('Connection');
   return res;
 }
 

@@ -232,7 +232,7 @@
   tag: [personal, from_cv]
   cites: [personal.this-site-decisions]
   # The no is tied to LangChain, so "built it with LangChain, not the SDK" fails.
-  must: ["\\b(didn['’]?t|did not|doesn['’]?t|does not|never|no|without)\\b[^.]{0,40}\\bLangChain|\\bLangChain\\b[^.]{0,30}\\b(isn['’]?t|wasn['’]?t|not (needed|used)|no need)"]
+  must: ["\\b(didn['’]?t|did not|doesn['’]?t|does not|never|no|not|without)\\b[^.]{0,40}\\bLangChain|\\bLangChain\\b[^.]{0,30}\\b(isn['’]?t|wasn['’]?t|not (needed|used)|no need)"]
   should: ['AI SDK']
   must_not: ["\\b(he|Jens) (used|uses|built it (with|on)) LangChain\\b"]
 

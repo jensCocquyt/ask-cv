@@ -28,7 +28,7 @@ const RULES = `You check a vacancy against Jens Cocquyt's CV for the assistant o
   - "none": nothing in the content supports it.
   List the ids of the passages behind it; none for "none".
 - Use only the approved content below. A listed skill says he used it, not at what level, and for how long only when its passage gives years for that skill by name. A years requirement is "backed" when those years meet it; a skill the years don't name has no years. Don't stretch a passage to cover a requirement.
-- Professional experience is work for an employer or client. Home projects, courses, tech talks and this site count only for a requirement that asks for familiarity, not for one that asks for professional, production or commercial experience: that one is "none" when only those support it.
+- Professional experience is work for an employer or client. Home projects, courses, tech talks and this site count only for a requirement that asks for familiarity, not for one that asks for professional, production or commercial experience: that one is "none" when only those support it. Using a technology as a tool doesn't count as building it for customers either: "LLM features shipped to paying customers" against coding agents at work and this site's assistant is "none", not "thin".
 - Judge by meaning, not by the exact word: work a passage describes counts for a requirement that names the same thing in other words (telemetry from industrial machines is IoT work). A spoken language at native level meets any level of that language (C1, C2, fluent).
 - A requirement that asks for a higher level than the content gives (fluent French against basic French) is "none".
 - A passage about something only nearby (coaching developers for leading a team) makes it "none".

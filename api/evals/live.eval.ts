@@ -430,13 +430,13 @@ function stepSummary(
     `- Wording: ${total - missed.length}/${total} (${percent(score)}), minimum ${percent(min)}, ${mainScore}`,
     '',
   ];
-  const flagged = [
-    ...[...behaviour].map(([id, b]) => [
+  const flagged: [string, string[]][] = [
+    ...[...behaviour].map(([id, b]): [string, string[]] => [
       `${id} (behaviour${b.onMain ? ', fails on main too' : ''})`,
       b.failures,
     ]),
-    ...missed.map(([id, failures]) => [`${id} (wording)`, failures]),
-  ] as const;
+    ...missed.map(([id, failures]): [string, string[]] => [`${id} (wording)`, failures]),
+  ];
   for (const [title, failures] of flagged) {
     // Longer than any backtick run in an answer, so an answer can't close the fence.
     const longest = Math.max(

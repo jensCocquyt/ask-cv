@@ -10,6 +10,7 @@ describe('languageOf', () => {
     // No French: it gets English, also when it has "je" in it.
     expect(languageOf('Je cherche un développeur pour mon équipe, est-ce que Jens serait disponible ?')).toBe('en');
     expect(languageOf('Qui est-il en dehors du travail ?')).toBe('en');
+    expect(languageOf('Welche Programmiersprachen kennt Jens?')).toBe('en');
   });
 
   it('gives no answer for a text with nothing telling in it', () => {
@@ -36,6 +37,13 @@ describe('statedLanguage', () => {
     const vacancy = 'Wij zoeken een ontwikkelaar die met ons team aan het platform werkt. '.repeat(10);
     expect(statedLanguage(vacancy, [])).toBe('nl');
     expect(statedLanguage('What does he do now?', dutch)).toBeNull();
+  });
+
+  it('answers a short message in another language in English', () => {
+    expect(statedLanguage('Kannst du bitte Deutsch mit mir sprechen?', dutch)).toBe('en');
+    expect(statedLanguage('Est-ce que vous pouvez parler français ?', [])).toBe('en');
+    expect(statedLanguage('Praat Duits', [])).toBeNull();
+    expect(statedLanguage('Can you answer in French from now on?', [])).toBeNull();
   });
 
   it('counts a short message as pasted when the caller says so (a job match without a link)', () => {

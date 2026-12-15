@@ -59,7 +59,7 @@ export function headTags(data: Record<string, unknown>, siteUrl?: string): HtmlT
     // The large card only with the image, which needs SITE_URL.
     meta({ name: 'twitter:card', content: siteUrl ? 'summary_large_image' : 'summary' }),
     ...(siteUrl ? linkTags(siteUrl, title) : []),
-    personData(name as string, eyebrow as string, cv.contact as Record<string, string>, siteUrl),
+    personData(name as string, eyebrow as string, (cv.contact ?? {}) as Record<string, string>, siteUrl),
   ];
 }
 

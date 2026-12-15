@@ -12,6 +12,12 @@ on:
       - api/src/chat/jobfit.ts
       - api/src/chat/jobpage.ts
       - api/src/chat/config.ts
+      - api/src/chat/ground.ts
+      - api/src/chat/history.ts
+      - api/src/chat/html.ts
+      - api/src/chat/jobtool.ts
+      - api/src/chat/language.ts
+      - api/src/chat/links.ts
       - api/evals/**
       - docs/content.json
       - .github/workflows/eval.yml

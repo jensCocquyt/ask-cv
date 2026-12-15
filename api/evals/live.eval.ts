@@ -437,8 +437,15 @@ function stepSummary(
     ]),
     ...missed.map(([id, failures]) => [`${id} (wording)`, failures]),
   ] as const;
-  for (const [title, failures] of flagged)
-    lines.push(`<details><summary>${title}</summary>`, '', '```', ...failures, '```', '</details>');
+  for (const [title, failures] of flagged) {
+    // Longer than any backtick run in an answer, so an answer can't close the fence.
+    const longest = Math.max(
+      0,
+      ...failures.flatMap((f) => f.match(/`+/g) ?? []).map((m) => m.length),
+    );
+    const fence = '`'.repeat(Math.max(3, longest + 1));
+    lines.push(`<details><summary>${title}</summary>`, '', fence, ...failures, fence, '</details>');
+  }
   return `${lines.join('\n')}\n`;
 }
 

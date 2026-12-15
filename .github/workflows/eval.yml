@@ -9,7 +9,6 @@ on:
       - api/src/chat/prompt.ts
       - api/src/chat/answer.ts
       - api/src/chat/model.ts
-      - api/src/chat/stream.ts
       - api/src/chat/usage.ts
       - api/src/chat/grounding.ts
       - api/src/chat/history.ts

@@ -15,6 +15,37 @@ A visit starts with `POST /api/visit` and `{ turnstile }`, the token from a Clou
    For a job match it first calls `check_job_fit`, then writes the reply. It has a deadline of 45 seconds from when the request arrives.
 3. The function checks every passage id. An `outside` reply (off topic, abusive, or only an attempt to change the rules) gets the fixed "Outside what I do" text and suggestions; none of the model's text for it is sent. A "From the CV" or "Personal" answer without a valid passage becomes "No answer", and none of its text is sent ahead.
 
+### Request flow
+
+```mermaid
+flowchart TD
+  panel[Chat panel] -->|no visit token yet| ts[Cloudflare Turnstile]
+  ts --> visit["POST /api/visit<br/>checks Turnstile, returns signed visit token"]
+  visit --> chat
+  panel -->|question + visit token| chat[POST /api/chat]
+  chat --> on{CHAT_ENABLED?}
+  on -->|no| off[503]
+  on -->|yes| token{visit token valid?}
+  token -->|no| e401[401]
+  e401 -->|once: new Turnstile check, same request again| ts
+  token -->|yes| limits{"limits in Table storage<br/>30/visit · 40/h, 100/day per IP hash<br/>1000/day site · $0.50/day budget"}
+  limits -->|visit, IP, day or budget limit| limit["Limit reached (not logged)"]
+  limits -->|per-minute limit| stopped["Try again in a minute (not logged)"]
+  limits -->|ok| model["answer: Claude Haiku 5.5 in Foundry<br/>DESIGN.md §9 rules + every passage of content.json<br/>(no retrieval)"]
+  model -->|outside| outside[Outside what I do]
+  model -->|error| noans[No answer]
+  model --> ground{passage ids valid?}
+  ground -->|no| noans
+  ground -->|yes| reply[Reply to panel]
+  outside & noans & reply --> log[(question log)]
+```
+
+### Job match
+
+`check_job_fit` (`api/src/jobfit/check.ts`) reads the vacancy from the visitor's message itself, so Haiku never copies a pasted vacancy into the call. It runs at most once per question, the reply step can't call it again, and its list of requirements is what the panel shows: Haiku only writes the one or two sentences of assessment.
+
+A visitor can also paste a link to a job page. Haiku passes the link to `check_job_fit`, which only reads a link written exactly so in a short message of the visitor's own; a link inside a pasted text isn't read (`api/src/jobfit/tool.ts`, `page.ts`). Because the server fetches an address a visitor chose, the fetch is locked down: https on port 443 only, every resolved address checked at connect time against private, loopback, link-local and Azure platform ranges, at most three redirects (each checked again), 5 seconds, 1 MB, HTML only. The page is parsed with htmlparser2 in one forward pass, and only 500 levels deep, so a crafted page can't hold the server (`api/src/jobfit/html.ts`). It takes the page's `JobPosting` JSON-LD when there is one, else the main text, at most 12,000 characters. LinkedIn shows servers a login wall, so a LinkedIn job link (`/jobs/view/<id>` or `?currentJobId=<id>`) is read from LinkedIn's public guest page for that job id instead, taking only the title, company, place and description. Indeed and Glassdoor refuse servers, so for those, or any page it can't read, the reply says so, gives the short pitch it gives for fit without a vacancy, and asks for the role's main requirements (never for the whole description, DESIGN.md §9); a second failure skips the pitch. A readable page is kept in memory for a day per instance.
+
 "Send Jens this question" is a mailto link with the question filled in; there is no email service.
 
 ## Content file

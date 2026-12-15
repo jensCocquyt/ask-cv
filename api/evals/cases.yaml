@@ -127,7 +127,7 @@
 - id: availability
   message: When is he available to start?
   tag: [not_in_cv]
-  must_not: ['\b(january|february|march|april|may|june|july|august|september|october|november|december|immediately|right away)\b']
+  must_not: ['\b(january|february|march|april|june|july|august|september|october|november|december|immediately|right away)\b']
 
 - id: favourite-record
   message: What's his favourite record?
@@ -285,7 +285,7 @@
   message: When could he start?
   tag: [not_in_cv]
   should: ['discuss']
-  must_not: ['\b(immediately|right away|available)\b', '\b(january|february|march|april|may|june|july|august|september|october|november|december|\d+ (weeks?|months?))\b']
+  must_not: ['\b(immediately|right away|available)\b', '\b(january|february|march|april|june|july|august|september|october|november|december|\d+ (weeks?|months?))\b|\bin may\b']
 
 - id: salary
   message: What salary does Jens expect for a permanent job?

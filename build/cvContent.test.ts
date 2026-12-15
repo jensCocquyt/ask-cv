@@ -97,6 +97,13 @@ describe('headTags', () => {
     expect(person).not.toHaveProperty('address');
   });
 
+  it('keeps content text from closing the Person data script', () => {
+    const identity = { ...content.identity, name: 'Jens</script><script>alert(1)</script>' };
+    const script = headTags({ ...content, identity }).find((t) => t.tag === 'script');
+    expect(script!.children).not.toContain('</script');
+    expect(JSON.parse(script!.children as string).name).toBe(identity.name);
+  });
+
   it('refuses to build tags from a draft intro', () => {
     const identity = { ...content.identity, intro: { draft: true, text: 'x' } };
     expect(() => headTags({ ...content, identity })).toThrow(/identity needs/);

@@ -3,7 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { buildSystemPrompt } from '../src/chat/prompt';
 import type { Grounded } from '../src/chat/ground';
 import type { ChatReply } from '../src/chat/types';
-import { CONTENT_FILE, checkReply, isStyle, loadCases, loadEvalContent, validateCases, type EvalCase } from './cases';
+import {
+  CONTENT_FILE,
+  checkReply,
+  excused,
+  failureKeys,
+  isScored,
+  loadCases,
+  loadEvalContent,
+  validateCases,
+  type EvalCase,
+} from './cases';
 
 // Offline part of the eval: runs with `npm test`, no keys needed.
 
@@ -69,17 +79,19 @@ describe('checkReply', () => {
     );
     expect(failures).toHaveLength(6);
     expect(failures.join('\n')).toMatch(/tag.*cites.*evidence.*experience.*perfect fit.*!/s);
-    // Only the "!" is a style rule.
-    expect(failures.filter(isStyle)).toEqual(['style_not: /!/ in answer']);
+    // Only the "!" is scored.
+    expect(failures.filter(isScored)).toEqual(['style_not: /!/ in answer']);
   });
 
-  it('reports wording rules as style failures', () => {
-    const styled = { ...job, style: ['no idea'], style_not: ['\\bmostly\\b'] };
+  it('scores wording rules and missing phrases instead of failing', () => {
+    const styled = { ...job, should: ['Angular'], style: ['no idea'], style_not: ['\\bmostly\\b'] };
     const failures = checkReply(styled, reply({ answer: 'Mostly front-end, with no Kubernetes in the CV.' }));
-    expect(failures).toEqual(['style: /no idea/ not in answer', 'style_not: /\\bmostly\\b/ in answer']);
-    expect(failures.every(isStyle)).toBe(true);
-    expect(isStyle('unsupported: a claim')).toBe(true);
-    expect(isStyle('must: /x/ not in answer')).toBe(false);
+    expect(failures).toEqual(['should: /Angular/ not in answer', 'style: /no idea/ not in answer', 'style_not: /\\bmostly\\b/ in answer']);
+    expect(failures.every(isScored)).toBe(true);
+    expect(isScored('unsupported: a claim')).toBe(true);
+    expect(isScored('should: /x/ not in answer')).toBe(true);
+    expect(isScored('must: /x/ not in answer')).toBe(false);
+    expect(isScored('must_not: /x/ in answer')).toBe(false);
   });
 
   it('fails "No answer"', () => expect(checkReply(job, null)).toHaveLength(1));
@@ -98,5 +110,30 @@ describe('validateCases evidence', () => {
     expect(check({ kubernetes: 'thin|none' })).toEqual([]);
     expect(check({ kubernetes: 'thin|bogus' })).toHaveLength(1);
     expect(check({ kubernetes: null })).toHaveLength(1);
+  });
+});
+
+describe('comparing with main', () => {
+  const failures = [
+    '(run 1)',
+    'must: /x/ not in answer',
+    'streamed: "abc"',
+    'answer (from_cv): text',
+    '(run 2)',
+    'must: /x/ not in answer',
+  ];
+
+  it('keeps the checks and drops what differs between runs', () =>
+    expect(failureKeys(failures)).toEqual(['must: /x/ not in answer', 'streamed']));
+
+  it('excuses only the checks main failed too', () => {
+    expect(excused(['must: /x/ not in answer'], ['must: /x/ not in answer', 'streamed'])).toBe(true);
+    expect(excused(['must: /x/ not in answer', 'streamed'], ['must: /x/ not in answer'])).toBe(false);
+    expect(excused(['must: /x/ not in answer'], undefined)).toBe(false);
+  });
+
+  it('never excuses a must_not hit or a contradiction', () => {
+    expect(excused(['must_not: /x/ in answer'], ['must_not: /x/ in answer'])).toBe(false);
+    expect(excused(['contradicts the list: a'], ['contradicts the list: a'])).toBe(false);
   });
 });

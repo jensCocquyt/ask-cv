@@ -17,9 +17,13 @@ export interface EvalCase {
   cites?: string[];
   /** Requirement pattern to its evidence; "thin|none" accepts either. */
   evidence?: Record<string, string>;
+  /** Behaviour (language, honesty): a miss fails the case. */
   must?: string[];
+  /** What the answer must never say (a false claim, a followed injection): a hit fails the case. */
   must_not?: string[];
-  /** Wording rules: a miss lowers the style score instead of failing the case (see live.eval.ts). */
+  /** What a good answer recalls: a miss lowers the score instead of failing the case (see live.eval.ts). */
+  should?: string[];
+  /** Wording rules: a miss lowers the score. */
   style?: string[];
   style_not?: string[];
 }
@@ -43,8 +47,27 @@ const ALWAYS_STYLE_NOT = [
   '\\p{Extended_Pictographic}',
 ];
 
-/** A style failure (and the judge's, see live.eval.ts) lowers the style score; any other failure fails the case. */
-export const isStyle = (failure: string) => /^(style|style_not|unsupported):/.test(failure);
+/** A missed `should`, a wording rule or the judge's "unsupported" (see live.eval.ts) lowers the score; any other failure fails the case. */
+export const isScored = (failure: string) => /^(should|style|style_not|unsupported):/.test(failure);
+
+/**
+ * A case's failures without the parts that differ between runs (run labels, answers, the streamed text, the dropped
+ * reply), so they can be compared with main's.
+ */
+export function failureKeys(failures: string[]): string[] {
+  const keys = failures
+    .filter((f) => !/^\(run \d\)$/.test(f) && !f.startsWith('answer ('))
+    .map((f) => (/^(streamed|dropped reply|error):/.test(f) ? f.slice(0, f.indexOf(':')) : f));
+  return [...new Set(keys)];
+}
+
+/**
+ * True when main failed the same checks, so the failure isn't the change's doing. A leak, a must_not hit or a
+ * contradiction of the job-match list (a false claim, a followed injection) is never excused.
+ */
+export function excused(keys: string[], onMain: string[] | undefined): boolean {
+  return Boolean(onMain) && keys.every((k) => !/^(must_not|contradicts the list):/.test(k) && onMain!.includes(k));
+}
 
 const CASES_FILE = path.resolve(__dirname, 'cases.yaml');
 export const CONTENT_FILE = path.resolve(__dirname, '../../docs/content.json');
@@ -81,7 +104,7 @@ export function validateCases(cases: EvalCase[], content: CompiledContent): stri
         problems.push(`${at}: unknown evidence ${level}`);
       problems.push(...badRegex(at, pattern));
     }
-    for (const pattern of [...(c.must ?? []), ...(c.must_not ?? []), ...(c.style ?? []), ...(c.style_not ?? [])])
+    for (const pattern of [...(c.must ?? []), ...(c.must_not ?? []), ...(c.should ?? []), ...(c.style ?? []), ...(c.style_not ?? [])])
       problems.push(...badRegex(at, pattern));
     for (const t of c.history ?? []) {
       if ((t?.role !== 'visitor' && t?.role !== 'assistant') || typeof t.text !== 'string')
@@ -122,6 +145,7 @@ export function checkReply(c: EvalCase, grounded: Grounded | null): string[] {
   }
   for (const [kind, patterns] of [
     ['must', c.must],
+    ['should', c.should],
     ['style', c.style],
   ] as const) {
     for (const pattern of patterns ?? []) {

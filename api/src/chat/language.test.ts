@@ -44,7 +44,13 @@ describe('statedLanguage', () => {
     expect(statedLanguage('Est-ce que vous pouvez parler français ?', [])).toBe('en');
     expect(statedLanguage('Praat Duits', [])).toBeNull();
     expect(statedLanguage('Can you answer in French from now on?', [])).toBeNull();
+    // Dutch with words that look German ("der", "das" aren't Dutch, "met" isn't "mit") stays with the prompt.
+    expect(statedLanguage('Spreekt hij ook Duits of Frans?', [])).toBeNull();
+    expect(statedLanguage('Heeft hij met Angular gewerkt?', [])).toBeNull();
   });
+
+  it('answers a pasted German vacancy in English', () =>
+    expect(statedLanguage('Wir suchen einen Angular Entwickler mit Erfahrung und Teamgeist', [], true)).toBe('en'));
 
   it('counts a short message as pasted when the caller says so (a job match without a link)', () => {
     expect(statedLanguage('Wij zoeken een Angular developer met ervaring', [], true)).toBe('nl');

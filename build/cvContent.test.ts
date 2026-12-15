@@ -77,15 +77,24 @@ describe('headTags', () => {
   it('describes Jens as a schema.org Person, from the content file', () => {
     const script = headTags(content, 'https://example.org').find((t) => t.tag === 'script');
     expect(script?.attrs).toEqual({ type: 'application/ld+json' });
+    const [jobTitle, place] = content.identity.eyebrow.split(' · ');
     expect(JSON.parse(script!.children as string)).toEqual({
       '@context': 'https://schema.org',
       '@type': 'Person',
       name: content.identity.name,
-      jobTitle: 'Senior full-stack engineer',
-      address: { '@type': 'PostalAddress', addressLocality: 'Ghent' },
+      jobTitle,
+      address: { '@type': 'PostalAddress', addressLocality: place },
       url: 'https://example.org/',
       sameAs: [content.contact.linkedin, content.contact.github],
     });
+  });
+
+  it('leaves the address out of the Person data when the eyebrow names no place', () => {
+    const identity = { ...content.identity, eyebrow: 'Full-stack engineer' };
+    const script = headTags({ ...content, identity }).find((t) => t.tag === 'script');
+    const person = JSON.parse(script!.children as string);
+    expect(person.jobTitle).toBe('Full-stack engineer');
+    expect(person).not.toHaveProperty('address');
   });
 
   it('refuses to build tags from a draft intro', () => {

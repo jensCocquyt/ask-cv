@@ -416,6 +416,7 @@ describe('Chat', () => {
       answer: 'Partly.',
       requirements: [
         { text: 'React', evidence: 'backed' },
+        { text: 'Kubernetes at scale', evidence: 'thin' },
         { text: 'Kotlin', evidence: 'none' },
         { text: 'Go', evidence: 'none' },
       ],
@@ -429,6 +430,7 @@ describe('Chat', () => {
         .map((li) => li.textContent),
     ).toEqual(['Kotlin', 'Go']);
     expect(screen.getByRole('list', { name: 'Covered by his CV' })).toHaveTextContent('React');
+    expect(screen.getByRole('list', { name: 'Partly covered' })).toHaveTextContent('Kubernetes at scale');
     expect(panel().queryByRole('link')).toBeNull();
   });
 

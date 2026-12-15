@@ -47,6 +47,9 @@ describe('statedLanguage', () => {
     // Dutch with words that look German ("der", "das" aren't Dutch, "met" isn't "mit") stays with the prompt.
     expect(statedLanguage('Spreekt hij ook Duits of Frans?', [])).toBeNull();
     expect(statedLanguage('Heeft hij met Angular gewerkt?', [])).toBeNull();
+    expect(statedLanguage('Heeft hij noch Java noch Go gebruikt?', [])).toBeNull();
+    expect(statedLanguage('Is hij de man van de klant?', [])).toBeNull();
+    expect(statedLanguage('Hoe zit het met zijn ervaring in de zorg?', [])).toBeNull();
   });
 
   it('answers a pasted German vacancy in English', () =>

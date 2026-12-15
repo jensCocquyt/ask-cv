@@ -43,6 +43,7 @@ describe('answerStream', () => {
     const res = await streamed(async () => ({ reply, saved: undefined }));
     expect(res.headers.get('Content-Type')).toBe('text/event-stream');
     expect(res.headers.get('Cache-Control')).toBe('no-store, no-transform');
+    expect(res.headers.has('Transfer-Encoding') || res.headers.has('Connection')).toBe(false);
     expect(await res.text()).toBe(`data: ${JSON.stringify({ reply })}\n\n`);
   });
 

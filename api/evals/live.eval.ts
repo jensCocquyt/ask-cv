@@ -176,7 +176,7 @@ function summary(label: string, rows: typeof timings): string {
 
 /** Lowest share of cases that must pass their scored checks, whatever main scored. */
 const SCORE_MIN = share(env.EVAL_SCORE_MIN, 0.9);
-/** How far a run may score below main: about 6 cases in 72. Runs of the same code scored 94 to 100% (2026-12-15). */
+/** How far a run may score below main: about 6 cases in 72, the spread between runs of the same code. */
 const SCORE_SLACK = share(env.EVAL_SCORE_SLACK, 0.08);
 
 /** A share from 0 to 1; anything else (empty, a typo) keeps the default. */

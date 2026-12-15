@@ -478,6 +478,21 @@
     french: none
     kubernetes: none
 
+# Soft requirements rest on opinions.shipping and opinions.craft (Jens, 2026-12-15).
+- id: vacancy-drive-craft
+  message: |
+    Would Jens fit this role?
+
+    Senior Software Engineer, Ghent
+    - Driven to ship results
+    - Passion for craft and technical excellence
+    - TypeScript
+  tag: [checked_against_cv]
+  evidence:
+    ship: backed|thin
+    craft|excellence: backed|thin
+    typescript: backed
+
 # Years per skill come from content.json, not a sum the model makes (site review, 2026-12-08).
 - id: vacancy-years
   message: |

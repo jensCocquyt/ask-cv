@@ -1,11 +1,25 @@
 import { useState } from 'react';
 import { AskButton } from './chat/AskButton';
 import { ChatPanel } from './chat/ChatPanel';
+import { chatEnabled } from './chat/enabled';
 import { useChat } from './chat/useChat';
 import { content } from './content';
 import { Cv } from './Cv';
 
 export function App() {
+  if (!chatEnabled()) {
+    return (
+      <div className="layout" data-chat="off">
+        <div className="layout__page">
+          <Page />
+        </div>
+      </div>
+    );
+  }
+  return <AppWithChat />;
+}
+
+function AppWithChat() {
   const chat = useChat();
   const [open, setOpen] = useState(false);
   const answers = chat.visit.messages.filter((m) => m.role === 'assistant').length;

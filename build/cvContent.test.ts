@@ -42,6 +42,21 @@ describe('cvContent', () => {
     expect(identity).not.toHaveProperty('right_to_work');
   });
 
+  it('swaps the intro for intro_without_chat when the chat is off, and ships only one', () => {
+    const on = cvContent(content) as { identity: Record<string, unknown> };
+    const off = cvContent(content, false) as { identity: Record<string, unknown> };
+    expect(on.identity.intro).toBe(content.identity.intro);
+    expect(off.identity.intro).toBe(content.identity.intro_without_chat);
+    expect(on.identity).not.toHaveProperty('intro_without_chat');
+    expect(off.identity).not.toHaveProperty('intro_without_chat');
+  });
+
+  it('keeps both intros the same up to the last sentence', () => {
+    const opening = (intro: string) => intro.slice(0, intro.lastIndexOf('. ') + 1);
+    expect(opening(content.identity.intro_without_chat)).toBe(opening(content.identity.intro));
+    expect(content.identity.intro_without_chat).not.toBe(content.identity.intro);
+  });
+
   it('exposes no contact field beyond email, LinkedIn and GitHub', () => {
     const { contact } = cvContent(content) as { contact: object };
     expect(Object.keys(contact).sort()).toEqual(['call_to_action', 'email', 'github', 'linkedin']);
@@ -102,6 +117,11 @@ describe('headTags', () => {
     const script = headTags({ ...content, identity }).find((t) => t.tag === 'script');
     expect(script!.children).not.toContain('</script');
     expect(JSON.parse(script!.children as string).name).toBe(identity.name);
+  });
+
+  it('describes the page with the intro that is shown', () => {
+    const description = (tags: ReturnType<typeof headTags>) => tags.find((t) => t.attrs?.name === 'description')?.attrs?.content;
+    expect(description(headTags(content, undefined, false))).toBe(content.identity.intro_without_chat);
   });
 
   it('refuses to build tags from a draft intro', () => {

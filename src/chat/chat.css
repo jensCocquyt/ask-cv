@@ -10,6 +10,12 @@
   min-width: 0;
 }
 
+/* Chat off: no Ask button to keep clear of. */
+.layout[data-chat='off'] {
+  --ask-clearance: var(--space-48);
+  --ask-clearance-phone: var(--space-48);
+}
+
 /* Ask button: fixed in the window's bottom-right corner. */
 .ask-dock {
   position: fixed;

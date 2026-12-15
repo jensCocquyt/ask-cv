@@ -2,7 +2,7 @@ import { MockLanguageModelV4 } from 'ai/test';
 import { describe, expect, it } from 'vitest';
 import { readConfig } from '../config';
 import type { CompiledContent } from '../chat/content';
-import { jobFitCheck } from './check';
+import { checkJobFit } from './check';
 
 const content: CompiledContent = {
   passages: [
@@ -31,10 +31,10 @@ const answered = (async () => ({
   warnings: [],
 })) as unknown as MockLanguageModelV4['doGenerate'];
 
-describe('jobFitCheck', () => {
+describe('checkJobFit', () => {
   it('lists the requirements against the CV and work passages only', async () => {
     const mock = model(answered);
-    const out = await jobFitCheck(mock, config, content)('<visitor_message>Real-time, please.</visitor_message>');
+    const out = await checkJobFit({ model: mock, config, content, vacancy: '<visitor_message>Real-time, please.</visitor_message>' });
     expect(out).toEqual({ requirements, usage: { input_tokens: 50, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 20 } });
     const prompt = JSON.stringify(mock.doGenerateCalls[0].prompt);
     expect(prompt).toContain('experience.orise.what-you-built');
@@ -49,7 +49,7 @@ describe('jobFitCheck', () => {
       usage: { inputTokens: { total: 5000, noCache: 200, cacheRead: 4800, cacheWrite: 0 }, outputTokens: { total: 20 } },
     })) as unknown as MockLanguageModelV4['doGenerate'];
     const mock = model(cached);
-    const out = await jobFitCheck(mock, config, content)('A vacancy.');
+    const out = await checkJobFit({ model: mock, config, content, vacancy: 'A vacancy.' });
     expect(out.usage).toEqual({ input_tokens: 5000, cached_input_tokens: 4800, cache_write_tokens: 0, output_tokens: 20 });
     expect(mock.doGenerateCalls[0].prompt[0]).toMatchObject({
       role: 'system',
@@ -58,13 +58,14 @@ describe('jobFitCheck', () => {
   });
 
   it('gives no list, the reason and the most it may cost when the call fails', async () => {
-    const out = await jobFitCheck(
-      model(async () => {
+    const out = await checkJobFit({
+      model: model(async () => {
         throw new Error('401 Unauthorized');
       }),
       config,
       content,
-    )('A vacancy.');
+      vacancy: 'A vacancy.',
+    });
     expect(out.requirements).toBeNull();
     expect(out.error).toContain('401 Unauthorized');
     expect(out.usage.output_tokens).toBe(config.maxTokens);
@@ -76,7 +77,7 @@ describe('jobFitCheck', () => {
         abortSignal?.addEventListener('abort', () => reject(abortSignal.reason)),
       )) as unknown as MockLanguageModelV4['doGenerate'];
     const started = Date.now();
-    const out = await jobFitCheck(model(hang), config, content, 50)('A vacancy.');
+    const out = await checkJobFit({ model: model(hang), config, content, vacancy: 'A vacancy.', timeoutMs: 50 });
     expect(out.requirements).toBeNull();
     expect(Date.now() - started).toBeLessThan(2000);
   });

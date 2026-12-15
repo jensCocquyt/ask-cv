@@ -1,15 +1,16 @@
 import { Hono } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { foundryAnswerModel } from '../chat/answer';
+import { createApp } from '../app';
+import { limitsFor } from '../chat/limits';
+import { foundryProvider } from '../chat/model';
+import { buildSystemPrompt } from '../chat/prompt';
+import { answerQuestion, type QuestionDeps } from '../chat/question';
+import type { ChatEvent, ChatReply } from '../chat/types';
 import { readConfig } from '../config';
-import { answerQuestion, type ChatDeps } from '../chat/question';
-import { quota } from '../chat/limits';
+import type { Log } from '../log';
 import { memoryCounters } from '../storage/tables';
 import { issueVisit } from '../visit/token';
-import type { ChatEvent, ChatReply } from '../chat/types';
-import { answerStream } from './chat';
-import type { Log } from '../http/middleware';
-import { createApp } from '../app';
+import { streamEvents } from './chat';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 function req(body: string): Request {
@@ -18,10 +19,10 @@ function req(body: string): Request {
 const request = async () => req(JSON.stringify({ message: 'Hi', visit: await issueVisit('s3cret', 12) }));
 const chat = (request: Request, log: Log) => createApp(log).request(request);
 
-type Work = Parameters<typeof answerStream>[1];
+type Work = Parameters<typeof streamEvents>[1];
 
 function streamed(work: Work) {
-  return new Hono().get('/', (c) => answerStream(c, work, context)).request('/');
+  return new Hono().get('/', (c) => streamEvents(c, work, context)).request('/');
 }
 
 async function eventsIn(res: Response): Promise<ChatEvent[]> {
@@ -32,7 +33,7 @@ async function eventsIn(res: Response): Promise<ChatEvent[]> {
     .map((event) => JSON.parse(event.replace(/^data: /, '')));
 }
 
-describe('answerStream', () => {
+describe('streamEvents', () => {
   const reply: ChatReply = { tag: 'not_in_cv', answer: "The CV doesn't say.", requirements: [], suggestions: [] };
 
   async function eventsOf(work: Work): Promise<ChatEvent[]> {
@@ -124,11 +125,12 @@ describe('a streamed answer, from the model to the browser', () => {
   }
 
   async function eventsFor(reply: object): Promise<ChatEvent[]> {
-    const deps: ChatDeps = {
+    const deps: QuestionDeps = {
       config,
       content,
-      answer: foundryAnswerModel({ ...config.answer, apiKey: 'key', resource: 'res' }, content, foundry(reply)),
-      quota: quota(memoryCounters(), config.quota, { visit: 'v' }),
+      model: foundryProvider({ ...config.answer, apiKey: 'key', resource: 'res' }, foundry(reply))(config.answer.model),
+      systemPrompt: buildSystemPrompt(content),
+      limits: limitsFor(memoryCounters(), config.quota, { visit: 'v' }),
       record: async () => {},
       history: { read: async () => [], add: async () => {} },
       log: () => {},

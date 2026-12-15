@@ -1,5 +1,5 @@
 import { TableClient, type TableEntityResult } from '@azure/data-tables';
-import { azureCredential } from '../chat/identity';
+import { azureCredential } from '../identity';
 
 export interface Counters {
   /** False when it would pass max. */

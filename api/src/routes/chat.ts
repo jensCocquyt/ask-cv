@@ -1,99 +1,60 @@
 import type { Context } from 'hono';
-import { streamSSE } from 'hono/streaming';
-import { foundryAnswerModel } from '../chat/answer';
-import { loggedFetch } from '../chat/usage';
-import { requiredConfig } from '../config';
-import { loadContent } from '../chat/content';
-import { buildSystemPrompt } from '../chat/prompt';
-import {
-  answerQuestion,
-  noAnswer,
-  parseRequest,
-  questionDeadline,
-  type Answered,
-  type Asked,
-  type ChatDeps,
-  type OnText,
-} from '../chat/question';
+import { streamSSE, type SSEStreamingApi } from 'hono/streaming';
+import { answerQuestion, questionDeadline, type QuestionDeps } from '../chat/question';
+import { limitsFor } from '../chat/limits';
 import { tableHistory } from '../chat/history';
+import { noAnswer } from '../chat/replies';
+import { readChatRequest } from '../chat/request';
+import { chatServices } from '../chat/services';
+import type { ChatEvent, ChatReply } from '../chat/types';
+import { hashIp, ipOf } from '../http/ip';
+import type { Env } from '../http/middleware';
+import type { Log } from '../log';
 import { questionLog } from '../storage/questions';
-import { quota } from '../chat/limits';
-import type { TableClient } from '@azure/data-tables';
-import { openTable, tableCounters, type Counters } from '../storage/tables';
-import type { ChatEvent } from '../chat/types';
-import { hashIp } from '../visit/token';
-import { ipOf, jsonLog, once, type Env, type Log } from '../http/middleware';
 
-// Old rows are purged by the nightly workflow (purge-questions.yml).
+// POST /api/chat: { visit, message, conversation? } → server-sent events: answer text as it is written, then the reply.
 
-type Ready = Omit<ChatDeps, 'log' | 'quota' | 'record' | 'history'> & {
-  counters: Counters;
-  questions: TableClient;
-  turns: TableClient;
-  secret: string;
-};
-
-/** A missing setting or content.json throws here. */
-async function build(): Promise<Ready> {
-  const config = requiredConfig('storage', 'secret');
-  const content = loadContent();
-  const { storage } = config;
-  const [counters, questions, turns] = await Promise.all(['counters', 'questions', 'turns'].map((name) => openTable(storage, name)));
-  return {
-    config,
-    content,
-    systemChars: buildSystemPrompt(content).length,
-    answer: foundryAnswerModel(config.answer, content, loggedFetch(jsonLog.warn)),
-    counters: tableCounters(counters),
-    questions,
-    turns,
-    secret: config.secret,
-  };
-}
-
-const ready = once(build);
+/** Well above the largest valid request, far below anything abusive. */
+export const MAX_CHAT_BYTES = 128 * 1024;
 
 export async function chat(c: Context<Env>): Promise<Response> {
   const { visit, log, startedAt } = c.var;
-  const deps = await ready();
-  let request: Asked;
-  try {
-    request = parseRequest(c.get('body'), deps.config.limits);
-  } catch (err) {
-    return c.json({ error: (err as Error).message }, 400);
-  }
+  const services = await chatServices();
+  const input = readChatRequest(c.var.body, services.config.limits);
 
   const ip = ipOf(c);
-  const visitor = { visit, ipHash: ip && hashIp(ip, deps.secret) };
-  const chatDeps: ChatDeps = {
-    ...deps,
-    quota: quota(deps.counters, deps.config.quota, visitor),
-    record: questionLog(deps.questions, visit),
-    history: tableHistory(deps.turns, visit, deps.config.limits),
-    log: (msg, data) => log.log(msg, data ?? {}),
+  const visitor = { visit, ipHash: ip && hashIp(ip, services.config.secret) };
+  const deps: QuestionDeps = {
+    ...services,
+    limits: limitsFor(services.counters, services.config.quota, visitor),
+    history: tableHistory(services.turns, visit, services.config.limits),
+    record: questionLog(services.questions, visit),
+    log: (message, data) => log.log(message, data ?? {}),
   };
 
-  return answerStream(c, (onText) => answerQuestion(request, chatDeps, onText, questionDeadline(startedAt)), log);
+  return streamEvents(c, (onText) => answerQuestion(input, deps, onText, questionDeadline(startedAt)), log);
 }
 
-/** The stream ends once the bookkeeping is saved, so the rows and logs still land. */
-export function answerStream(c: Context, work: (onText: OnText) => Promise<Answered>, log: Log): Response {
-  const res = streamSSE(c, async (events) => {
+type Answered = { reply: ChatReply; saved: Promise<unknown> | undefined };
+
+/** Text pieces while the work runs, then the reply. The stream ends once the bookkeeping is saved, so rows and logs still land. */
+export function streamEvents(c: Context, work: (onText: (text: string) => void) => Promise<Answered>, log: Log): Response {
+  const res = streamSSE(c, async (stream) => {
     // A visitor who leaves mid-answer must not take the worker down.
-    events.onAbort(() => log.warn('the answer stream broke'));
-    function send(event: ChatEvent) {
-      return events.writeSSE({ data: JSON.stringify(event) });
-    }
+    stream.onAbort(() => log.warn('the answer stream broke'));
+
     let answered: Answered;
     try {
-      answered = await work((text) => void send({ text }));
+      answered = await work((text) => void send(stream, { text }));
     } catch (err) {
       log.error('chat failed', err);
-      answered = { reply: noAnswer(), saved: Promise.resolve() };
+      answered = { reply: noAnswer(), saved: undefined };
     }
-    await send({ reply: answered.reply });
+
+    await send(stream, { reply: answered.reply });
     await answered.saved;
   });
+
   // no-transform: a proxy that compresses may hold the events back until the end.
   res.headers.set('Cache-Control', 'no-store, no-transform');
   // Hop-by-hop headers streamSSE sets; the Functions host does its own framing, so don't pass them on.
@@ -102,5 +63,6 @@ export function answerStream(c: Context, work: (onText: OnText) => Promise<Answe
   return res;
 }
 
-/** Well above the largest valid request, far below anything abusive. */
-export const MAX_CHAT_BYTES = 128 * 1024;
+function send(stream: SSEStreamingApi, event: ChatEvent) {
+  return stream.writeSSE({ data: JSON.stringify(event) });
+}

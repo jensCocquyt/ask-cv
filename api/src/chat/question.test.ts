@@ -1,41 +1,57 @@
+import type { LanguageModel } from 'ai';
 import { APICallError, RetryError } from 'ai';
-import { describe, expect, it, vi } from 'vitest';
-import type { AnswerModel } from './answer';
+import { describe, expect, it, vi, type Mock } from 'vitest';
 import { readConfig } from '../config';
-import type { CompiledContent } from './content';
-import { FIXED, NO_ANSWER } from './replies';
-import { answerQuestion, parseRequest, questionDeadline, type ChatDeps, type OnText } from './question';
-import type { History } from './history';
-import { buildSystemPrompt } from './prompt';
-import { quota } from './limits';
 import { memoryCounters } from '../storage/tables';
+import { streamAnswer, type ModelResult } from './answer';
+import type { CompiledContent } from './content';
+import type { History } from './history';
+import { limitsFor } from './limits';
+import { buildSystemPrompt } from './prompt';
+import { answerQuestion, questionDeadline, type OnText, type QuestionDeps } from './question';
+import { FIXED, NO_ANSWER } from './replies';
+import { readChatRequest } from './request';
+import type { Question } from './types';
+
+vi.mock('./answer', () => ({ streamAnswer: vi.fn() }));
 
 const content: CompiledContent = {
   passages: [{ id: 'identity.name', kind: 'cv', location: 'Identity', label: 'Name', text: 'Jens Cocquyt' }],
   offLimits: [],
 };
 
-function deps(over: Partial<ChatDeps> = {}): ChatDeps {
+/** streamAnswer, called as (question, onText, signal). */
+type AnswerModel = (question: Question, onText?: OnText, signal?: AbortSignal) => Promise<ModelResult>;
+
+async function named(): Promise<ModelResult> {
+  return {
+    reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] },
+    usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 100 },
+  };
+}
+
+/** The deps for one question; `answer` stands in for the model call. */
+function deps(over: Partial<QuestionDeps> & { answer?: AnswerModel } = {}): QuestionDeps & { answer: Mock<AnswerModel> } {
   const config = over.config ?? readConfig({});
+  const answer = vi.fn<AnswerModel>(over.answer ?? named);
+  vi.mocked(streamAnswer).mockImplementation((input) => answer(input.question, input.onText, input.signal));
   return {
     content,
-    answer: vi.fn<AnswerModel>(async () => ({
-      reply: { tag: 'from_cv', answer: 'His name is Jens Cocquyt.', passage_ids: ['identity.name'], requirements: [] },
-      usage: { input_tokens: 1000, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 100 },
-    })),
-    quota: quota(memoryCounters(), config.quota, { visit: 'v', ipHash: 'ip' }),
+    model: {} as LanguageModel,
+    systemPrompt: buildSystemPrompt(content),
+    limits: limitsFor(memoryCounters(), config.quota, { visit: 'v', ipHash: 'ip' }),
     record: vi.fn(async () => {}),
     history: { read: vi.fn(async () => []), add: vi.fn(async () => {}) },
     log: () => {},
-    systemChars: buildSystemPrompt(content).length,
     ...over,
     config,
+    answer,
   };
 }
 
 /** The reply, once the bookkeeping is done too. */
-async function handleChat(body: unknown, d: ChatDeps, onText?: OnText) {
-  const { reply, saved } = await answerQuestion(parseRequest(body, d.config.limits), d, onText);
+async function handleChat(body: unknown, d: QuestionDeps, onText?: OnText) {
+  const { reply, saved } = await answerQuestion(readChatRequest(body, d.config.limits), d, onText);
   await saved;
   return reply;
 }
@@ -252,7 +268,8 @@ describe('handleChat', () => {
 
 describe('handleChat with the free checks', () => {
   const config = readConfig({ QUESTIONS_PER_VISIT: '1', DAILY_BUDGET_USD: '1' });
-  const withQuota = (counters = memoryCounters()) => deps({ config, quota: quota(counters, config.quota, { visit: 'v', ipHash: 'ip' }) });
+  const withQuota = (counters = memoryCounters()) =>
+    deps({ config, limits: limitsFor(counters, config.quota, { visit: 'v', ipHash: 'ip' }) });
 
   it('gives "Limit reached" after the visit limit, without reading the turns or calling a model', async () => {
     const counters = memoryCounters();
@@ -274,12 +291,13 @@ describe('handleChat with the free checks', () => {
 
   it('books a failed answer at what it sent, not at the whole reservation', async () => {
     const counters = memoryCounters();
-    const d = {
-      ...withQuota(counters),
-      answer: vi.fn<AnswerModel>(async () => {
+    const d = deps({
+      config,
+      limits: limitsFor(counters, config.quota, { visit: 'v', ipHash: 'ip' }),
+      answer: async () => {
         throw new Error('500');
-      }),
-    };
+      },
+    });
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
     // Three calls with what was sent (the prompt, the message and room for framing) and the output cap once.
     const prompt = buildSystemPrompt(content).length;
@@ -293,19 +311,22 @@ describe('handleChat with the free checks', () => {
       throw new Error('429');
     });
     for (let i = 0; i < 40; i++)
-      await handleChat({ message: 'Name?' }, deps({ config, answer: failing, quota: quota(counters, config.quota, { visit: `v${i}` }) }));
-    expect((await handleChat({ message: 'Name?' }, deps({ config, quota: quota(counters, config.quota, { visit: 'next' }) }))).tag).toBe(
-      'from_cv',
-    );
+      await handleChat(
+        { message: 'Name?' },
+        deps({ config, answer: failing, limits: limitsFor(counters, config.quota, { visit: `v${i}` }) }),
+      );
+    expect(
+      (await handleChat({ message: 'Name?' }, deps({ config, limits: limitsFor(counters, config.quota, { visit: 'next' }) }))).tag,
+    ).toBe('from_cv');
   });
 
   it('gives "No answer" without a model call when the limits cannot be checked', async () => {
     const d = withQuota();
-    d.quota = {
+    d.limits = {
       admit: async () => {
         throw new Error('too busy');
       },
-      spend: d.quota.spend,
+      spend: d.limits.spend,
     };
     expect((await handleChat({ message: 'Name?' }, d)).tag).toBe('no_answer');
     expect(d.answer).not.toHaveBeenCalled();
@@ -313,8 +334,8 @@ describe('handleChat with the free checks', () => {
 
   it('still answers when booking the real cost fails', async () => {
     const d = withQuota();
-    d.quota = {
-      admit: d.quota.admit,
+    d.limits = {
+      admit: d.limits.admit,
       spend: async () => {
         throw new Error('storage down');
       },
@@ -329,7 +350,7 @@ describe('handleChat with the free checks', () => {
     ] as const) {
       const config = readConfig(settings);
       const counters = memoryCounters();
-      const d = (visit: string) => deps({ config, quota: quota(counters, config.quota, { visit, ipHash: 'ip' }) });
+      const d = (visit: string) => deps({ config, limits: limitsFor(counters, config.quota, { visit, ipHash: 'ip' }) });
       await handleChat({ message: 'One' }, d('a'));
       const second = d('b');
       expect(await handleChat({ message: 'Two' }, second)).toMatchObject({ tag: 'paused', answer });
@@ -346,7 +367,7 @@ describe('handleChat with the free checks', () => {
   it('asks to try again in a minute past the per-minute limit', async () => {
     const config = readConfig({ QUESTIONS_PER_MINUTE: '1' });
     const counters = memoryCounters();
-    const d = (visit: string) => deps({ config, quota: quota(counters, config.quota, { visit, ipHash: visit }) });
+    const d = (visit: string) => deps({ config, limits: limitsFor(counters, config.quota, { visit, ipHash: visit }) });
     await handleChat({ message: 'One' }, d('a'));
     const second = d('b');
     expect(await handleChat({ message: 'Two' }, second)).toMatchObject({ tag: 'notice', answer: FIXED.en.busy });
@@ -356,7 +377,7 @@ describe('handleChat with the free checks', () => {
   it('asks for a question when the message has no words, without a model call or a cost', async () => {
     const counters = memoryCounters();
     for (const message of ['?', '👍🏻', '...']) {
-      const d = deps({ config, quota: quota(counters, config.quota, { visit: message, ipHash: 'ip' }) });
+      const d = deps({ config, limits: limitsFor(counters, config.quota, { visit: message, ipHash: 'ip' }) });
       expect(await handleChat({ message }, d)).toMatchObject({ tag: 'notice', answer: FIXED.en.blank, suggestions: FIXED.en.tryInstead });
       expect(d.answer).not.toHaveBeenCalled();
       expect(d.record).not.toHaveBeenCalled();
@@ -387,7 +408,7 @@ describe('handleChat question log', () => {
     const record = vi.fn(async () => {});
     const config = readConfig({ QUESTIONS_PER_VISIT: '1' });
     const counters = memoryCounters();
-    const d = () => deps({ config, record, quota: quota(counters, config.quota, { visit: 'v', ipHash: 'ip' }) });
+    const d = () => deps({ config, record, limits: limitsFor(counters, config.quota, { visit: 'v', ipHash: 'ip' }) });
     await handleChat({ message: 'One' }, d());
     await handleChat({ message: 'Two' }, d());
     // A visit past its limit could otherwise keep writing rows for free.

@@ -148,3 +148,8 @@ export function cachedJobText(fetchPage: typeof fetchJobText = fetchJobText) {
     return page;
   };
 }
+
+export type ReadJobPage = (url: string, signal?: AbortSignal) => Promise<JobPage>;
+
+/** One cache per instance. */
+export const readJobPage: ReadJobPage = cachedJobText();

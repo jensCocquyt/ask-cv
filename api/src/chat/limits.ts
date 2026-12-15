@@ -1,12 +1,11 @@
-import type { Usage } from './usage';
 import type { ChatConfig } from '../config';
 import type { Counters } from '../storage/tables';
 
-// Money is counted in micro-dollars.
+// Per visit, per IP and site-wide counters in Table Storage. Money is counted in micro-dollars.
 
 export type Admission = 'ok' | 'visit' | 'ip' | 'busy' | 'site' | 'budget';
 
-export interface Quota {
+export interface Limits {
   /** Reserves the worst-case cost. Nothing is counted when a check fails. */
   admit(reserve: number): Promise<Admission>;
   spend(delta: number): Promise<void>;
@@ -36,12 +35,12 @@ async function admitAll(counters: Counters, steps: Step[]): Promise<Admission> {
   return steps[results.findIndex((r) => r.status === 'fulfilled' && !r.value)].reason;
 }
 
-export function quota(
+export function limitsFor(
   counters: Counters,
   config: ChatConfig['quota'],
   visitor: { visit: string; ipHash?: string },
   now = new Date(),
-): Quota {
+): Limits {
   const day = now.toISOString().slice(0, 10);
   const hour = now.toISOString().slice(0, 13);
   const minute = now.toISOString().slice(0, 16);
@@ -77,32 +76,4 @@ export function quota(
       if (delta) await counters.add(`site-${day}`, 'spend', delta);
     },
   };
-}
-
-// Anthropic's prompt-cache prices, relative to the input price.
-const CACHE_READ = 0.1;
-const CACHE_WRITE = 1.25;
-
-export function answerCost(usage: Pick<Usage, 'input_tokens' | 'output_tokens'> & Partial<Usage>, prices: ChatConfig['prices']): number {
-  const read = usage.cached_input_tokens ?? 0;
-  const written = usage.cache_write_tokens ?? 0;
-  const input = usage.input_tokens - read - written + read * CACHE_READ + written * CACHE_WRITE;
-  return Math.ceil(input * prices.inputPerMTok + usage.output_tokens * prices.outputPerMTok);
-}
-
-/** Room for the output schema and message framing, on top of the text. */
-const OVERHEAD_TOKENS = 2000;
-
-/** A token per input character, the longest history and the output cap, for each of a job match's three calls. */
-export function worstCase(message: string, systemChars: number, config: ChatConfig): number {
-  // The history is read after the limits, so the longest one it can be is reserved.
-  const historyChars = config.limits.historyTurns * 2 * config.limits.historyChars;
-  const input = systemChars + message.length + historyChars + OVERHEAD_TOKENS;
-  // All of it as a cache write, the dearest input.
-  return 3 * answerCost({ input_tokens: input, cache_write_tokens: input, output_tokens: config.answer.maxTokens }, config.prices);
-}
-
-/** A failed question's cost is unknown. Less than the reservation, so a run of failures doesn't use up the day's budget. */
-export function failedCost(inputChars: number, config: ChatConfig): number {
-  return answerCost({ input_tokens: 3 * (inputChars + OVERHEAD_TOKENS), output_tokens: config.answer.maxTokens }, config.prices);
 }

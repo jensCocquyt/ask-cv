@@ -3,7 +3,7 @@ import path from 'node:path';
 import { parse } from 'yaml';
 import { readConfig } from '../src/config';
 import { compileContent, type CompiledContent } from '../src/chat/content';
-import { parseRequest } from '../src/chat/question';
+import { readChatRequest } from '../src/chat/request';
 import type { Grounded } from '../src/chat/grounding';
 import type { Evidence, SourceTag, Turn } from '../src/chat/types';
 
@@ -113,7 +113,7 @@ export function validateCases(cases: EvalCase[], content: CompiledContent): stri
         problems.push(`${at}: each history turn needs a role (visitor or assistant) and text`);
     }
     try {
-      parseRequest({ message: c.message }, limits);
+      readChatRequest({ message: c.message }, limits);
     } catch (err) {
       problems.push(`${at}: ${(err as Error).message}`);
     }

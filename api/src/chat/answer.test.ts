@@ -2,14 +2,15 @@ import { describe, expect, it, vi } from 'vitest';
 
 // A new token on every call, as the managed identity hands out once the last one expires.
 let tokens = 0;
-vi.mock('./identity', () => ({ foundryToken: () => async () => `entra-token-${++tokens}` }));
-import { answerModel, foundryAnswerModel, foundryModel } from './answer';
+vi.mock('../identity', () => ({ foundryToken: () => async () => `entra-token-${++tokens}` }));
+import { streamAnswer } from './answer';
+import { foundryProvider } from './model';
 import { groundReply, type ModelReply } from './grounding';
-import type { ReadJobPage } from '../jobfit/tool';
-import { jobFitCheck } from '../jobfit/check';
-import { readConfig } from '../config';
+import type { ReadJobPage } from '../jobfit/page';
+import { readConfig, type ChatConfig } from '../config';
 import type { CompiledContent } from './content';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
+import type { Question } from './types';
 
 const content: CompiledContent = {
   passages: [
@@ -33,6 +34,14 @@ const reply = (over: Partial<ModelReply>): ModelReply => ({
   requirements: [],
   ...over,
 });
+
+/** The answer model on a fake Foundry, called as the chat calls it. */
+function answerWith(config: ChatConfig['answer'], fetchFn: typeof fetch, readJobPage?: ReadJobPage) {
+  const model = foundryProvider(config, fetchFn)(config.model);
+  const systemPrompt = buildSystemPrompt(content);
+  return (question: Question, onText?: (text: string) => void, signal?: AbortSignal) =>
+    streamAnswer({ model, config, content, systemPrompt, question, onText, signal, readJobPage });
+}
 
 describe('prompt', () => {
   it('carries the rules and the compiled content', () => {
@@ -92,7 +101,7 @@ describe('prompt', () => {
   });
 });
 
-describe('foundryAnswerModel', () => {
+describe('streamAnswer', () => {
   const config = { ...readConfig({ ANSWER_MODEL: 'my-haiku' }).answer, apiKey: 'key', resource: 'res' };
   const ok = reply({});
 
@@ -126,7 +135,7 @@ describe('foundryAnswerModel', () => {
 
   it('calls the configured Foundry deployment with structured output and low effort', async () => {
     const fetchFn = fakeFetch('end_turn', JSON.stringify(ok));
-    const model = foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch);
+    const model = answerWith(config, fetchFn as unknown as typeof fetch);
     expect(await model({ message: 'Real-time?', history: [] })).toMatchObject({
       reply: ok,
       usage: { input_tokens: 10, output_tokens: 10 },
@@ -148,7 +157,7 @@ describe('foundryAnswerModel', () => {
 
   it('signs in with a fresh Entra token on every call when no key is set, and with the key otherwise', async () => {
     const fetchFn = fakeFetch('end_turn', JSON.stringify(ok));
-    const model = foundryAnswerModel({ ...config, apiKey: undefined }, content, fetchFn as unknown as typeof fetch);
+    const model = answerWith({ ...config, apiKey: undefined }, fetchFn as unknown as typeof fetch);
     await model({ message: 'x', history: [] });
     await model({ message: 'y', history: [] });
     const sent = fetchFn.mock.calls.map((call) => new Headers((call as unknown as [string, RequestInit])[1].headers));
@@ -156,7 +165,7 @@ describe('foundryAnswerModel', () => {
     expect(sent[0].get('x-api-key')).toBeNull();
 
     const keyed = fakeFetch('end_turn', JSON.stringify(ok));
-    await foundryAnswerModel(config, content, keyed as unknown as typeof fetch)({ message: 'x', history: [] });
+    await answerWith(config, keyed as unknown as typeof fetch)({ message: 'x', history: [] });
     const headers = new Headers((keyed.mock.calls[0] as unknown as [string, RequestInit])[1].headers);
     expect(headers.get('x-api-key')).toBe('key');
     expect(headers.get('authorization')).toBeNull();
@@ -164,7 +173,7 @@ describe('foundryAnswerModel', () => {
 
   it('passes the answer text on while it is written, and nothing else', async () => {
     const answer = 'He said "yes".\nTwice \u{1F600}';
-    const model = foundryAnswerModel(config, content, fakeFetch('end_turn', JSON.stringify(reply({ answer }))) as unknown as typeof fetch);
+    const model = answerWith(config, fakeFetch('end_turn', JSON.stringify(reply({ answer }))) as unknown as typeof fetch);
     const pieces: string[] = [];
     const out = await model({ message: 'x', history: [] }, (text) => pieces.push(text));
     expect(pieces.length).toBeGreaterThan(1);
@@ -175,7 +184,7 @@ describe('foundryAnswerModel', () => {
   it('passes a burst of text on word by word, spaced out like typing', async () => {
     const answer = 'He built it on Azure with Hono and the AI SDK.';
     const json = JSON.stringify(reply({ answer }));
-    const model = foundryAnswerModel(config, content, fakeFetch('end_turn', json, json.length) as unknown as typeof fetch);
+    const model = answerWith(config, fakeFetch('end_turn', json, json.length) as unknown as typeof fetch);
     const pieces: string[] = [];
     const started = Date.now();
     await model({ message: 'x', history: [] }, (text) => pieces.push(text));
@@ -192,11 +201,7 @@ describe('foundryAnswerModel', () => {
       'https://x.example/anthropic/v1/',
     ]) {
       const fetchFn = fakeFetch('end_turn', JSON.stringify(ok));
-      await foundryAnswerModel(
-        { ...config, resource: undefined, baseURL },
-        content,
-        fetchFn as unknown as typeof fetch,
-      )({ message: 'x', history: [] });
+      await answerWith({ ...config, resource: undefined, baseURL }, fetchFn as unknown as typeof fetch)({ message: 'x', history: [] });
       expect(String((fetchFn.mock.calls[0] as unknown as [string])[0]), baseURL).toBe('https://x.example/anthropic/v1/messages');
     }
   });
@@ -216,7 +221,7 @@ describe('foundryAnswerModel', () => {
       });
       return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
     });
-    const model = foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch);
+    const model = answerWith(config, fetchFn as unknown as typeof fetch);
     const pieces: string[] = [];
     const call = model(
       { message: 'x', history: [] },
@@ -234,7 +239,7 @@ describe('foundryAnswerModel', () => {
       (_url: string, init: RequestInit) =>
         new Promise<Response>((_, reject) => init.signal?.addEventListener('abort', () => reject(init.signal!.reason))),
     );
-    const model = foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch);
+    const model = answerWith(config, fetchFn as unknown as typeof fetch);
     setTimeout(() => controller.abort(new DOMException('The question ran out of time.', 'TimeoutError')), 20);
     await expect(model({ message: 'x', history: [] }, () => {}, controller.signal)).rejects.toMatchObject({
       name: 'TimeoutError',
@@ -250,14 +255,14 @@ describe('foundryAnswerModel', () => {
           headers: { 'content-type': 'application/json' },
         }),
     );
-    const model = foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch);
+    const model = answerWith(config, fetchFn as unknown as typeof fetch);
     await expect(model({ message: 'x', history: [] })).rejects.toMatchObject({ statusCode: 401 });
   });
 
   it('returns nothing for a refusal, and fails on a cut-off reply', async () => {
-    const refused = foundryAnswerModel(config, content, fakeFetch('refusal', JSON.stringify(ok)) as unknown as typeof fetch);
+    const refused = answerWith(config, fakeFetch('refusal', JSON.stringify(ok)) as unknown as typeof fetch);
     expect((await refused({ message: 'x', history: [] })).reply).toBeNull();
-    const cut = foundryAnswerModel(config, content, fakeFetch('max_tokens', '{"tag":') as unknown as typeof fetch);
+    const cut = answerWith(config, fakeFetch('max_tokens', '{"tag":') as unknown as typeof fetch);
     await expect(cut({ message: 'x', history: [] })).rejects.toThrow();
   });
 });
@@ -336,11 +341,10 @@ describe('check_job_fit', () => {
   it('runs the check once, keeps its list and counts every call', async () => {
     const fetchFn = jobMatchFetch();
     const pieces: string[] = [];
-    const out = await foundryAnswerModel(
-      config,
-      content,
-      fetchFn as unknown as typeof fetch,
-    )({ message: 'Fit for this role? Requirements: real-time, Kubernetes.', history: [] }, (t) => pieces.push(t));
+    const out = await answerWith(config, fetchFn as unknown as typeof fetch)(
+      { message: 'Fit for this role? Requirements: real-time, Kubernetes.', history: [] },
+      (t) => pieces.push(t),
+    );
 
     expect(out.fit).toEqual(requirements);
     expect(out.reply?.tag).toBe('checked_against_cv');
@@ -370,14 +374,14 @@ describe('check_job_fit', () => {
 
   it('checks once even when the model asks twice', async () => {
     const fetchFn = jobMatchFetch(2);
-    await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: 'Fit?', history: [] });
+    await answerWith(config, fetchFn as unknown as typeof fetch)({ message: 'Fit?', history: [] });
     expect(fetchFn.mock.calls.filter((call) => !JSON.parse((call[1] as RequestInit).body as string).stream)).toHaveLength(1);
   });
 
   it('writes the job match at its own effort and times each step', async () => {
     const fetchFn = jobMatchFetch();
     const low = { ...config, effort: 'low' as const, jobFitEffort: 'medium' as const };
-    const out = await foundryAnswerModel(low, content, fetchFn as unknown as typeof fetch)({ message: 'Fit for this role?', history: [] });
+    const out = await answerWith(low, fetchFn as unknown as typeof fetch)({ message: 'Fit for this role?', history: [] });
     const steps = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream);
     expect(steps.map((b) => b.output_config.effort)).toEqual(['low', 'medium']);
     expect(steps.at(-1).output_config.format.type).toBe('json_schema');
@@ -390,7 +394,7 @@ describe('check_job_fit', () => {
     const fetchFn = jobMatchFetch();
     const vacancy =
       'Wij zoeken een ervaren frontend developer die ons team versterkt. Je werkt aan een platform voor onze klanten.\nWat we vragen:\n- Minstens 5 jaar ervaring met Angular\n- Je spreekt vloeiend Nederlands';
-    await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: vacancy, history: [] });
+    await answerWith(config, fetchFn as unknown as typeof fetch)({ message: vacancy, history: [] });
     const [first, last] = fetchFn.mock.calls.map((call) => JSON.parse((call[1] as RequestInit).body as string)).filter((b) => b.stream);
     expect(JSON.stringify(last.messages)).toContain('Write the answer in Dutch.');
     // The system prompt can't change between steps: the thinking block is bound to it.
@@ -399,11 +403,7 @@ describe('check_job_fit', () => {
 
   it('answers without the list when the check fails', async () => {
     const fetchFn = jobMatchFetch(1, { checkFails: true });
-    const out = await foundryAnswerModel(
-      config,
-      content,
-      fetchFn as unknown as typeof fetch,
-    )({ message: 'Fit for this role?', history: [] });
+    const out = await answerWith(config, fetchFn as unknown as typeof fetch)({ message: 'Fit for this role?', history: [] });
     expect(out.fit).toBeUndefined();
     expect(out.fitError).toContain('bad');
     expect(out.reply?.answer).toBe(verdict.answer);
@@ -421,11 +421,9 @@ describe('check_job_fit', () => {
     const early = JSON.stringify(reply({ tag: 'checked_against_cv', answer: 'Let me check that vacancy first.' }));
     const fetchFn = jobMatchFetch(1, { firstText: early });
     const pieces: string[] = [];
-    const out = await foundryAnswerModel(
-      config,
-      content,
-      fetchFn as unknown as typeof fetch,
-    )({ message: 'Fit for this role?', history: [] }, (t) => pieces.push(t));
+    const out = await answerWith(config, fetchFn as unknown as typeof fetch)({ message: 'Fit for this role?', history: [] }, (t) =>
+      pieces.push(t),
+    );
     expect(pieces.join('')).toBe('Let me check that vacancy first.');
     expect(out.reply?.answer).toBe(verdict.answer);
     expect(out.fit).toEqual(requirements);
@@ -433,7 +431,7 @@ describe('check_job_fit', () => {
 
   it('answers without the check when the model calls no tool', async () => {
     const fetchFn = vi.fn(async () => streamed([{ type: 'text', text: JSON.stringify(reply({})) }], 'end_turn'));
-    const out = await foundryAnswerModel(config, content, fetchFn as unknown as typeof fetch)({ message: 'Real-time?', history: [] });
+    const out = await answerWith(config, fetchFn as unknown as typeof fetch)({ message: 'Real-time?', history: [] });
     expect(out.fit).toBeUndefined();
     expect(fetchFn).toHaveBeenCalledOnce();
   });
@@ -452,8 +450,7 @@ describe('check_job_fit', () => {
     }
 
     function withPage(read: ReadJobPage, fetchFn: ReturnType<typeof jobMatchFetch>) {
-      const model = foundryModel(config, fetchFn as unknown as typeof fetch)(config.model);
-      return answerModel(model, config, content, jobFitCheck(model, config, content), read);
+      return answerWith(config, fetchFn as unknown as typeof fetch, read);
     }
 
     it('checks the fetched page', async () => {

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { openTable, tableCounters } from './tables';
 
 const credential = { getToken: vi.fn() };
-vi.mock('../chat/identity', () => ({ azureCredential: () => credential }));
+vi.mock('../identity', () => ({ azureCredential: () => credential }));
 
 describe('openTable', () => {
   it('uses the managed identity for an account URL, and the connection string otherwise', async () => {

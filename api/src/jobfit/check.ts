@@ -1,6 +1,7 @@
 import { generateText, Output, type LanguageModel } from 'ai';
 import { z } from 'zod';
-import { cachedSystem, tokens, type Usage } from '../chat/usage';
+import { cachedSystem } from '../chat/model';
+import { tokens, type Usage } from '../chat/usage';
 import type { ChatConfig } from '../config';
 import type { CompiledContent } from '../chat/content';
 import { renderPassage } from '../chat/prompt';
@@ -44,42 +45,55 @@ export interface JobFitResult {
   usage: Usage;
 }
 
-export type JobFitCheck = (vacancy: string, signal?: AbortSignal) => Promise<JobFitResult>;
+interface CheckJobFitInput {
+  model: LanguageModel;
+  config: ChatConfig['answer'];
+  content: CompiledContent;
+  /** The question as the answer model sees it, with the job page in front when a link was read. */
+  vacancy: string;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
 
-export function jobFitCheck(
-  model: LanguageModel,
-  config: ChatConfig['answer'],
-  content: CompiledContent,
+/** Never throws: a failed check gives null requirements and the answer goes on without the list. */
+export async function checkJobFit({
+  model,
+  config,
+  content,
+  vacancy,
+  signal,
   timeoutMs = CHECK_TIMEOUT_MS,
-): JobFitCheck {
-  const passages = content.passages.filter((p) => p.kind === 'cv' || p.kind === 'opinion');
-  const system = `${RULES}\n\n<approved_content>\n${passages.map(renderPassage).join('\n')}\n</approved_content>`;
+}: CheckJobFitInput): Promise<JobFitResult> {
+  const system = fitSystemPrompt(content);
+  // Inside the answer's 40 s, so a slow check leaves time to answer without it.
+  const timeout = AbortSignal.timeout(timeoutMs);
 
-  return async (vacancy, signal) => {
-    // Inside the answer's 40 s, so a slow check leaves time to answer without it.
-    const timeout = AbortSignal.timeout(timeoutMs);
-    try {
-      const { output, usage } = await generateText({
-        model,
-        system: cachedSystem(system),
-        messages: [{ role: 'user', content: vacancy }],
-        maxOutputTokens: config.maxTokens,
-        output: Output.object({ schema: JobFit }),
-        providerOptions: { anthropic: { effort: 'low', structuredOutputMode: 'outputFormat' } },
-        maxRetries: 1,
-        abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-      });
-      return { requirements: output.requirements, usage: tokens(usage) };
-    } catch (err) {
-      const error = err instanceof Error ? `${err.name}: ${err.message}`.slice(0, 300) : String(err);
-      // A failed call may still be billed, and its usage isn't reported: it is counted at its most.
-      const usage = {
-        input_tokens: system.length + vacancy.length,
-        cached_input_tokens: 0,
-        cache_write_tokens: 0,
-        output_tokens: config.maxTokens,
-      };
-      return { requirements: null, error, usage };
-    }
-  };
+  try {
+    const { output, usage } = await generateText({
+      model,
+      system: cachedSystem(system),
+      messages: [{ role: 'user', content: vacancy }],
+      maxOutputTokens: config.maxTokens,
+      output: Output.object({ schema: JobFit }),
+      providerOptions: { anthropic: { effort: 'low', structuredOutputMode: 'outputFormat' } },
+      maxRetries: 1,
+      abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+    return { requirements: output.requirements, usage: tokens(usage) };
+  } catch (err) {
+    const error = err instanceof Error ? `${err.name}: ${err.message}`.slice(0, 300) : String(err);
+    // A failed call may still be billed, and its usage isn't reported: it is counted at its most.
+    const usage = {
+      input_tokens: system.length + vacancy.length,
+      cached_input_tokens: 0,
+      cache_write_tokens: 0,
+      output_tokens: config.maxTokens,
+    };
+    return { requirements: null, error, usage };
+  }
+}
+
+function fitSystemPrompt(content: CompiledContent): string {
+  const passages = content.passages.filter((p) => p.kind === 'cv' || p.kind === 'opinion');
+  return `${RULES}\n\n<approved_content>\n${passages.map(renderPassage).join('\n')}\n</approved_content>`;
 }

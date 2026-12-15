@@ -1,5 +1,5 @@
 import { serve } from '@hono/node-server';
-import { jsonLog } from './http/middleware';
+import { jsonLog } from './log';
 import { createApp } from './app';
 
 // The local server (npm run serve). In Azure the same app runs as a Function (azure.ts).

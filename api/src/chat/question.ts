@@ -1,51 +1,31 @@
-import { z } from 'zod';
-import type { AnswerModel } from './answer';
-import { isRateLimited } from './usage';
+import type { LanguageModel } from 'ai';
 import type { ChatConfig } from '../config';
+import { isLinkQuestion } from '../jobfit/links';
+import { streamAnswer } from './answer';
 import type { CompiledContent } from './content';
-import { FIXED, limitText } from './replies';
+import { answerCost, failedCost, worstCase } from './cost';
+import { groundReply } from './grounding';
 import type { History } from './history';
 import { guessLanguage, type Lang } from './language';
-import { isLinkQuestion } from '../jobfit/links';
-import { groundReply } from './grounding';
-import { answerCost, failedCost, worstCase, type Admission, type Quota } from './limits';
+import type { Limits } from './limits';
+import { isRateLimited } from './model';
+import { FIXED, limitReply, noAnswer } from './replies';
+import type { ChatInput } from './request';
 import { chatReply, type ChatReply, type Question } from './types';
 
-export const noAnswer = (lang: Lang = 'en') => chatReply('no_answer', FIXED[lang].noAnswer);
+// One question, start to end: limits, earlier turns, the model, then the bookkeeping.
 
-export interface ChatDeps {
+type LogLine = (message: string, data?: Record<string, unknown>) => void;
+
+export interface QuestionDeps {
   config: ChatConfig;
   content: CompiledContent;
-  answer: AnswerModel;
-  quota: Quota;
-  record: (question: Question, outcome: Outcome) => Promise<unknown>;
+  model: LanguageModel;
+  systemPrompt: string;
+  limits: Limits;
   history: History;
-  log: (message: string, data?: Record<string, unknown>) => void;
-  systemChars: number;
-}
-
-const MAX_CONVERSATION = 1_000_000;
-
-export interface Asked {
-  message: string;
-  conversation: number;
-}
-
-/** Throws with the reason a 400 gives. Earlier turns are never taken from the body. */
-export function parseRequest(body: unknown, limits: ChatConfig['limits']): Asked {
-  const empty = '"message" must be a non-empty string.';
-  const conversation = `"conversation" must be a whole number from 0 to ${MAX_CONVERSATION}.`;
-  const schema = z.object({
-    message: z
-      .string(empty)
-      .refine((message) => message.trim(), empty)
-      .max(limits.messageChars, `"message" is longer than ${limits.messageChars} characters.`),
-    conversation: z.number(conversation).int(conversation).min(0, conversation).max(MAX_CONVERSATION, conversation).default(0),
-  });
-  const isObject = typeof body === 'object' && body !== null && !Array.isArray(body);
-  const parsed = schema.safeParse(isObject ? body : {});
-  if (!parsed.success) throw new Error(parsed.error.issues[0].message);
-  return { message: parsed.data.message.trim(), conversation: parsed.data.conversation };
+  record: (question: Question, outcome: Outcome) => Promise<unknown>;
+  log: LogLine;
 }
 
 export interface Outcome {
@@ -58,118 +38,118 @@ export interface Outcome {
 
 export type OnText = (text: string) => void;
 
-export interface Answered {
-  reply: ChatReply;
-  /** Never rejects. */
-  saved: Promise<unknown>;
-}
-
 // Room for a job link: the page (5 s), the fit check (12 s) and two model steps.
 const QUESTION_MS = 45_000;
 
 export function questionDeadline(startedAt = Date.now()): AbortSignal {
   const left = startedAt + QUESTION_MS - Date.now();
-  return left > 0 ? AbortSignal.timeout(left) : AbortSignal.abort(new DOMException('The question ran out of time.', 'TimeoutError'));
+  if (left > 0) return AbortSignal.timeout(left);
+  return AbortSignal.abort(new DOMException('The question ran out of time.', 'TimeoutError'));
 }
 
-function failed(log: ChatDeps['log'], what: string) {
-  return (err: unknown) => log(what, { error: (err as Error).message });
-}
-
-/** Each limit says which one it is; only a storage failure is "No answer". */
-function stoppedReply(admitted: Admission | void, config: ChatConfig, lang: Lang): ChatReply {
-  switch (admitted) {
-    case 'visit':
-      return chatReply('limit', limitText(config.quota.perVisit, lang));
-    case 'ip':
-      return chatReply('paused', FIXED[lang].ipLimit);
-    case 'site':
-    case 'budget':
-      return chatReply('paused', FIXED[lang].closed);
-    case 'busy':
-      return chatReply('notice', FIXED[lang].busy);
-    default:
-      return noAnswer(lang);
-  }
-}
-
-/** "?" or only emoji: nothing to answer. */
-const isBlank = (message: string) => !/[\p{L}\p{N}]/u.test(message);
-
-/** Every failure becomes "No answer". The bookkeeping goes on in `saved`. */
+/**
+ * Every failure becomes a reply, never a throw. `saved` is the bookkeeping (cost, question log, turn),
+ * which goes on after the reply is sent and never rejects.
+ */
 export async function answerQuestion(
-  { message, conversation }: Asked,
-  deps: ChatDeps,
+  { message, conversation }: ChatInput,
+  deps: QuestionDeps,
   onText?: OnText,
   deadline = questionDeadline(),
-): Promise<Answered> {
-  const { config, quota, history, log, systemChars } = deps;
-  const reserved = worstCase(message, systemChars, config);
+): Promise<{ reply: ChatReply; saved: Promise<unknown> }> {
+  const { config, systemPrompt, limits, history, record, log } = deps;
+
+  const reserved = worstCase(message, systemPrompt.length, config);
   // Storage trouble fails closed, but as "No answer" rather than a 500.
-  const admitted = await quota.admit(reserved).catch(failed(log, 'limits not checked'));
-  if (admitted !== 'ok') {
-    // Not logged: that would let a visit write rows without limit.
-    if (admitted) log('limit', { reason: admitted });
-    return { reply: stoppedReply(admitted, config, guessLanguage([message])), saved: Promise.resolve() };
+  const admission = await limits.admit(reserved).catch(logFailure(log, 'limits not checked'));
+  if (admission !== 'ok') {
+    // Logged, but not recorded: that would let a visit past its limit write rows for free.
+    if (admission) log('limit', { reason: admission });
+    const reply = limitReply(admission, config.quota.perVisit, guessLanguage([message]));
+    return { reply, saved: Promise.resolve() };
   }
 
   // Read only once the limits let the question through.
-  const turns = await history.read(conversation).catch(failed(log, 'reading the turns failed'));
-  const question = { message, history: turns ?? [] };
-  const lang = guessLanguage([...question.history.filter((t) => t.role === 'visitor').map((t) => t.text), message]);
+  const turns = await history.read(conversation).catch(logFailure(log, 'reading the turns failed'));
+  const question: Question = { message, history: turns ?? [] };
+  const lang = guessLanguage([...visitorTexts(question), message]);
+
   if (isBlank(message)) {
     // Counts toward the visit, but costs nothing.
-    const saved = quota.spend(-reserved).catch(failed(log, 'booking the cost failed'));
+    const saved = limits.spend(-reserved).catch(logFailure(log, 'booking the cost failed'));
     return { reply: chatReply('notice', FIXED[lang].blank, { suggestions: FIXED[lang].tryInstead }), saved };
   }
-  const outcome = await ask(question, deps, deadline, lang, onText);
-  const sent = systemChars + message.length + question.history.reduce((chars, turn) => chars + turn.text.length, 0);
-  const cost = outcome.cost ?? Math.min(reserved, failedCost(sent, config));
+
+  const outcome = await askModel(question, deps, deadline, lang, onText);
+
+  const sentChars = systemPrompt.length + message.length + question.history.reduce((chars, turn) => chars + turn.text.length, 0);
+  const cost = outcome.cost ?? Math.min(reserved, failedCost(sentChars, config));
   const saved = Promise.all([
-    quota.spend(cost - reserved).catch(failed(log, 'booking the cost failed')),
-    deps.record(question, outcome).catch(failed(log, 'logging the question failed')),
-    history.add(conversation, message, outcome.reply).catch(failed(log, 'keeping the turn failed')),
+    limits.spend(cost - reserved).catch(logFailure(log, 'booking the cost failed')),
+    record(question, outcome).catch(logFailure(log, 'logging the question failed')),
+    history.add(conversation, message, outcome.reply).catch(logFailure(log, 'keeping the turn failed')),
   ]);
+
   return { reply: outcome.reply, saved };
 }
 
-async function ask(
-  question: Question,
-  { config, content, answer, log }: ChatDeps,
-  deadline: AbortSignal,
-  lang: Lang,
-  onText?: OnText,
-): Promise<Outcome> {
+async function askModel(question: Question, deps: QuestionDeps, deadline: AbortSignal, lang: Lang, onText?: OnText): Promise<Outcome> {
+  const { config, content, model, systemPrompt, log } = deps;
+  const started = Date.now();
+  let firstTextMs: number | undefined;
+
+  function passOn(text: string) {
+    firstTextMs ??= Date.now() - started;
+    onText?.(text);
+  }
+
   try {
-    const started = Date.now();
-    let firstTextMs: number | undefined;
-    function passOn(text: string) {
-      firstTextMs ??= Date.now() - started;
-      onText?.(text);
-    }
-    const { reply: raw, usage, fit, fitError, pageError, timing } = await answer(question, onText && passOn, deadline);
-    const ms = Date.now() - started;
-    const cost = answerCost(usage, config.prices);
-    const grounded = raw && groundReply(raw, content, fit, lang);
-    log(grounded ? 'answer' : 'answer not usable', {
-      tag: raw?.tag,
-      passage_ids: raw?.passage_ids,
-      job_fit_checked: Boolean(fit),
-      job_fit_error: fitError,
-      job_page_error: pageError,
-      cost,
-      ms,
-      first_text_ms: firstTextMs,
-      ...usage,
-      ...timing,
+    const result = await streamAnswer({
+      model,
+      config: config.answer,
+      content,
+      systemPrompt,
+      question,
+      onText: onText && passOn,
+      signal: deadline,
     });
+    const cost = answerCost(result.usage, config.prices);
+    const grounded = result.reply && groundReply(result.reply, content, result.fit, lang);
+
+    log(grounded ? 'answer' : 'answer not usable', {
+      tag: result.reply?.tag,
+      passage_ids: result.reply?.passage_ids,
+      job_fit_checked: Boolean(result.fit),
+      job_fit_error: result.fitError,
+      job_page_error: result.pageError,
+      cost,
+      ms: Date.now() - started,
+      first_text_ms: firstTextMs,
+      ...result.usage,
+      ...result.timing,
+    });
+
     return { reply: grounded?.reply ?? noAnswer(lang), passages: grounded?.passages ?? [], cost };
   } catch (err) {
     const timedOut = deadline.aborted || (err as Error).name === 'TimeoutError';
     const rateLimited = isRateLimited(err);
     log('answer failed', { error: (err as Error).message, timed_out: timedOut, rate_limited: rateLimited });
+
     if (rateLimited) return { reply: chatReply('notice', FIXED[lang].busy), passages: [] };
-    const pageTimedOut = timedOut && isLinkQuestion(question.message);
-    return { reply: pageTimedOut ? chatReply('no_answer', FIXED[lang].pageTimedOut) : noAnswer(lang), passages: [] };
+    if (timedOut && isLinkQuestion(question.message)) return { reply: chatReply('no_answer', FIXED[lang].pageTimedOut), passages: [] };
+    return { reply: noAnswer(lang), passages: [] };
   }
+}
+
+function visitorTexts(question: Question): string[] {
+  return question.history.filter((t) => t.role === 'visitor').map((t) => t.text);
+}
+
+/** "?" or only emoji: nothing to answer. */
+function isBlank(message: string): boolean {
+  return !/[\p{L}\p{N}]/u.test(message);
+}
+
+function logFailure(log: LogLine, what: string) {
+  return (err: unknown) => log(what, { error: (err as Error).message });
 }

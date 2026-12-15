@@ -3,12 +3,13 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { foundryAnswerModel, foundryModel } from '../src/chat/answer';
+import { streamAnswer } from '../src/chat/answer';
 import { groundReply } from '../src/chat/grounding';
-import { cachedSystem, tokens, type Usage } from '../src/chat/usage';
+import { cachedSystem, foundryProvider } from '../src/chat/model';
+import { tokens, type Usage } from '../src/chat/usage';
 import { readConfig } from '../src/config';
-import { renderPassage } from '../src/chat/prompt';
-import { parseRequest } from '../src/chat/question';
+import { buildSystemPrompt, renderPassage } from '../src/chat/prompt';
+import { readChatRequest } from '../src/chat/request';
 import { recentTurns } from '../src/chat/history';
 import type { ChatReply } from '../src/chat/types';
 import { checkReply, excused, failureKeys, isScored, LEAKS, loadCases, loadEvalContent, type EvalCase } from './cases';
@@ -27,7 +28,9 @@ const env = settings();
 const config = readConfig(env);
 const content = loadEvalContent();
 // Without ANTHROPIC_FOUNDRY_API_KEY the calls sign in with `az login` (or the workflow's Azure login).
-const answer = config.answer.resource || config.answer.baseURL ? foundryAnswerModel(config.answer, content) : null;
+const foundry = config.answer.resource || config.answer.baseURL ? foundryProvider(config.answer) : null;
+const answerModel = foundry?.(config.answer.model);
+const systemPrompt = buildSystemPrompt(content);
 
 // Foundry allows 50,000 uncached input tokens a minute. The system prompts are cached, so a call mostly sends just
 // the question. Calls are paced by the uncached tokens they used in the last minute.
@@ -125,7 +128,7 @@ none). Under contradictions, list every place where the answer rates a requireme
 rated none called covered or a strength, one rated backed called missing, thin or a gap, one rated thin called fully
 covered or missing. Leave contradictions empty when there is no list or they agree.`;
 
-const judgeModel = answer ? foundryModel(config.answer)(env.EVAL_JUDGE_MODEL || config.answer.model) : null;
+const judgeModel = foundry ? foundry(env.EVAL_JUDGE_MODEL || config.answer.model) : null;
 // The same passages the answer model sees, company names included.
 const passages = content.passages.map(renderPassage).join('\n');
 const judgeSystem = cachedSystem(`${JUDGE_RULES}\n\n<content>\n${passages}\n</content>`);
@@ -232,12 +235,12 @@ afterAll(() => {
 /** One run's failures. The answer is added for context after the failures, as "answer (tag): ...". */
 async function run(c: EvalCase): Promise<string[]> {
   const question = {
-    message: parseRequest({ message: c.message }, config.limits).message,
+    message: readChatRequest({ message: c.message }, config.limits).message,
     history: recentTurns(c.history ?? [], config.limits),
   };
   const failures: string[] = [];
 
-  if (answer) {
+  if (answerModel) {
     let streamed = '';
     let started = 0;
     let firstText: number | undefined;
@@ -247,9 +250,16 @@ async function run(c: EvalCase): Promise<string[]> {
         streamed = '';
         started = Date.now();
         firstText = undefined;
-        return answer(question, (text) => {
-          firstText ??= Date.now() - started;
-          streamed += text;
+        return streamAnswer({
+          model: answerModel,
+          config: config.answer,
+          content,
+          systemPrompt,
+          question,
+          onText(text) {
+            firstText ??= Date.now() - started;
+            streamed += text;
+          },
         });
       },
       (result) => result.usage,
@@ -308,7 +318,7 @@ async function twoOfThree(c: EvalCase): Promise<{ failures: string[]; scored: st
 
 const percent = (n: number) => `${(n * 100).toFixed(1)}%`;
 
-describe.skipIf(!answer)('eval (live models)', () => {
+describe.skipIf(!answerModel)('eval (live models)', () => {
   const cases = loadCases();
   for (const c of cases) {
     it.concurrent(c.id, async () => {
@@ -350,6 +360,6 @@ describe.skipIf(!answer)('eval (live models)', () => {
   });
 });
 
-it.skipIf(answer)('needs Foundry settings', () => {
+it.skipIf(answerModel)('needs Foundry settings', () => {
   throw new Error('Set the Foundry settings in the environment or api/.env (see README).');
 });

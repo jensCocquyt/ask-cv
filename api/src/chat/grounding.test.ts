@@ -2,7 +2,7 @@ import { parsePartialJson } from 'ai';
 import { describe, expect, it } from 'vitest';
 import type { CompiledContent } from './content';
 import { FIXED } from './replies';
-import { answerFeed, groundReply, type ModelReply } from './grounding';
+import { textFeed, groundReply, type ModelReply } from './grounding';
 
 const content: CompiledContent = {
   passages: [
@@ -137,11 +137,11 @@ describe('groundReply', () => {
   });
 });
 
-describe('answerFeed', () => {
+describe('textFeed', () => {
   /** Feeds the JSON in pieces of this size, each read as the AI SDK reads the unfinished reply. */
   async function fed(json: string, size = 3) {
     const pieces: string[] = [];
-    const feed = answerFeed(content, (text) => pieces.push(text));
+    const feed = textFeed(content, (text) => pieces.push(text));
     for (let end = size; end < json.length + size; end += size) {
       const { value } = await parsePartialJson(json.slice(0, end));
       if (value && typeof value === 'object') feed(value);

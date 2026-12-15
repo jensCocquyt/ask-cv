@@ -1,27 +1,12 @@
-import type { Context, ErrorHandler } from 'hono';
+import type { ErrorHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { createMiddleware } from 'hono/factory';
+import { HTTPException } from 'hono/http-exception';
 import { httpConfig, requiredConfig } from '../config';
-import { clientIp, readVisit } from '../visit/token';
+import type { Log } from '../log';
+import { readVisit } from '../visit/token';
 
-// In order: kill switch, body size, JSON, visit token. A thrown error ends in app.onError as a loud 500.
-
-export interface Log {
-  log(message: string, ...data: unknown[]): void;
-  warn(message: string, ...data: unknown[]): void;
-  error(message: string, ...data: unknown[]): void;
-}
-
-/** One JSON line per entry, which Log Analytics splits into fields. */
-function line(level: string, message: string, data: unknown[]) {
-  const fields = data.map((d) => (d instanceof Error ? { error: d.message, stack: d.stack } : d));
-  return JSON.stringify({ level, message, ...(fields.length ? { data: fields.length === 1 ? fields[0] : fields } : {}) });
-}
-export const jsonLog: Log = {
-  log: (message, ...data) => console.log(line('info', message, data)),
-  warn: (message, ...data) => console.warn(line('warn', message, data)),
-  error: (message, ...data) => console.error(line('error', message, data)),
-};
+// Run in this order: kill switch, body size, JSON, visit token.
 
 export type Env = {
   Variables: {
@@ -34,22 +19,6 @@ export type Env = {
   };
 };
 
-/** A failed build is retried on the next call. */
-export function once<T>(build: () => Promise<T>): () => Promise<T> {
-  let cached: Promise<T> | undefined;
-  return function () {
-    cached ??= build().catch((err) => {
-      cached = undefined;
-      throw err;
-    });
-    return cached;
-  };
-}
-
-export function ipOf(c: Context): string | undefined {
-  return clientIp(c.req.header('x-forwarded-for') ?? null, httpConfig().clientIpHop);
-}
-
 /** Sets the log and arrival time, and keeps every reply out of caches. */
 export function perRequest(log: Log) {
   return createMiddleware<Env>(async (c, next) => {
@@ -60,7 +29,10 @@ export function perRequest(log: Log) {
   });
 }
 
-export const failed: ErrorHandler<Env> = (err, c) => {
+/** A bad request (HTTPException) gets its own status and message; anything else is logged and a 500. */
+export const onError: ErrorHandler<Env> = (err, c) => {
+  if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
+
   c.get('log').error(`${c.req.path} failed`, err);
   return c.json({ error: 'The chat is not available.' }, 500);
 };

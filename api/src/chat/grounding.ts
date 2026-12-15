@@ -53,7 +53,7 @@ function grounding(tag: ModelTag, ids: string[], content: CompiledContent): { ta
 }
 
 /** Passes the answer on as it grows, once its tag and passages pass the same check as groundReply. */
-export function answerFeed(content: CompiledContent, onText: (text: string) => void) {
+export function textFeed(content: CompiledContent, onText: (text: string) => void) {
   let sent = 0;
   let usable: boolean | undefined;
   return function (part: PartialReply) {

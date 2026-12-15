@@ -1,7 +1,6 @@
-// Fixed replies. The chat panel imports these too.
+// Fixed replies. The chat panel imports these too, so nothing here may import server code.
 
 import type { Lang } from './language';
-import type { Admission } from './limits';
 import { chatReply, type ChatReply } from './types';
 
 interface Fixed {
@@ -61,21 +60,4 @@ export const MAX_MESSAGE_CHARS = 12_000;
 
 export function noAnswer(lang: Lang = 'en'): ChatReply {
   return chatReply('no_answer', FIXED[lang].noAnswer);
-}
-
-/** Each limit names itself; a storage failure (no admission) is "No answer". */
-export function limitReply(admission: Admission | void, perVisit: number, lang: Lang): ChatReply {
-  switch (admission) {
-    case 'visit':
-      return chatReply('limit', limitText(perVisit, lang));
-    case 'ip':
-      return chatReply('paused', FIXED[lang].ipLimit);
-    case 'site':
-    case 'budget':
-      return chatReply('paused', FIXED[lang].closed);
-    case 'busy':
-      return chatReply('notice', FIXED[lang].busy);
-    default:
-      return noAnswer(lang);
-  }
 }

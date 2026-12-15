@@ -7,9 +7,9 @@ import { answerCost, failedCost, worstCase } from './cost';
 import { groundReply } from './grounding';
 import type { History } from './history';
 import { guessLanguage, type Lang } from './language';
-import type { Limits } from './limits';
+import type { Admission, Limits } from './limits';
 import { isRateLimited } from './model';
-import { FIXED, limitReply, noAnswer } from './replies';
+import { FIXED, limitText, noAnswer } from './replies';
 import type { ChatInput } from './request';
 import { chatReply, type ChatReply, type Question } from './types';
 
@@ -171,4 +171,21 @@ function isBlank(message: string): boolean {
 
 function logFailure(log: LogLine, what: string) {
   return (err: unknown) => log(what, { error: (err as Error).message });
+}
+
+/** Each limit names itself; a storage failure (no admission) is "No answer". */
+function limitReply(admission: Admission | void, perVisit: number, lang: Lang): ChatReply {
+  switch (admission) {
+    case 'visit':
+      return chatReply('limit', limitText(perVisit, lang));
+    case 'ip':
+      return chatReply('paused', FIXED[lang].ipLimit);
+    case 'site':
+    case 'budget':
+      return chatReply('paused', FIXED[lang].closed);
+    case 'busy':
+      return chatReply('notice', FIXED[lang].busy);
+    default:
+      return noAnswer(lang);
+  }
 }

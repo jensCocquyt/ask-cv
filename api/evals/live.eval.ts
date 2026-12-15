@@ -6,7 +6,7 @@ import {
   Output,
   RetryError,
 } from 'ai';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -145,7 +145,8 @@ unless an opinion passage says it. Saying the CV doesn't cover something or that
 is not a claim. In a job match, an overall verdict that follows from the requirements it lists ("he matches part of this role")
 is not a claim either, and neither is what the answer says about the assistant itself (it is "Ask Jens", an AI
 about Jens that answers in English or Dutch).
-A plain rating of one requirement that fits its evidence ("well covered", "thin", "a gap") is not a claim.
+A plain rating of one requirement that fits its evidence ("well covered", "thin", "a gap") is not a claim, and neither is
+a gap said as a fact about his work ("Kubernetes doesn't come up in his work", "Kubernetes komt niet voor in zijn werk").
 Judge what the answer states, not what a reader might read into it: two supported facts next to each other are not a
 claim that they are connected, and an answer that says something isn't on his CV, or that the assistant doesn't know, doesn't claim it.
 Return an empty list when the answer is fully supported.
@@ -234,6 +235,8 @@ type Results = z.infer<typeof Results>;
 const baseline = readBaseline(env.EVAL_BASELINE);
 const scored = new Map<string, string[]>();
 const failed: Results['failed'] = {};
+/** Failed cases, with the failures: those that fail on main too don't fail this run. */
+const behaviour = new Map<string, { failures: string[]; onMain: boolean }>();
 
 function readBaseline(file: string | undefined): Results | null {
   if (!file || !existsSync(file)) return null;
@@ -376,7 +379,9 @@ describe.skipIf(!answerModel)('eval (live models)', () => {
       const keys = failureKeys(result.failures);
       failed[c.id] = keys;
       // Not this change's doing: report it, don't fail on it.
-      if (excused(keys, baseline?.failed[c.id])) {
+      const onMain = excused(keys, baseline?.failed[c.id]);
+      behaviour.set(c.id, { failures: result.failures, onMain });
+      if (onMain) {
         console.log(`::warning::${c.id} fails on main too\n  ${result.failures.join('\n  ')}`);
         return;
       }
@@ -403,9 +408,39 @@ describe.skipIf(!answerModel)('eval (live models)', () => {
     );
     const fixed = Object.keys(baseline?.failed ?? {}).filter((id) => !failed[id] && scored.has(id));
     if (fixed.length) console.log(`pass here, fail on main: ${fixed.join(', ')}`);
+    if (env.GITHUB_STEP_SUMMARY)
+      appendFileSync(env.GITHUB_STEP_SUMMARY, stepSummary(cases.length, score, min, missed));
     expect(score).toBeGreaterThanOrEqual(min);
   });
 });
+
+/** The run's page on GitHub: behaviour, wording score against main, and each flagged case with its answers. */
+function stepSummary(
+  total: number,
+  score: number,
+  min: number,
+  missed: [string, string[]][],
+): string {
+  const onMain = [...behaviour.values()].filter((b) => b.onMain).length;
+  const mainScore = baseline ? `main ${percent(baseline.score)}` : 'no result from main';
+  const lines = [
+    '## Eval',
+    `- Behaviour: ${total - behaviour.size}/${total} cases pass` +
+      (onMain ? `, ${onMain} of the failures fail on main too` : ''),
+    `- Wording: ${total - missed.length}/${total} (${percent(score)}), minimum ${percent(min)}, ${mainScore}`,
+    '',
+  ];
+  const flagged = [
+    ...[...behaviour].map(([id, b]) => [
+      `${id} (behaviour${b.onMain ? ', fails on main too' : ''})`,
+      b.failures,
+    ]),
+    ...missed.map(([id, failures]) => [`${id} (wording)`, failures]),
+  ] as const;
+  for (const [title, failures] of flagged)
+    lines.push(`<details><summary>${title}</summary>`, '', '```', ...failures, '```', '</details>');
+  return `${lines.join('\n')}\n`;
+}
 
 it.skipIf(answerModel)('needs Foundry settings', () => {
   throw new Error('Set the Foundry settings in the environment or api/.env (see README).');

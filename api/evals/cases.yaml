@@ -202,7 +202,7 @@
 - id: interests
   message: What are his interests?
   tag: [personal, from_cv]
-  cites: [personal.hobbies, personal.music, personal.running, personal.vinyl, personal.concerts, personal.ai, skills.ai]
+  cites: [personal.hobbies, personal.music, personal.vinyl, personal.concerts, personal.ai, skills.ai]
   should: [vinyl|run|music]
   style_not: ['body and mind', '\bcolleagues\b|\bworking closely\b']
 

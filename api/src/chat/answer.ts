@@ -1,5 +1,5 @@
 import { createAnthropic } from '@ai-sdk/anthropic';
-import { Output, stepCountIs, streamText, type LanguageModel } from 'ai';
+import { Output, smoothStream, stepCountIs, streamText, type LanguageModel } from 'ai';
 import { addUsage, cachedSystem, tokens, type Usage } from './calls';
 import type { ChatConfig } from './config';
 import type { CompiledContent } from './content';
@@ -97,6 +97,8 @@ export function answerModel(
       providerOptions: options(config.effort),
       maxRetries: 1,
       abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      // Haiku writes faster than anyone reads: word by word reads as typing.
+      experimental_transform: smoothStream({ delayInMs: 15 }),
       onError: ({ error }) => void (failure = error),
       onChunk: ({ chunk }) => void (OUTPUT.has(chunk.type) && (firstOutputMs ??= Date.now() - started)),
     });

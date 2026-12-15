@@ -97,7 +97,7 @@ describe('foundryAnswerModel', () => {
   const ok = reply({});
 
   /** The reply as the API streams it: the text in pieces of ten characters. */
-  function fakeFetch(stopReason: string, text: string) {
+  function fakeFetch(stopReason: string, text: string, pieceSize = 10) {
     const message = {
       id: 'msg_1',
       type: 'message',
@@ -111,7 +111,7 @@ describe('foundryAnswerModel', () => {
     const events: Record<string, unknown>[] = [
       { type: 'message_start', message },
       { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
-      ...(text.match(/[^]{1,10}/g) ?? []).map((piece) => ({
+      ...(text.match(new RegExp(`[^]{1,${pieceSize}}`, 'g')) ?? []).map((piece) => ({
         type: 'content_block_delta',
         index: 0,
         delta: { type: 'text_delta', text: piece },
@@ -170,6 +170,18 @@ describe('foundryAnswerModel', () => {
     expect(pieces.length).toBeGreaterThan(1);
     expect(pieces.join('')).toBe(answer);
     expect(out.reply?.answer).toBe(answer);
+  });
+
+  it('passes a burst of text on word by word, spaced out like typing', async () => {
+    const answer = 'He built it on Azure with Hono and the AI SDK.';
+    const json = JSON.stringify(reply({ answer }));
+    const model = foundryAnswerModel(config, content, fakeFetch('end_turn', json, json.length) as unknown as typeof fetch);
+    const pieces: string[] = [];
+    const started = Date.now();
+    await model({ message: 'x', history: [] }, (text) => pieces.push(text));
+    expect(pieces.join('')).toBe(answer);
+    expect(pieces.length).toBeGreaterThan(5);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(5 * 15);
   });
 
   it('takes a base URL with or without /v1', async () => {

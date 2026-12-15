@@ -4,8 +4,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import content from '../docs/content.json';
 import type { ChatReply } from '../api/src/chat/types';
-import { FIXED, NO_ANSWER, limitText } from '../api/src/chat/copy';
-import { readConfig } from '../api/src/chat/config';
+import { FIXED, NO_ANSWER, limitText } from '../api/src/chat/replies';
+import { readConfig } from '../api/src/config';
 
 const QUESTIONS = readConfig().quota.perVisit;
 const hobbies = content.personal.find((p) => p.id === 'hobbies')!;

@@ -1,0 +1,180 @@
+import { request } from 'node:https';
+import { isIP } from 'node:net';
+import { LRUCache } from 'lru-cache';
+import { RequestFilteringHttpsAgent } from 'request-filtering-agent';
+import { jobText, linkedInText } from './html';
+
+// The visitor chooses the URL, so the fetch must never reach Azure's internal addresses or a private network (SSRF):
+// - https on port 443 only, no credentials in the URL;
+// - every address the host resolves to is checked at connect time (request-filtering-agent), so a DNS answer can't change after the check;
+// - redirects are followed by hand, at most three, each checked again;
+// - 5 seconds, 1 MB, HTML only.
+
+const MAX_BYTES = 1_000_000;
+const TIMEOUT_MS = 5000;
+const MAX_REDIRECTS = 3;
+
+/** Sites that refuse to serve a job page to a server. */
+const BLOCKED_SITES = [
+  /(^|\.)linkedin\.com$/,
+  /(^|\.)indeed\.[a-z.]+$/,
+  /(^|\.)glassdoor\.[a-z.]+$/,
+];
+
+// LinkedIn shows servers a login wall, but serves each job at a fixed guest address. Other LinkedIn pages stay refused.
+const LINKEDIN = /(^|\.)linkedin\.com$/;
+const LINKEDIN_GUEST = 'https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/';
+
+/** From /jobs/view/<id>, /jobs/view/<title>-<id> or ?currentJobId=<id>. */
+export function linkedInGuestUrl(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || !LINKEDIN.test(url.hostname.replace(/\.$/, '').toLowerCase()))
+    return null;
+  const fromPath = /^\/(?:comm\/)?jobs\/view\/(?:[^/]*-)?(\d{5,15})\/?$/.exec(url.pathname)?.[1];
+  const fromQuery = url.pathname.startsWith('/jobs/') ? url.searchParams.get('currentJobId') : null;
+  const id = fromPath ?? fromQuery;
+  return id && /^\d{5,15}$/.test(id) ? LINKEDIN_GUEST + id : null;
+}
+
+/** No other path, no query. */
+function isLinkedInGuest(url: URL): boolean {
+  return (
+    url.hostname === 'www.linkedin.com' &&
+    /^\/jobs-guest\/jobs\/api\/jobPosting\/\d{5,15}$/.test(url.pathname) &&
+    !url.search &&
+    !url.hash
+  );
+}
+
+export type JobPage =
+  | { ok: true; url: string; text: string }
+  | { ok: false; reason: 'blocked_site' | 'not_allowed' | 'unreadable'; detail?: string };
+
+export function refuseUrl(raw: string): JobPage | null {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return { ok: false, reason: 'not_allowed' };
+  }
+  if (url.protocol !== 'https:' || (url.port && url.port !== '443') || url.username || url.password)
+    return { ok: false, reason: 'not_allowed' };
+  const host = url.hostname
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.$/, '')
+    .toLowerCase();
+  if (isIP(host)) return { ok: false, reason: 'not_allowed' };
+  if (isLinkedInGuest(url)) return null;
+  if (BLOCKED_SITES.some((site) => site.test(host))) return { ok: false, reason: 'blocked_site' };
+  return null;
+}
+
+// Refuses private, reserved, link-local (cloud metadata) and mapped addresses, plus Azure's platform endpoint.
+export const jobPageAgent = new RequestFilteringHttpsAgent({
+  denyIPAddressList: ['168.63.129.16'],
+});
+
+interface Fetched {
+  status: number;
+  location?: string;
+  contentType: string;
+  body: string;
+}
+
+export type Get = (url: URL, signal: AbortSignal) => Promise<Fetched>;
+
+export const httpsGet: Get = (url, signal) =>
+  new Promise((resolve, reject) => {
+    const req = request(
+      url,
+      {
+        method: 'GET',
+        agent: jobPageAgent,
+        signal,
+        headers: {
+          'user-agent': 'ask-cv job page reader',
+          accept: 'text/html,application/xhtml+xml',
+        },
+      },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        const contentType = String(res.headers['content-type'] ?? '');
+        if (status >= 300 && status < 400) {
+          res.resume();
+          return resolve({ status, location: res.headers.location, contentType, body: '' });
+        }
+        const chunks: Buffer[] = [];
+        let size = 0;
+        res.on('data', (chunk: Buffer) => {
+          size += chunk.length;
+          if (size > MAX_BYTES) return req.destroy(new Error('The page is larger than 1 MB.'));
+          chunks.push(chunk);
+        });
+        res.on('end', () =>
+          resolve({ status, contentType, body: Buffer.concat(chunks).toString('utf8') }),
+        );
+        res.on('error', reject);
+      },
+    );
+    req.on('error', reject);
+    req.end();
+  });
+
+/** Never throws. */
+export async function fetchJobText(
+  raw: string,
+  { get = httpsGet, signal }: { get?: Get; signal?: AbortSignal } = {},
+): Promise<JobPage> {
+  const deadline = AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), ...(signal ? [signal] : [])]);
+  let url = raw;
+  try {
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      url = linkedInGuestUrl(url) ?? url;
+      const refused = refuseUrl(url);
+      if (refused) return refused;
+      const res = await get(new URL(url), deadline);
+      if (res.location && res.status >= 300 && res.status < 400) {
+        url = new URL(res.location, url).toString();
+        continue;
+      }
+      if (res.status !== 200 || !/^(text\/html|application\/xhtml\+xml)\b/i.test(res.contentType)) {
+        return {
+          ok: false,
+          reason: 'unreadable',
+          detail: `HTTP ${res.status} ${res.contentType}`.trim(),
+        };
+      }
+      const text = isLinkedInGuest(new URL(url)) ? linkedInText(res.body) : jobText(res.body);
+      // Normalised, so the URL is percent-encoded: no quote or bracket in it.
+      return text
+        ? { ok: true, url: new URL(url).toString(), text }
+        : { ok: false, reason: 'unreadable', detail: 'no job text' };
+    }
+  } catch (err) {
+    // Timeouts, DNS failures, refused addresses, oversized pages: all the same to the visitor.
+    return { ok: false, reason: 'unreadable', detail: (err as Error).message };
+  }
+  return { ok: false, reason: 'unreadable', detail: 'too many redirects' };
+}
+
+/** Keeps readable pages for a day, so a follow-up doesn't fetch the link again. */
+export function cachedJobText(fetchPage: typeof fetchJobText = fetchJobText) {
+  const cache = new LRUCache<string, JobPage>({ max: 100, ttl: 24 * 60 * 60 * 1000 });
+  return async (url: string, signal?: AbortSignal): Promise<JobPage> => {
+    const hit = cache.get(url);
+    if (hit) return hit;
+    const page = await fetchPage(url, { signal });
+    if (page.ok) cache.set(url, page);
+    return page;
+  };
+}
+
+export type ReadJobPage = (url: string, signal?: AbortSignal) => Promise<JobPage>;
+
+/** One cache per instance. */
+export const readJobPage: ReadJobPage = cachedJobText();

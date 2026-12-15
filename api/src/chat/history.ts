@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { odata, type TableClient } from '@azure/data-tables';
-import type { ChatConfig } from './config';
-import { MAX_REQUIREMENTS } from './ground';
+import type { ChatConfig } from '../config';
+import { MAX_REQUIREMENTS } from './grounding';
 import type { ChatReply, Turn } from './types';
 
 // Kept server side, so the browser can't write the assistant's side. Deleted with the counters, after two days.
@@ -19,7 +19,9 @@ const SKIP = new Set<ChatReply['tag']>(['no_answer', 'outside', 'notice', 'pause
 
 export function recentTurns(turns: Turn[], limits: Limits): Turn[] {
   if (!limits.historyTurns) return [];
-  return turns.slice(-limits.historyTurns * 2).map((t) => ({ role: t.role, text: t.text.slice(0, limits.historyChars) }));
+  return turns
+    .slice(-limits.historyTurns * 2)
+    .map((t) => ({ role: t.role, text: t.text.slice(0, limits.historyChars) }));
 }
 
 const EVIDENCE = { backed: 'in the CV', thin: 'some experience', none: 'not in the CV' };
@@ -32,14 +34,21 @@ function kept(reply: ChatReply): string {
   return [reply.answer, ...lines].join('\n');
 }
 
-export function tableHistory(table: TableClient, visit: string, limits: Limits, now = () => new Date()): History {
+export function tableHistory(
+  table: TableClient,
+  visit: string,
+  limits: Limits,
+  now = () => new Date(),
+): History {
   return {
     async read(conversation) {
       if (!limits.historyTurns) return [];
       // "." sorts right after "-", so the range is exactly this conversation's rows.
       const filter = odata`PartitionKey eq ${visit} and RowKey ge ${`${conversation}-`} and RowKey lt ${`${conversation}.`}`;
       const pairs: { rowKey: string; question: string; answer: string }[] = [];
-      for await (const r of table.listEntities<{ question: string; answer: string }>({ queryOptions: { filter } })) {
+      for await (const r of table.listEntities<{ question: string; answer: string }>({
+        queryOptions: { filter },
+      })) {
         pairs.push({ rowKey: r.rowKey!, question: r.question, answer: r.answer });
       }
       pairs.sort((a, b) => (a.rowKey < b.rowKey ? -1 : 1));

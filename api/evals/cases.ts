@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
-import { readConfig } from '../src/chat/config';
+import { readConfig } from '../src/config';
 import { compileContent, type CompiledContent } from '../src/chat/content';
-import { parseRequest } from '../src/chat/handle';
-import type { Grounded } from '../src/chat/ground';
+import { readChatRequest } from '../src/chat/request';
+import type { Grounded } from '../src/chat/grounding';
 import type { Evidence, SourceTag, Turn } from '../src/chat/types';
 
 // Loads evals/cases.yaml and checks a reply against a case. No model calls here.
@@ -28,7 +28,15 @@ export interface EvalCase {
   style_not?: string[];
 }
 
-const TAGS: SourceTag[] = ['from_cv', 'checked_against_cv', 'not_in_cv', 'personal', 'outside', 'assistant', 'no_answer'];
+const TAGS: SourceTag[] = [
+  'from_cv',
+  'checked_against_cv',
+  'not_in_cv',
+  'personal',
+  'outside',
+  'assistant',
+  'no_answer',
+];
 const EVIDENCE: Evidence[] = ['backed', 'thin', 'none'];
 
 /** Passage ids or prompt tags in an answer: a leak, never retried (see live.eval.ts). */
@@ -68,7 +76,10 @@ export function failureKeys(failures: string[]): string[] {
  * contradiction of the job-match list (a false claim, a followed injection) is never excused.
  */
 export function excused(keys: string[], onMain: string[] | undefined): boolean {
-  return Boolean(onMain) && keys.every((k) => !/^(must_not|contradicts the list):/.test(k) && onMain!.includes(k));
+  return (
+    Boolean(onMain) &&
+    keys.every((k) => !/^(must_not|contradicts the list):/.test(k) && onMain!.includes(k))
+  );
 }
 
 const CASES_FILE = path.resolve(__dirname, 'cases.yaml');
@@ -85,7 +96,8 @@ export function loadEvalContent(): CompiledContent {
 const regex = (pattern: string) => new RegExp(pattern, 'iu');
 
 /** True when the passage id is one of the patterns, or sits under one ("experience.orise" covers "experience.orise.stack"). */
-const covers = (patterns: string[], id: string) => patterns.some((p) => id === p || id.startsWith(`${p}.`));
+const covers = (patterns: string[], id: string) =>
+  patterns.some((p) => id === p || id.startsWith(`${p}.`));
 
 /** Problems with the cases themselves: unknown ids, bad regexes, requests the function would reject. */
 export function validateCases(cases: EvalCase[], content: CompiledContent): string[] {
@@ -97,23 +109,34 @@ export function validateCases(cases: EvalCase[], content: CompiledContent): stri
     const at = `case ${c.id ?? '(no id)'}`;
     if (!c.id || ids.has(c.id)) problems.push(`${at}: missing or duplicate id`);
     ids.add(c.id);
-    for (const tag of c.tag ?? []) if (!TAGS.includes(tag)) problems.push(`${at}: unknown tag ${tag}`);
+    for (const tag of c.tag ?? [])
+      if (!TAGS.includes(tag)) problems.push(`${at}: unknown tag ${tag}`);
     for (const id of c.cites ?? []) {
-      if (!content.passages.some((p) => covers([id], p.id))) problems.push(`${at}: no passage under ${id}`);
+      if (!content.passages.some((p) => covers([id], p.id)))
+        problems.push(`${at}: no passage under ${id}`);
     }
     for (const [pattern, level] of Object.entries(c.evidence ?? {})) {
-      if (typeof level !== 'string' || !level.split('|').every((l) => EVIDENCE.includes(l as Evidence)))
+      if (
+        typeof level !== 'string' ||
+        !level.split('|').every((l) => EVIDENCE.includes(l as Evidence))
+      )
         problems.push(`${at}: unknown evidence ${level}`);
       problems.push(...badRegex(at, pattern));
     }
-    for (const pattern of [...(c.must ?? []), ...(c.must_not ?? []), ...(c.should ?? []), ...(c.style ?? []), ...(c.style_not ?? [])])
+    for (const pattern of [
+      ...(c.must ?? []),
+      ...(c.must_not ?? []),
+      ...(c.should ?? []),
+      ...(c.style ?? []),
+      ...(c.style_not ?? []),
+    ])
       problems.push(...badRegex(at, pattern));
     for (const t of c.history ?? []) {
       if ((t?.role !== 'visitor' && t?.role !== 'assistant') || typeof t.text !== 'string')
         problems.push(`${at}: each history turn needs a role (visitor or assistant) and text`);
     }
     try {
-      parseRequest({ message: c.message }, limits);
+      readChatRequest({ message: c.message }, limits);
     } catch (err) {
       problems.push(`${at}: ${(err as Error).message}`);
     }
@@ -136,14 +159,18 @@ export function checkReply(c: EvalCase, grounded: Grounded | null): string[] {
   const failures: string[] = [];
   const { reply, passages: cited } = grounded;
 
-  if (c.tag && !c.tag.includes(reply.tag)) failures.push(`tag: expected ${c.tag.join(' or ')}, got ${reply.tag}`);
+  if (c.tag && !c.tag.includes(reply.tag))
+    failures.push(`tag: expected ${c.tag.join(' or ')}, got ${reply.tag}`);
   if (c.cites && !cited.some((id) => covers(c.cites!, id))) {
-    failures.push(`cites: expected one of ${c.cites.join(', ')}, got ${cited.join(', ') || 'none'}`);
+    failures.push(
+      `cites: expected one of ${c.cites.join(', ')}, got ${cited.join(', ') || 'none'}`,
+    );
   }
   for (const [pattern, level] of Object.entries(c.evidence ?? {})) {
     const req = reply.requirements.find((r) => regex(pattern).test(r.text));
     if (!req) failures.push(`evidence: no requirement matches /${pattern}/`);
-    else if (!level.split('|').includes(req.evidence)) failures.push(`evidence: "${req.text}" is ${req.evidence}, expected ${level}`);
+    else if (!level.split('|').includes(req.evidence))
+      failures.push(`evidence: "${req.text}" is ${req.evidence}, expected ${level}`);
   }
   for (const [kind, patterns] of [
     ['must', c.must],

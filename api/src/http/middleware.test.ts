@@ -1,18 +1,32 @@
 import { Hono, type Context } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { issueVisit, readVisit } from '../chat/visit';
-import { failed, jsonBody, maxBytes, once, perRequest, requireVisit, switchedOn, type Env, type Log } from './middleware';
+import { issueVisit, readVisit } from '../visit/token';
+import type { Log } from '../log';
+import {
+  jsonBody,
+  maxBytes,
+  onError,
+  perRequest,
+  requireVisit,
+  switchedOn,
+  type Env,
+} from './middleware';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 function req(body: string): Request {
   return new Request('http://localhost/api/t', { method: 'POST', body });
 }
 
-function spec({ needsVisit = true, max = 1000, handle = vi.fn(async (c: Context<Env>) => c.json({ ok: true })) } = {}) {
+function spec({
+  needsVisit = true,
+  max = 1000,
+  handle = vi.fn(async (c: Context<Env>) => c.json({ ok: true })),
+} = {}) {
   const checks = needsVisit ? [jsonBody, requireVisit] : [jsonBody];
   function handler(request: Request, log: Log) {
     const app = new Hono<Env>().use(perRequest(log));
-    app.onError(failed);
+    app.onError(onError);
     return app.post('/api/t', switchedOn, maxBytes(max), ...checks, handle).request(request);
   }
   return { handle, handler };
@@ -30,20 +44,14 @@ function chunked(chunks: string[], length?: number) {
     { highWaterMark: 0 },
   );
   const headers = length === undefined ? undefined : { 'content-length': String(length) };
-  const request = new Request('http://localhost/api/t', { method: 'POST', body, headers, duplex: 'half' } as RequestInit);
+  const request = new Request('http://localhost/api/t', {
+    method: 'POST',
+    body,
+    headers,
+    duplex: 'half',
+  } as RequestInit);
   return { request, read: () => read };
 }
-
-describe('once', () => {
-  it('keeps a good build and retries a failed one', async () => {
-    const build = vi.fn().mockRejectedValueOnce(new Error('no')).mockResolvedValue(1);
-    const ready = once(build);
-    await expect(ready()).rejects.toThrow('no');
-    expect(await ready()).toBe(1);
-    expect(await ready()).toBe(1);
-    expect(build).toHaveBeenCalledTimes(2);
-  });
-});
 
 describe('chat route checks', () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -56,7 +64,11 @@ describe('chat route checks', () => {
     const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
     const { handler } = spec();
     const request = () =>
-      new Request('http://localhost/api/t', { method: 'POST', body: '{}', headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.9' } });
+      new Request('http://localhost/api/t', {
+        method: 'POST',
+        body: '{}',
+        headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.9' },
+      });
     await handler(request(), log);
     expect(log.log).not.toHaveBeenCalled();
     vi.stubEnv('LOG_FORWARDED_FOR', 'true');
@@ -130,6 +142,21 @@ describe('chat route checks', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(handle.mock.calls[0][0].get('visit')).toBe(await readVisit(visit, 's3cret'));
+  });
+
+  it('answers a bad request with its status and reason, without logging it', async () => {
+    on();
+    const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const { handler } = spec({
+      needsVisit: false,
+      handle: vi.fn(async () => {
+        throw new HTTPException(400, { message: '"message" must be a non-empty string.' });
+      }),
+    });
+    const res = await handler(req('{}'), log);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: '"message" must be a non-empty string.' });
+    expect(log.error).not.toHaveBeenCalled();
   });
 
   it('turns a thrown error into a logged 500', async () => {

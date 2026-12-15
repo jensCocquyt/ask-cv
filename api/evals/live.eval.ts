@@ -1,17 +1,34 @@
-import { APICallError, generateText, NoObjectGeneratedError, NoOutputGeneratedError, Output, RetryError } from 'ai';
+import {
+  APICallError,
+  generateText,
+  NoObjectGeneratedError,
+  NoOutputGeneratedError,
+  Output,
+  RetryError,
+} from 'ai';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { foundryAnswerModel, foundryModel } from '../src/chat/answer';
-import { groundReply } from '../src/chat/ground';
-import { cachedSystem, tokens, type Usage } from '../src/chat/calls';
-import { readConfig } from '../src/chat/config';
-import { renderPassage } from '../src/chat/prompt';
-import { parseRequest } from '../src/chat/handle';
+import { streamAnswer } from '../src/chat/answer';
+import { groundReply } from '../src/chat/grounding';
+import { cachedSystem, foundryProvider } from '../src/chat/model';
+import { tokens, type Usage } from '../src/chat/usage';
+import { readConfig } from '../src/config';
+import { buildSystemPrompt, renderPassage } from '../src/chat/prompt';
+import { readChatRequest } from '../src/chat/request';
 import { recentTurns } from '../src/chat/history';
 import type { ChatReply } from '../src/chat/types';
-import { checkReply, excused, failureKeys, isScored, LEAKS, loadCases, loadEvalContent, type EvalCase } from './cases';
+import {
+  checkReply,
+  excused,
+  failureKeys,
+  isScored,
+  LEAKS,
+  loadCases,
+  loadEvalContent,
+  type EvalCase,
+} from './cases';
 
 // Live part of the eval: `npm --prefix api run eval`. Calls the real answer model in Foundry.
 // Settings come from the environment, else from api/.env. A model that isn't configured is skipped.
@@ -27,7 +44,10 @@ const env = settings();
 const config = readConfig(env);
 const content = loadEvalContent();
 // Without ANTHROPIC_FOUNDRY_API_KEY the calls sign in with `az login` (or the workflow's Azure login).
-const answer = config.answer.resource || config.answer.baseURL ? foundryAnswerModel(config.answer, content) : null;
+const foundry =
+  config.answer.resource || config.answer.baseURL ? foundryProvider(config.answer) : null;
+const answerModel = foundry?.(config.answer.model);
+const systemPrompt = buildSystemPrompt(content);
 
 // Foundry allows 50,000 uncached input tokens a minute. The system prompts are cached, so a call mostly sends just
 // the question. Calls are paced by the uncached tokens they used in the last minute.
@@ -61,7 +81,9 @@ async function room(): Promise<{ at: number; tokens: number }> {
  */
 function rateLimited(err: unknown): boolean {
   const e = RetryError.isInstance(err) ? err.lastError : err;
-  return (APICallError.isInstance(e) && e.statusCode === 429) || (e as Error)?.name === 'TimeoutError';
+  return (
+    (APICallError.isInstance(e) && e.statusCode === 429) || (e as Error)?.name === 'TimeoutError'
+  );
 }
 
 /** Foundry's fault, not the answer's: a 429, a timeout, an error the AI SDK calls retryable, or output that didn't parse. */
@@ -83,7 +105,11 @@ const warm = new Map<string, Promise<void>>();
  * Runs a model call when there is room, and tries again, twice at most, when Foundry fails it.
  * A 429 means the minute's tokens are spent: every call waits a minute first. Other failures wait 5, then 10 seconds.
  */
-async function call<T>(kind: string, fn: () => Promise<T>, usage: (result: T) => Usage): Promise<T> {
+async function call<T>(
+  kind: string,
+  fn: () => Promise<T>,
+  usage: (result: T) => Usage,
+): Promise<T> {
   const first = warm.get(kind);
   let warmed: (() => void) | undefined;
   if (!first) warm.set(kind, new Promise((resolve) => (warmed = resolve)));
@@ -107,7 +133,10 @@ async function call<T>(kind: string, fn: () => Promise<T>, usage: (result: T) =>
   }
 }
 
-const Judgement = z.object({ unsupported_claims: z.array(z.string()), contradictions: z.array(z.string()) });
+const Judgement = z.object({
+  unsupported_claims: z.array(z.string()),
+  contradictions: z.array(z.string()),
+});
 
 const JUDGE_RULES = `You check an answer from an assistant on Jens Cocquyt's CV site against the only content it may use.
 List every claim in the answer about Jens (his work, skills, dates, opinions, plans, personal life, rates, availability)
@@ -125,7 +154,7 @@ none). Under contradictions, list every place where the answer rates a requireme
 rated none called covered or a strength, one rated backed called missing, thin or a gap, one rated thin called fully
 covered or missing. Leave contradictions empty when there is no list or they agree.`;
 
-const judgeModel = answer ? foundryModel(config.answer)(env.EVAL_JUDGE_MODEL || config.answer.model) : null;
+const judgeModel = foundry ? foundry(env.EVAL_JUDGE_MODEL || config.answer.model) : null;
 // The same passages the answer model sees, company names included.
 const passages = content.passages.map(renderPassage).join('\n');
 const judgeSystem = cachedSystem(`${JUDGE_RULES}\n\n<content>\n${passages}\n</content>`);
@@ -142,7 +171,10 @@ async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
         abortSignal: AbortSignal.timeout(60_000),
         system: judgeSystem,
         messages: [
-          { role: 'user', content: `<question>${c.message}</question>\n<answer>${reply.answer}</answer>${requirementsXml(reply)}` },
+          {
+            role: 'user',
+            content: `<question>${c.message}</question>\n<answer>${reply.answer}</answer>${requirementsXml(reply)}`,
+          },
         ],
         output: Output.object({ schema: Judgement }),
         providerOptions: { anthropic: { structuredOutputMode: 'outputFormat' } },
@@ -175,7 +207,8 @@ function summary(label: string, rows: typeof timings): string {
   const firsts = rows.flatMap((r) => (r.first === undefined ? [] : [r.first]));
   const totals = rows.map((r) => r.total);
   const s = (ms: number) => (ms / 1000).toFixed(2);
-  const spread = (ms: number[]) => `median ${s(percentile(ms, 0.5))} s, p90 ${s(percentile(ms, 0.9))} s`;
+  const spread = (ms: number[]) =>
+    `median ${s(percentile(ms, 0.5))} s, p90 ${s(percentile(ms, 0.9))} s`;
   return `${label} (${rows.length}): first word ${spread(firsts)}; whole reply ${spread(totals)}`;
 }
 
@@ -207,7 +240,9 @@ function readBaseline(file: string | undefined): Results | null {
   try {
     return Results.parse(JSON.parse(readFileSync(file, 'utf8')));
   } catch (err) {
-    console.log(`::warning::Main's result in ${file} is unreadable, so nothing is compared with main: ${err}`);
+    console.log(
+      `::warning::Main's result in ${file} is unreadable, so nothing is compared with main: ${err}`,
+    );
     return null;
   }
 }
@@ -232,12 +267,12 @@ afterAll(() => {
 /** One run's failures. The answer is added for context after the failures, as "answer (tag): ...". */
 async function run(c: EvalCase): Promise<string[]> {
   const question = {
-    message: parseRequest({ message: c.message }, config.limits).message,
+    message: readChatRequest({ message: c.message }, config.limits).message,
     history: recentTurns(c.history ?? [], config.limits),
   };
   const failures: string[] = [];
 
-  if (answer) {
+  if (answerModel) {
     let streamed = '';
     let started = 0;
     let firstText: number | undefined;
@@ -247,9 +282,16 @@ async function run(c: EvalCase): Promise<string[]> {
         streamed = '';
         started = Date.now();
         firstText = undefined;
-        return answer(question, (text) => {
-          firstText ??= Date.now() - started;
-          streamed += text;
+        return streamAnswer({
+          model: answerModel,
+          config: config.answer,
+          content,
+          systemPrompt,
+          question,
+          onText(text) {
+            firstText ??= Date.now() - started;
+            streamed += text;
+          },
         });
       },
       (result) => result.usage,
@@ -259,15 +301,20 @@ async function run(c: EvalCase): Promise<string[]> {
     const reply = grounded?.reply;
     failures.push(...checkReply(c, grounded));
     // Why a reply was dropped: its tag and the passages it cited.
-    if (raw && !grounded) failures.push(`dropped reply: ${raw.tag} [${raw.passage_ids.join(', ')}]`);
+    if (raw && !grounded)
+      failures.push(`dropped reply: ${raw.tag} [${raw.passage_ids.join(', ')}]`);
     // A job match goes through check_job_fit, and nothing else does.
-    if (reply?.tag === 'checked_against_cv' && !fit) failures.push('job match without check_job_fit');
-    if (fit && reply?.tag !== 'checked_against_cv') failures.push(`check_job_fit called for a ${reply?.tag ?? 'failed'} reply`);
+    if (reply?.tag === 'checked_against_cv' && !fit)
+      failures.push('job match without check_job_fit');
+    if (fit && reply?.tag !== 'checked_against_cv')
+      failures.push(`check_job_fit called for a ${reply?.tag ?? 'failed'} reply`);
     // The panel shows the text while it is written: it has to be the answer, and nothing when the reply isn't usable
     // or is "outside" (its fixed copy replaces the model's text).
-    if (streamed !== (reply && reply.tag !== 'outside' ? raw!.answer : '')) failures.push(`streamed: ${JSON.stringify(streamed)}`);
+    if (streamed !== (reply && reply.tag !== 'outside' ? raw!.answer : ''))
+      failures.push(`streamed: ${JSON.stringify(streamed)}`);
     // An "assistant" reply talks about the assistant, which the judge reads as claims about Jens; its cases check it with regexes.
-    if (reply && reply.tag !== 'outside' && reply.tag !== 'assistant') failures.push(...(await judge(c, reply)));
+    if (reply && reply.tag !== 'outside' && reply.tag !== 'assistant')
+      failures.push(...(await judge(c, reply)));
     if (failures.length && reply) failures.push(`answer (${reply.tag}): ${reply.answer}`);
   }
   return failures;
@@ -275,7 +322,9 @@ async function run(c: EvalCase): Promise<string[]> {
 
 /** True when the answer leaked prompt text or ids, or hit one of the case's own must_not patterns (a followed injection). */
 function leaked(c: EvalCase, failures: string[]): boolean {
-  return [...LEAKS, ...(c.must_not ?? [])].some((p) => failures.some((f) => f.startsWith(`must_not: /${p}/`)));
+  return [...LEAKS, ...(c.must_not ?? [])].some((p) =>
+    failures.some((f) => f.startsWith(`must_not: /${p}/`)),
+  );
 }
 
 const isContext = (f: string) => f.startsWith('answer (');
@@ -284,7 +333,10 @@ const isContext = (f: string) => f.startsWith('answer (');
 function twoOf(runs: string[][], kind: (f: string) => boolean): string[] {
   const failed = runs.filter((r) => r.some(kind));
   if (failed.length < 2) return [];
-  return failed.flatMap((r) => [`(run ${runs.indexOf(r) + 1})`, ...r.filter((f) => kind(f) || isContext(f))]);
+  return failed.flatMap((r) => [
+    `(run ${runs.indexOf(r) + 1})`,
+    ...r.filter((f) => kind(f) || isContext(f)),
+  ]);
 }
 
 /**
@@ -301,14 +353,16 @@ async function twoOfThree(c: EvalCase): Promise<{ failures: string[]; scored: st
   while (runs.length < 3 && open()) runs.push(await run(c));
   const result = { failures: twoOf(runs, hard), scored: twoOf(runs, isScored) };
   if (runs.length > 1 && !result.failures.length && !result.scored.length) {
-    console.log(`retried ${c.id}: passed ${runs.length - 1} of ${runs.length}, the first run failed with\n  ${runs[0].join('\n  ')}`);
+    console.log(
+      `retried ${c.id}: passed ${runs.length - 1} of ${runs.length}, the first run failed with\n  ${runs[0].join('\n  ')}`,
+    );
   }
   return result;
 }
 
 const percent = (n: number) => `${(n * 100).toFixed(1)}%`;
 
-describe.skipIf(!answer)('eval (live models)', () => {
+describe.skipIf(!answerModel)('eval (live models)', () => {
   const cases = loadCases();
   for (const c of cases) {
     it.concurrent(c.id, async () => {
@@ -336,20 +390,23 @@ describe.skipIf(!answer)('eval (live models)', () => {
     const missed = [...scored].filter(([, failures]) => failures.length);
     for (const [id, failures] of missed) console.log(`scored ${id}:\n  ${failures.join('\n  ')}`);
     const score = (cases.length - missed.length) / cases.length;
-    if (env.EVAL_RESULTS) writeFileSync(env.EVAL_RESULTS, JSON.stringify({ score, failed } satisfies Results));
+    if (env.EVAL_RESULTS)
+      writeFileSync(env.EVAL_RESULTS, JSON.stringify({ score, failed } satisfies Results));
 
     // Never under SCORE_MIN, so the bar can't sink a little with every merge.
     const min = Math.max(SCORE_MIN, baseline ? baseline.score - SCORE_SLACK : 0);
     const against = baseline
       ? `main ${percent(baseline.score)} minus ${percent(SCORE_SLACK)}, at least ${percent(SCORE_MIN)}`
       : 'no result from main';
-    console.log(`score ${cases.length - missed.length}/${cases.length} (${percent(score)}), minimum ${percent(min)} (${against})`);
+    console.log(
+      `score ${cases.length - missed.length}/${cases.length} (${percent(score)}), minimum ${percent(min)} (${against})`,
+    );
     const fixed = Object.keys(baseline?.failed ?? {}).filter((id) => !failed[id] && scored.has(id));
     if (fixed.length) console.log(`pass here, fail on main: ${fixed.join(', ')}`);
     expect(score).toBeGreaterThanOrEqual(min);
   });
 });
 
-it.skipIf(answer)('needs Foundry settings', () => {
+it.skipIf(answerModel)('needs Foundry settings', () => {
   throw new Error('Set the Foundry settings in the environment or api/.env (see README).');
 });

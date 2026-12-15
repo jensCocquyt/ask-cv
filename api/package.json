@@ -2,7 +2,7 @@
   "name": "ask-cv-api",
   "private": true,
   "version": "0.1.0",
-  "main": "dist/functions/index.js",
+  "main": "dist/azure.js",
   "scripts": {
     "build": "node scripts/copy-content.mjs && tsc",
     "typecheck": "tsc --noEmit && tsc -p evals",

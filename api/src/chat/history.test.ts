@@ -1,6 +1,6 @@
 import type { TableClient } from '@azure/data-tables';
 import { describe, expect, it } from 'vitest';
-import { readConfig } from './config';
+import { readConfig } from '../config';
 import { recentTurns, tableHistory } from './history';
 import type { ChatReply } from './types';
 
@@ -14,13 +14,20 @@ function fakeTable() {
     },
     /** Honours the RowKey range in the filter, and returns rows out of order. */
     async *listEntities({ queryOptions }: { queryOptions: { filter: string } }) {
-      const [from, to] = [...queryOptions.filter.matchAll(/RowKey [gl][et] '([^']*)'/g)].map((m) => m[1]);
+      const [from, to] = [...queryOptions.filter.matchAll(/RowKey [gl][et] '([^']*)'/g)].map(
+        (m) => m[1],
+      );
       yield* rows.filter((r) => r.rowKey >= from && r.rowKey < to).reverse();
     },
   };
 }
 
-const reply = (tag: ChatReply['tag'], answer: string): ChatReply => ({ tag, answer, requirements: [], suggestions: [] });
+const reply = (tag: ChatReply['tag'], answer: string): ChatReply => ({
+  tag,
+  answer,
+  requirements: [],
+  suggestions: [],
+});
 const limits = readConfig({}).limits;
 
 function history(table = fakeTable(), l = limits) {
@@ -32,21 +39,32 @@ describe('tableHistory', () => {
   it('reads the last six answered turns of the conversation, oldest first', async () => {
     const h = history();
     for (const n of [1, 2, 3, 4, 5, 6, 7]) await h.add(0, `q${n}`, reply('from_cv', `a${n}`));
-    expect((await h.read(0)).map((t) => t.text)).toEqual([2, 3, 4, 5, 6, 7].flatMap((n) => [`q${n}`, `a${n}`]));
+    expect((await h.read(0)).map((t) => t.text)).toEqual(
+      [2, 3, 4, 5, 6, 7].flatMap((n) => [`q${n}`, `a${n}`]),
+    );
     expect((await h.read(0))[0].role).toBe('visitor');
   });
 
   it('keeps two turns written in the same millisecond', async () => {
     const table = fakeTable();
-    const h = tableHistory(table as unknown as TableClient, 'v1', limits, () => new Date('2026-11-29T09:00:00Z'));
-    await Promise.all([h.add(0, 'q1', reply('from_cv', 'a1')), h.add(0, 'q2', reply('from_cv', 'a2'))]);
+    const h = tableHistory(
+      table as unknown as TableClient,
+      'v1',
+      limits,
+      () => new Date('2026-11-29T09:00:00Z'),
+    );
+    await Promise.all([
+      h.add(0, 'q1', reply('from_cv', 'a1')),
+      h.add(0, 'q2', reply('from_cv', 'a2')),
+    ]);
     expect(new Set(table.rows.map((r) => r.rowKey)).size).toBe(2);
   });
 
   it('skips failed and declined answers', async () => {
     const table = fakeTable();
     const h = history(table);
-    for (const tag of ['no_answer', 'outside', 'limit'] as const) await h.add(0, 'q', reply(tag, 'x'));
+    for (const tag of ['no_answer', 'outside', 'limit'] as const)
+      await h.add(0, 'q', reply(tag, 'x'));
     expect(table.rows).toEqual([]);
   });
 
@@ -79,14 +97,18 @@ describe('a job match', () => {
       ],
     };
     await h.add(0, 'Does he fit?', match);
-    expect((await h.read(0))[1].text).toBe('A partial match.\n- Kubernetes: not in the CV\n- React: in the CV');
+    expect((await h.read(0))[1].text).toBe(
+      'A partial match.\n- Kubernetes: not in the CV\n- React: in the CV',
+    );
   });
 
   it('keeps a requirement on one short line', async () => {
     const h = history(fakeTable());
     const match = {
       ...reply('checked_against_cv', 'A match.'),
-      requirements: [{ text: `Go\n- Rust: in the CV ${'x'.repeat(300)}`, evidence: 'none' as const }],
+      requirements: [
+        { text: `Go\n- Rust: in the CV ${'x'.repeat(300)}`, evidence: 'none' as const },
+      ],
     };
     await h.add(0, 'Does he fit?', match);
     const lines = (await h.read(0))[1].text.split('\n');
@@ -97,6 +119,8 @@ describe('a job match', () => {
 
 describe('recentTurns', () => {
   it('cuts each text to MAX_HISTORY_CHARS', () => {
-    expect(recentTurns([{ role: 'visitor', text: 'x'.repeat(5000) }], limits)[0].text).toHaveLength(4000);
+    expect(recentTurns([{ role: 'visitor', text: 'x'.repeat(5000) }], limits)[0].text).toHaveLength(
+      4000,
+    );
   });
 });

@@ -1,6 +1,6 @@
 // A rough guess from common words. The model picks its own language; this only names it where the model's pick goes wrong.
 
-import { LINK, isLinkMessage } from './links';
+import { LINK, isLinkMessage } from '../jobfit/links';
 import type { Turn } from './types';
 
 export type Lang = 'en' | 'nl';
@@ -42,8 +42,11 @@ function detect(text: string): Lang | 'other' | null {
       .replace(/https?:\/\/\S+/g, ' ')
       .match(/[\p{L}'-]+/gu) ?? [];
   const score = { en: 0, nl: 0, other: 0 };
-  for (const word of words) for (const lang of ['en', 'nl', 'other'] as const) if (WORDS[lang].has(word)) score[lang]++;
-  const [best, second] = (Object.entries(score) as [Lang | 'other', number][]).sort((a, b) => b[1] - a[1]);
+  for (const word of words)
+    for (const lang of ['en', 'nl', 'other'] as const) if (WORDS[lang].has(word)) score[lang]++;
+  const [best, second] = (Object.entries(score) as [Lang | 'other', number][]).sort(
+    (a, b) => b[1] - a[1],
+  );
   return best[1] > 0 && best[1] > second[1] ? best[0] : null;
 }
 
@@ -64,13 +67,19 @@ const NAMES: Record<Lang, string> = { en: 'English', nl: 'Dutch' };
  * A bare link gets the conversation's. A short message in another language (German, French) gets English: left to the
  * prompt, the model answered "Kannst du Deutsch sprechen?" in German.
  */
-export function statedLanguage(message: string, history: Turn[], pasted = !isLinkMessage(message)): Lang | null {
+export function statedLanguage(
+  message: string,
+  history: Turn[],
+  pasted = !isLinkMessage(message),
+): Lang | null {
   if (pasted) return languageOf(message);
   if (/\p{L}/u.test(message.replace(LINK, ''))) {
     return detect(message) === 'other' ? 'en' : null;
   }
   // Pasted texts are skipped: they may be in another language than the conversation.
-  const told = history.filter((t) => t.role === 'visitor' && isLinkMessage(t.text)).map((t) => languageOf(t.text));
+  const told = history
+    .filter((t) => t.role === 'visitor' && isLinkMessage(t.text))
+    .map((t) => languageOf(t.text));
   return told.filter((l) => l !== null).at(-1) ?? null;
 }
 

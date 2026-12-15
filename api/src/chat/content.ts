@@ -31,7 +31,10 @@ const FIELD_PER_PASSAGE = new Set(['identity', 'contact', 'experience']);
 const NOT_CONTENT = new Set(['id', 'draft', 'company', 'topic', 'home_line']);
 
 const titleCase = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
-const show = (value: Value) => (Array.isArray(value) ? value.join(value.some((v) => v.includes(',')) ? '; ' : ', ') : String(value));
+const show = (value: Value) =>
+  Array.isArray(value)
+    ? value.join(value.some((v) => v.includes(',')) ? '; ' : ', ')
+    : String(value);
 
 /** "role: X; period: Y" for an entry that is one passage, or just its text. */
 function entryText(entry: Entry): string {
@@ -43,7 +46,12 @@ function entryText(entry: Entry): string {
 }
 
 /** An object in a list (experience) or a whole section (identity). */
-function entryPassages(section: string, entry: Entry, idPrefix: string, location: string): Passage[] {
+function entryPassages(
+  section: string,
+  entry: Entry,
+  idPrefix: string,
+  location: string,
+): Passage[] {
   const kind = KIND[section] ?? 'cv';
   if (!FIELD_PER_PASSAGE.has(section)) {
     return [{ id: idPrefix, kind, location, label: entry.topic ?? '', text: entryText(entry) }];
@@ -86,7 +94,10 @@ export function compileContent(data: Record<string, unknown>): CompiledContent {
 
 /** The copy next to the function, or the repository's docs folder. */
 export function loadContent(): CompiledContent {
-  const candidates = [path.resolve(__dirname, '../../content/content.json'), path.resolve(__dirname, '../../../docs/content.json')];
+  const candidates = [
+    path.resolve(__dirname, '../../content/content.json'),
+    path.resolve(__dirname, '../../../docs/content.json'),
+  ];
   const file = candidates.find((p) => existsSync(p));
   if (!file) throw new Error(`content.json not found in ${candidates.join(' or ')}`);
   return compileContent(JSON.parse(readFileSync(file, 'utf8')));

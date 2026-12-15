@@ -15,7 +15,9 @@ const credential = url ? new DefaultAzureCredential() : undefined;
 
 function open(name) {
   if (url) return new TableClient(url, name, credential);
-  return TableClient.fromConnectionString(connection, name, { allowInsecureConnection: connection.includes('UseDevelopmentStorage') });
+  return TableClient.fromConnectionString(connection, name, {
+    allowInsecureConnection: connection.includes('UseDevelopmentStorage'),
+  });
 }
 
 const table = open('questions');
@@ -35,7 +37,10 @@ async function purge(client, keep) {
   let deleted = 0;
   try {
     for await (const e of client.listEntities({
-      queryOptions: { filter: `Timestamp lt datetime'${cutoff}'`, select: ['PartitionKey', 'RowKey'] },
+      queryOptions: {
+        filter: `Timestamp lt datetime'${cutoff}'`,
+        select: ['PartitionKey', 'RowKey'],
+      },
     })) {
       // Another purge may have got there first.
       try {
@@ -63,7 +68,10 @@ if (arg === 'purge') {
   // Visitor text could carry terminal escape sequences.
   const clean = (text) => String(text ?? '').replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, '');
   const rows = [];
-  for await (const e of table.listEntities({ queryOptions: { filter: `PartitionKey ge '${from}'` } })) rows.push(e);
+  for await (const e of table.listEntities({
+    queryOptions: { filter: `PartitionKey ge '${from}'` },
+  }))
+    rows.push(e);
   for (const r of rows) {
     const cost = r.cost >= 0 ? `$${(r.cost / 1e6).toFixed(4)}` : 'cost unknown';
     console.log(`\n${r.rowKey.slice(0, 19)}  visit ${r.visit.slice(0, 8)}  ${r.tag}  ${cost}`);

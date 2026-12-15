@@ -12,7 +12,7 @@ import {
   TURNSTILE_PRIVACY,
   mailto,
 } from './copy';
-import { isLinkQuestion } from '@api/chat/links';
+import { isLinkQuestion } from '@api/jobfit/links';
 import { guessLanguage, type Lang } from '@api/chat/language';
 import { warmUp } from './api';
 import { Markdown } from './Markdown';

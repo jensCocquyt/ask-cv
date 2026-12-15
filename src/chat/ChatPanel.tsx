@@ -199,8 +199,8 @@ function Requirements({ items, lang }: { items: Requirement[]; lang: Lang }) {
                 <strong>{label}</strong>
               </p>
               <ul aria-labelledby={`${id}-${evidence}`}>
-                {group.map((r) => (
-                  <li key={r.text}>{r.text}</li>
+                {group.map((r, i) => (
+                  <li key={`${i}-${r.text}`}>{r.text}</li>
                 ))}
               </ul>
             </div>

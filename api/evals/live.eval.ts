@@ -1,4 +1,4 @@
-import { APICallError, generateText, NoOutputGeneratedError, Output, RetryError } from 'ai';
+import { APICallError, generateText, NoObjectGeneratedError, NoOutputGeneratedError, Output, RetryError } from 'ai';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -67,7 +67,12 @@ function rateLimited(err: unknown): boolean {
 /** Foundry's fault, not the answer's: a 429, a timeout, an error the AI SDK calls retryable, or output that didn't parse. */
 function retryable(err: unknown): boolean {
   const e = RetryError.isInstance(err) ? err.lastError : err;
-  return rateLimited(e) || (APICallError.isInstance(e) && e.isRetryable) || NoOutputGeneratedError.isInstance(e);
+  return (
+    rateLimited(e) ||
+    (APICallError.isInstance(e) && e.isRetryable) ||
+    NoOutputGeneratedError.isInstance(e) ||
+    NoObjectGeneratedError.isInstance(e)
+  );
 }
 
 // The first call of each kind writes the prompt cache. The others wait for it, so they read the cache instead.
@@ -132,7 +137,7 @@ async function judge(c: EvalCase, reply: ChatReply): Promise<string[]> {
     async () => {
       const result = await generateText({
         model: judgeModel!,
-        maxOutputTokens: 1000,
+        maxOutputTokens: 2000, // thinking counts too
         maxRetries: 0,
         abortSignal: AbortSignal.timeout(60_000),
         system: judgeSystem,

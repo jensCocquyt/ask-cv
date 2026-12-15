@@ -1,14 +1,14 @@
 import { z } from 'zod';
 import type { AnswerModel } from './answer';
-import { isRateLimited } from './calls';
-import type { ChatConfig } from './config';
+import { isRateLimited } from './usage';
+import type { ChatConfig } from '../config';
 import type { CompiledContent } from './content';
-import { FIXED, limitText } from './copy';
+import { FIXED, limitText } from './replies';
 import type { History } from './history';
 import { guessLanguage, type Lang } from './language';
-import { isLinkQuestion } from './links';
-import { groundReply } from './ground';
-import { answerCost, failedCost, worstCase, type Admission, type Quota } from './quota';
+import { isLinkQuestion } from '../jobfit/links';
+import { groundReply } from './grounding';
+import { answerCost, failedCost, worstCase, type Admission, type Quota } from './limits';
 import { chatReply, type ChatReply, type Question } from './types';
 
 export const noAnswer = (lang: Lang = 'en') => chatReply('no_answer', FIXED[lang].noAnswer);

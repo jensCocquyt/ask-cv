@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { issueVisit, readVisit } from '../chat/visit';
+import { issueVisit, readVisit } from '../visit/token';
 import { failed, jsonBody, maxBytes, once, perRequest, requireVisit, switchedOn, type Env, type Log } from './middleware';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };

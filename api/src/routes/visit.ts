@@ -1,7 +1,7 @@
-import { requiredConfig } from '../chat/config';
-import { issueVisit, verifyTurnstile } from '../chat/visit';
+import { requiredConfig } from '../config';
+import { issueVisit, verifyTurnstile } from '../visit/token';
 import type { Context } from 'hono';
-import { ipOf, type Env } from './middleware';
+import { ipOf, type Env } from '../http/middleware';
 
 // POST /api/visit: { turnstile } → { visit }. Runs the bot check once per visit.
 

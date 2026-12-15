@@ -1,8 +1,8 @@
 import { parsePartialJson } from 'ai';
 import { describe, expect, it } from 'vitest';
 import type { CompiledContent } from './content';
-import { FIXED } from './copy';
-import { answerFeed, groundReply, type ModelReply } from './ground';
+import { FIXED } from './replies';
+import { answerFeed, groundReply, type ModelReply } from './grounding';
 
 const content: CompiledContent = {
   passages: [

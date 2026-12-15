@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { TableClient } from '@azure/data-tables';
-import type { Outcome } from './handle';
-import type { ChatReply, Question } from './types';
+import type { Outcome } from '../chat/question';
+import type { ChatReply, Question } from '../chat/types';
 
 // One partition per UTC day. Rows older than QUESTION_RETENTION_DAYS are purged.
 

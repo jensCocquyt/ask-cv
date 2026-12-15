@@ -8,16 +8,14 @@ on:
     paths: &paths
       - api/src/chat/prompt.ts
       - api/src/chat/answer.ts
-      - api/src/chat/calls.ts
-      - api/src/chat/jobfit.ts
-      - api/src/chat/jobpage.ts
-      - api/src/chat/config.ts
-      - api/src/chat/ground.ts
+      - api/src/chat/model.ts
+      - api/src/chat/stream.ts
+      - api/src/chat/usage.ts
+      - api/src/chat/grounding.ts
       - api/src/chat/history.ts
-      - api/src/chat/html.ts
-      - api/src/chat/jobtool.ts
       - api/src/chat/language.ts
-      - api/src/chat/links.ts
+      - api/src/config.ts
+      - api/src/jobfit/**
       - api/evals/**
       - docs/content.json
       - .github/workflows/eval.yml
@@ -59,7 +57,7 @@ jobs:
     env:
       ANTHROPIC_FOUNDRY_RESOURCE: ${{ secrets.ANTHROPIC_FOUNDRY_RESOURCE }}
       ANTHROPIC_FOUNDRY_API_KEY: ${{ secrets.ANTHROPIC_FOUNDRY_API_KEY }}
-      # Only when the deployment isn't named as the default in api/src/chat/config.ts.
+      # Only when the deployment isn't named as the default in api/src/config.ts.
       ANSWER_MODEL: ${{ vars.ANSWER_MODEL }}
       ANSWER_EFFORT: ${{ inputs.effort }}
       ANSWER_EFFORT_JOB_FIT: ${{ inputs.job_fit_effort }}

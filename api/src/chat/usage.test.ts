@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loggedFetch } from './calls';
+import { loggedFetch } from './usage';
 
 describe('loggedFetch', () => {
   it('logs a call that failed, and passes every response on', async () => {

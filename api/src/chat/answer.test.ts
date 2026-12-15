@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 let tokens = 0;
 vi.mock('./identity', () => ({ foundryToken: () => async () => `entra-token-${++tokens}` }));
 import { answerModel, foundryAnswerModel, foundryModel } from './answer';
-import { groundReply, type ModelReply } from './ground';
-import type { ReadJobPage } from './jobtool';
-import { jobFitCheck } from './jobfit';
-import { readConfig } from './config';
+import { groundReply, type ModelReply } from './grounding';
+import type { ReadJobPage } from '../jobfit/tool';
+import { jobFitCheck } from '../jobfit/check';
+import { readConfig } from '../config';
 import type { CompiledContent } from './content';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
 

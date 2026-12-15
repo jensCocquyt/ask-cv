@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readVisit } from '../chat/visit';
-import type { Log } from './middleware';
-import { createApp } from '../server';
+import { readVisit } from '../visit/token';
+import type { Log } from '../http/middleware';
+import { createApp } from '../app';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 const visit = (request: Request, log: Log) => createApp(log).request(request);

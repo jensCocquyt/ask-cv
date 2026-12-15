@@ -1,12 +1,12 @@
 import { Hono } from 'hono';
-import { httpConfig } from './chat/config';
+import { httpConfig } from './config';
 import { cors } from 'hono/cors';
-import { chat, MAX_CHAT_BYTES } from './http/chat';
-import { health } from './http/health';
+import { chat, MAX_CHAT_BYTES } from './routes/chat';
+import { health } from './routes/health';
 import { failed, jsonBody, jsonLog, maxBytes, perRequest, requireVisit, switchedOn, type Env, type Log } from './http/middleware';
-import { MAX_VISIT_BYTES, visit } from './http/visit';
+import { MAX_VISIT_BYTES, visit } from './routes/visit';
 
-// One Azure Function in production (functions/index.ts), a plain Node server locally (main.ts).
+// One Azure Function in production (azure.ts), a plain Node server locally (local.ts).
 
 /** An entry may hold one `*` for a single host label, for the pull request previews. */
 export function originAllowed(origin: string, allowed: string[]): boolean {

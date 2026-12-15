@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { readConfig } from './config';
-import { answerCost, failedCost, quota, worstCase } from './quota';
-import { memoryCounters } from './store';
+import { readConfig } from '../config';
+import { answerCost, failedCost, quota, worstCase } from './limits';
+import { memoryCounters } from '../storage/tables';
 
 const config = readConfig({ QUESTIONS_PER_VISIT: '2', QUESTIONS_PER_IP_HOUR: '3', DAILY_BUDGET_USD: '0.01' });
 const now = new Date('2026-11-23T19:00:00Z');

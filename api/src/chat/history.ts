@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { odata, type TableClient } from '@azure/data-tables';
-import type { ChatConfig } from './config';
-import { MAX_REQUIREMENTS } from './ground';
+import type { ChatConfig } from '../config';
+import { MAX_REQUIREMENTS } from './grounding';
 import type { ChatReply, Turn } from './types';
 
 // Kept server side, so the browser can't write the assistant's side. Deleted with the counters, after two days.

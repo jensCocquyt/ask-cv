@@ -1,13 +1,13 @@
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { Output, smoothStream, stepCountIs, streamText, type LanguageModel } from 'ai';
-import { addUsage, cachedSystem, tokens, type Usage } from './calls';
-import type { ChatConfig } from './config';
+import { addUsage, cachedSystem, tokens, type Usage } from './usage';
+import type { ChatConfig } from '../config';
 import type { CompiledContent } from './content';
-import { answerFeed, ModelReply, type PartialReply } from './ground';
+import { answerFeed, ModelReply, type PartialReply } from './grounding';
 import { foundryToken } from './identity';
-import { jobFitCheck, type FitRequirement, type JobFitCheck } from './jobfit';
-import { cachedJobText } from './jobpage';
-import { jobFitTool, type ReadJobPage } from './jobtool';
+import { jobFitCheck, type FitRequirement, type JobFitCheck } from '../jobfit/check';
+import { cachedJobText } from '../jobfit/page';
+import { jobFitTool, type ReadJobPage } from '../jobfit/tool';
 import { buildSystemPrompt, buildUserMessage } from './prompt';
 import type { Question } from './types';
 

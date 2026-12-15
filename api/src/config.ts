@@ -1,7 +1,7 @@
 // App settings, so they change without a deploy.
 
 import { z } from 'zod';
-import { MAX_MESSAGE_CHARS } from './copy';
+import { MAX_MESSAGE_CHARS } from './chat/replies';
 
 type Env = Record<string, string | undefined>;
 

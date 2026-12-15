@@ -1,8 +1,8 @@
 import { MockLanguageModelV4 } from 'ai/test';
 import { describe, expect, it } from 'vitest';
-import { readConfig } from './config';
-import type { CompiledContent } from './content';
-import { jobFitCheck } from './jobfit';
+import { readConfig } from '../config';
+import type { CompiledContent } from '../chat/content';
+import { jobFitCheck } from './check';
 
 const content: CompiledContent = {
   passages: [

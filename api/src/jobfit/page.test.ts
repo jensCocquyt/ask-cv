@@ -1,6 +1,6 @@
 import { isIP } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
-import { cachedJobText, fetchJobText, httpsGet, jobPageAgent, linkedInGuestUrl, refuseUrl, type Get } from './jobpage';
+import { cachedJobText, fetchJobText, httpsGet, jobPageAgent, linkedInGuestUrl, refuseUrl, type Get } from './page';
 
 const description = 'We build real-time dashboards with React and .NET. You have five years of experience with C# and Azure. '.repeat(3);
 const posting = (extra = '') =>

@@ -1,8 +1,8 @@
 import type { Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { foundryAnswerModel } from '../chat/answer';
-import { loggedFetch } from '../chat/calls';
-import { requiredConfig } from '../chat/config';
+import { loggedFetch } from '../chat/usage';
+import { requiredConfig } from '../config';
 import { loadContent } from '../chat/content';
 import { buildSystemPrompt } from '../chat/prompt';
 import {
@@ -14,15 +14,15 @@ import {
   type Asked,
   type ChatDeps,
   type OnText,
-} from '../chat/handle';
+} from '../chat/question';
 import { tableHistory } from '../chat/history';
-import { questionLog } from '../chat/questions';
-import { quota } from '../chat/quota';
+import { questionLog } from '../storage/questions';
+import { quota } from '../chat/limits';
 import type { TableClient } from '@azure/data-tables';
-import { openTable, tableCounters, type Counters } from '../chat/store';
+import { openTable, tableCounters, type Counters } from '../storage/tables';
 import type { ChatEvent } from '../chat/types';
-import { hashIp } from '../chat/visit';
-import { ipOf, jsonLog, once, type Env, type Log } from './middleware';
+import { hashIp } from '../visit/token';
+import { ipOf, jsonLog, once, type Env, type Log } from '../http/middleware';
 
 // Old rows are purged by the nightly workflow (purge-questions.yml).
 

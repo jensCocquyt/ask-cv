@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildSystemPrompt } from '../src/chat/prompt';
-import type { Grounded } from '../src/chat/ground';
+import type { Grounded } from '../src/chat/grounding';
 import type { ChatReply } from '../src/chat/types';
 import {
   CONTENT_FILE,

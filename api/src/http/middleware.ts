@@ -1,8 +1,8 @@
 import type { Context, ErrorHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { createMiddleware } from 'hono/factory';
-import { httpConfig, requiredConfig } from '../chat/config';
-import { clientIp, readVisit } from '../chat/visit';
+import { httpConfig, requiredConfig } from '../config';
+import { clientIp, readVisit } from '../visit/token';
 
 // In order: kill switch, body size, JSON, visit token. A thrown error ends in app.onError as a loud 500.
 

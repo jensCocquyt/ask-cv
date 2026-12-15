@@ -1,15 +1,15 @@
 import { Hono } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { foundryAnswerModel } from '../chat/answer';
-import { readConfig } from '../chat/config';
-import { answerQuestion, type ChatDeps } from '../chat/handle';
-import { quota } from '../chat/quota';
-import { memoryCounters } from '../chat/store';
-import { issueVisit } from '../chat/visit';
+import { readConfig } from '../config';
+import { answerQuestion, type ChatDeps } from '../chat/question';
+import { quota } from '../chat/limits';
+import { memoryCounters } from '../storage/tables';
+import { issueVisit } from '../visit/token';
 import type { ChatEvent, ChatReply } from '../chat/types';
 import { answerStream } from './chat';
-import type { Log } from './middleware';
-import { createApp } from '../server';
+import type { Log } from '../http/middleware';
+import { createApp } from '../app';
 
 const context = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 function req(body: string): Request {

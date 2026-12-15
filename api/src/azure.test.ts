@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { HttpRequest, InvocationContext } from '@azure/functions';
-import { adapt } from './index';
+import { adapt } from './azure';
 
 function request(method: string, headers: Record<string, string>, body?: string) {
   return {

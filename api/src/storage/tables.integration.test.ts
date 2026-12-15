@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { TableClient } from '@azure/data-tables';
-import { readConfig } from './config';
-import { tableHistory } from './history';
-import { openTable, tableCounters } from './store';
-import type { ChatReply } from './types';
+import { readConfig } from '../config';
+import { tableHistory } from '../chat/history';
+import { openTable, tableCounters } from './tables';
+import type { ChatReply } from '../chat/types';
 
 // The table code against real Table storage semantics (ETags, 409, 412, range filters), in the Azurite emulator.
 // Runs only when STORAGE_CONNECTION_STRING points at the emulator: `npx -p azurite azurite-table --inMemoryPersistence`, then

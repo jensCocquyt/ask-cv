@@ -1,5 +1,5 @@
 import { app, type HttpHandler, type HttpRequest } from '@azure/functions';
-import { createApp } from '../server';
+import { createApp } from './app';
 
 // One function takes every /api route and hands it to the Hono app that `npm run serve` runs.
 

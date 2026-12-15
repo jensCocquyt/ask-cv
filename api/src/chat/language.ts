@@ -1,6 +1,6 @@
 // A rough guess from common words. The model picks its own language; this only names it where the model's pick goes wrong.
 
-import { LINK, isLinkMessage } from './links';
+import { LINK, isLinkMessage } from '../jobfit/links';
 import type { Turn } from './types';
 
 export type Lang = 'en' | 'nl';

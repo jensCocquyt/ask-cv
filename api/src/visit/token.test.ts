@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clientIp, hashIp, issueVisit, readVisit, verifyTurnstile } from './visit';
+import { clientIp, hashIp, issueVisit, readVisit, verifyTurnstile } from './token';
 
 describe('visit token', () => {
   const now = Date.parse('2026-11-23T19:00:00Z');

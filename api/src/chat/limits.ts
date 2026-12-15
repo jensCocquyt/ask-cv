@@ -1,6 +1,6 @@
-import type { Usage } from './calls';
-import type { ChatConfig } from './config';
-import type { Counters } from './store';
+import type { Usage } from './usage';
+import type { ChatConfig } from '../config';
+import type { Counters } from '../storage/tables';
 
 // Money is counted in micro-dollars.
 

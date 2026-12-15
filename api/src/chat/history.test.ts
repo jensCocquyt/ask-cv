@@ -1,6 +1,6 @@
 import type { TableClient } from '@azure/data-tables';
 import { describe, expect, it } from 'vitest';
-import { readConfig } from './config';
+import { readConfig } from '../config';
 import { recentTurns, tableHistory } from './history';
 import type { ChatReply } from './types';
 

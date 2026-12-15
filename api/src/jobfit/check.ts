@@ -1,9 +1,9 @@
 import { generateText, Output, type LanguageModel } from 'ai';
 import { z } from 'zod';
-import { cachedSystem, tokens, type Usage } from './calls';
-import type { ChatConfig } from './config';
-import type { CompiledContent } from './content';
-import { renderPassage } from './prompt';
+import { cachedSystem, tokens, type Usage } from '../chat/usage';
+import type { ChatConfig } from '../config';
+import type { CompiledContent } from '../chat/content';
+import { renderPassage } from '../chat/prompt';
 
 // Reads the vacancy from the question, not the tool call, so the answer model doesn't spend output tokens copying it.
 

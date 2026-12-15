@@ -1,14 +1,14 @@
 import { APICallError, RetryError } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 import type { AnswerModel } from './answer';
-import { readConfig } from './config';
+import { readConfig } from '../config';
 import type { CompiledContent } from './content';
-import { FIXED, NO_ANSWER } from './copy';
-import { answerQuestion, parseRequest, questionDeadline, type ChatDeps, type OnText } from './handle';
+import { FIXED, NO_ANSWER } from './replies';
+import { answerQuestion, parseRequest, questionDeadline, type ChatDeps, type OnText } from './question';
 import type { History } from './history';
 import { buildSystemPrompt } from './prompt';
-import { quota } from './quota';
-import { memoryCounters } from './store';
+import { quota } from './limits';
+import { memoryCounters } from '../storage/tables';
 
 const content: CompiledContent = {
   passages: [{ id: 'identity.name', kind: 'cv', location: 'Identity', label: 'Name', text: 'Jens Cocquyt' }],

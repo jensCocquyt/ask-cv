@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
-import { readConfig } from '../src/chat/config';
+import { readConfig } from '../src/config';
 import { compileContent, type CompiledContent } from '../src/chat/content';
-import { parseRequest } from '../src/chat/handle';
-import type { Grounded } from '../src/chat/ground';
+import { parseRequest } from '../src/chat/question';
+import type { Grounded } from '../src/chat/grounding';
 import type { Evidence, SourceTag, Turn } from '../src/chat/types';
 
 // Loads evals/cases.yaml and checks a reply against a case. No model calls here.

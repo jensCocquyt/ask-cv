@@ -1,11 +1,11 @@
 import { tool } from 'ai';
 import { z } from 'zod';
-import type { FitRequirement, JobFitCheck, JobFitResult } from './jobfit';
-import type { JobPage } from './jobpage';
+import type { FitRequirement, JobFitCheck, JobFitResult } from './check';
+import type { JobPage } from './page';
 import { LINK, isLinkMessage, isLinkQuestion, visitorLink } from './links';
-import { answerIn, statedLanguage } from './language';
-import { escapeTags } from './prompt';
-import type { Question } from './types';
+import { answerIn, statedLanguage } from '../chat/language';
+import { escapeTags } from '../chat/prompt';
+import type { Question } from '../chat/types';
 
 export type ReadJobPage = (url: string, signal?: AbortSignal) => Promise<JobPage>;
 

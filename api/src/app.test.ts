@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApp, originAllowed } from './server';
+import { createApp, originAllowed } from './app';
 
 const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
 const app = createApp(log, ['https://jenscocquyt.dev', 'https://site-*.example.net']);

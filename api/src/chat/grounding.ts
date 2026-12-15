@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { CompiledContent } from './content';
-import { FIXED } from './copy';
-import { FitRequirement } from './jobfit';
+import { FIXED } from './replies';
+import { FitRequirement } from '../jobfit/check';
 import type { Lang } from './language';
 import { chatReply, MODEL_TAGS, type ChatReply } from './types';
 

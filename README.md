@@ -31,6 +31,28 @@ flowchart LR
   haiku -->|other tags| a[Answer]
 ```
 
+### One question through the code
+
+```mermaid
+sequenceDiagram
+  participant P as Chat panel
+  participant R as routes/chat.ts
+  participant Q as chat/question.ts
+  participant A as chat/answer.ts
+  participant J as jobfit/
+  P->>R: POST /api/chat (after middleware: kill switch, size, JSON, visit token)
+  R->>Q: answerQuestion
+  Q->>Q: limits (Table storage), earlier turns
+  Q->>A: streamAnswer
+  A->>J: check_job_fit (job match only): read the page, list requirements
+  J-->>A: requirements with evidence
+  A-->>P: answer text as it is written (server-sent events)
+  A-->>Q: reply + usage
+  Q->>Q: passage check (chat/grounding.ts)
+  Q-->>P: the checked reply
+  Q->>Q: book the cost, log the question, keep the turn
+```
+
 ## Known limitations
 
 - Answers can still be wrong: the live eval passes every behaviour check, but scores the wording around 96%.

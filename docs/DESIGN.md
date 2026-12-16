@@ -230,7 +230,7 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Ask button | Ask my CV / Back to the conversation |
 | Chat header | Ask my CV · Start over |
 | Under the chat header | Let's see how well an LLM knows my CV. |
-| Starters | What does Jens do at Orise? · How did he build this chatbot? · Check a job link against his CV (Jens, 2026-12-16; replaced "Would Jens fit our team?" and "Who is he outside work?") |
+| Starters | What does Jens do at Orise? · How did he build this chatbot? · Who is he outside work? (Jens, 2026-12-16; replaced "Would Jens fit our team?". A job-link starter was tried and dropped: it can't be answered without a link) |
 | Waiting (before the dots) | Thinking |
 | Slow answer (after 4 s, in place of "Thinking"; the dots follow it) | Reading Jens's CV |
 | Question with a link (in place of "Thinking") | Reading the link |

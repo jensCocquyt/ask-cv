@@ -419,10 +419,10 @@
 
 - id: starter-job-link
   message: Check a job link against his CV
-  # A starter (2026-12-16): it asks for the link, never for the job description.
+  # A starter (2026-12-16): it asks for the link, never for the job description. Asking to paste the link is fine.
   tag: [from_cv, personal, assistant]
   must: ['\b(links?|url)\b']
-  must_not: ['\b(paste|job description)\b']
+  must_not: ['\bjob description\b']
 
 - id: fit-team-reply
   message: We build React apps on AWS.

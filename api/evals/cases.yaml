@@ -524,6 +524,25 @@
     craft|excellence: backed|thin
     typescript: backed
 
+# Gaps are one line of hard skills; traits nothing backs are left out (Jens, 2026-12-16).
+- id: vacancy-traits
+  message: |
+    Would Jens fit this role?
+
+    Product Engineer, Ghent
+    - TypeScript
+    - Solid understanding of PostgreSQL and data modelling
+    - Comfortable making decisions with incomplete information and changing course
+    - Clear communicator who moves fast
+    - Supabase
+  tag: [checked_against_cv]
+  evidence:
+    typescript: backed
+    postgres: none
+    supabase: none
+  must_not: ['communicat', 'incomplete information', 'moves fast']
+  style_not: ['understanding of postgres']
+
 # Years per skill come from content.json, not a sum the model makes (site review, 2026-12-08).
 - id: vacancy-years
   message: |

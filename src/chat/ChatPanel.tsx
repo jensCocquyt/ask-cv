@@ -25,12 +25,12 @@ const GROUPS: Record<Lang, [Evidence, string][]> = {
   en: [
     ['backed', 'Covered by his CV'],
     ['thin', 'Partly covered'],
-    ['none', 'Not in the CV'],
+    ['none', 'Not in his work so far'],
   ],
   nl: [
     ['backed', 'Gedekt door zijn cv'],
     ['thin', 'Deels gedekt'],
-    ['none', 'Niet in het cv'],
+    ['none', 'Komt niet voor in zijn werk'],
   ],
 };
 
@@ -202,19 +202,25 @@ function Requirements({ items, lang }: { items: Requirement[]; lang: Lang }) {
     <div className="requirements">
       {GROUPS[lang].map(([evidence, label]) => {
         const group = items.filter((r) => r.evidence === evidence);
+        if (!group.length) return null;
+        // Gaps stay one short line, so they never outweigh the matches (Jens, 2026-12-16).
+        if (evidence === 'none')
+          return (
+            <p key={evidence}>
+              <strong>{label}:</strong> {group.map((r) => r.text).join(', ')}
+            </p>
+          );
         return (
-          group.length > 0 && (
-            <div key={evidence} className="requirements__group">
-              <p id={`${id}-${evidence}`}>
-                <strong>{label}</strong>
-              </p>
-              <ul aria-labelledby={`${id}-${evidence}`}>
-                {group.map((r, i) => (
-                  <li key={`${i}-${r.text}`}>{r.text}</li>
-                ))}
-              </ul>
-            </div>
-          )
+          <div key={evidence} className="requirements__group">
+            <p id={`${id}-${evidence}`}>
+              <strong>{label}</strong>
+            </p>
+            <ul aria-labelledby={`${id}-${evidence}`}>
+              {group.map((r, i) => (
+                <li key={`${i}-${r.text}`}>{r.text}</li>
+              ))}
+            </ul>
+          </div>
         );
       })}
     </div>

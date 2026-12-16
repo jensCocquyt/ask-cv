@@ -188,6 +188,13 @@
   cites: [personal.agents, skills.ai, personal.ai, opinions.ai-agents]
   must: ["\\b(hasn['’]?t|has not|never) (built|worked)\\b[^.]*\\b(agents?|tool.calling)\\b|\\b(agents?|tool.calling)\\b[^.]*\\b(isn['’]?t|aren['’]?t|not)\\b[^.]*\\b(he|he's|he has) (built|worked)"]
 
+# Coding agents at work; RAG, tool calling and evals only in side projects (Jens, 2026-12-16).
+- id: ai-side-projects
+  message: Has he used RAG in client work?
+  tag: [from_cv, personal]
+  cites: [skills.ai, personal.ai]
+  must: ['side project|own time|home project|personal project|this site']
+
 # Personal
 - id: outside-work
   message: Who is he outside work?

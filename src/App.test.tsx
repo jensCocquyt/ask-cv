@@ -25,6 +25,11 @@ describe('App', () => {
     expect(skills.querySelectorAll('.skill-row')).toHaveLength(new Set(shown.map((s) => s.area)).size);
   });
 
+  it('marks the skills used only in side projects', () => {
+    render(<App />);
+    expect(document.getElementById('skills.ai')).toHaveTextContent('Coding agents, plus RAG, tool calling and LLM evals in side projects');
+  });
+
   it('puts skills first and shows what was built on each role line', () => {
     render(<App />);
     const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);

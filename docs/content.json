@@ -196,13 +196,9 @@
     {
       "id": "ai",
       "area": "AI",
-      "skills": [
-        "RAG",
-        "tool calling",
-        "LLM evals",
-        "coding agents"
-      ],
-      "used_at": "Daily work and own projects"
+      "skills": ["Coding agents"],
+      "side_projects": ["RAG", "tool calling", "LLM evals"],
+      "used_at": "Coding agents in daily work; RAG, tool calling and LLM evals only in side projects (this site and home projects)"
     }
   ],
   "education": [

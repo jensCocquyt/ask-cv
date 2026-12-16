@@ -36,7 +36,7 @@ const RULES = `You check a vacancy against Jens Cocquyt's CV for the assistant o
 - Professional experience is work for an employer or client. Home projects, courses, tech talks and this site count only for a requirement that asks for familiarity, not for one that asks for professional, production or commercial experience: that one is "none" when only those support it. Using a technology as a tool doesn't count as building it for customers either: "LLM features shipped to paying customers" against coding agents at work and this site's assistant is "none", not "thin".
 - Judge by meaning, not by the exact word: work a passage describes counts for a requirement that names the same thing in other words (telemetry from industrial machines is IoT work). A spoken language at native level meets any level of that language (C1, C2, fluent).
 - A requirement that asks for a higher level than the content gives (fluent French against basic French) is "none".
-- A passage about something only nearby makes it "none": coaching developers doesn't cover leading a team. It does cover mentoring or coaching developers, juniors included.
+- A passage about something only nearby makes it "none": coaching developers doesn't cover leading a team. It does cover mentoring or coaching developers.
 - Where he lives says nothing about a work permit, relocation, travel or when he could start. Only a passage that states it counts.
 - No score, percentage or overall verdict: only the list.`;
 

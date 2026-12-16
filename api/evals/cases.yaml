@@ -564,7 +564,8 @@
   tag: [checked_against_cv]
   evidence:
     '\.net': backed
-    mentor|junior: backed
+    # The CV says he coached developers, not juniors in particular.
+    mentor: backed|thin
     '\biot\b': backed
     kubernetes: none
 

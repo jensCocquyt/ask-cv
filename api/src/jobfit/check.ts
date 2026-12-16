@@ -80,7 +80,7 @@ export async function checkJobFit({
       maxOutputTokens: config.maxTokens,
       output: Output.object({ schema: JobFit }),
       providerOptions: {
-        anthropic: { effort: config.jobFitEffort, structuredOutputMode: 'outputFormat' },
+        anthropic: { effort: 'medium', structuredOutputMode: 'outputFormat' },
       },
       maxRetries: 1,
       abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,

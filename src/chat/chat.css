@@ -40,18 +40,37 @@
   text-align: center;
 }
 
-/* The docked column */
+/* Over the page while the chat is open: a click on the page closes the chat. */
+.chat-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+}
+
+/* Slides in over the page, so the page doesn't reflow. */
 .chat {
-  position: sticky;
+  position: fixed;
   top: 0;
+  right: 0;
+  z-index: 20;
   display: flex;
   flex-direction: column;
-  flex: none;
   width: var(--chat-width);
   height: 100vh;
   height: 100dvh;
   background: var(--surface);
   border-left: var(--border);
+  box-shadow: var(--shadow-panel);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chat {
+    animation: chat-in var(--chat-in) ease-out;
+  }
+}
+@keyframes chat-in {
+  from {
+    transform: translateX(100%);
+  }
 }
 
 .chat__header {
@@ -99,6 +118,15 @@
   color: var(--muted);
   cursor: default;
 }
+/* One line under the header */
+.chat__intro {
+  margin: 0;
+  padding: var(--space-8) var(--space-14);
+  border-bottom: var(--hairline) solid var(--rule);
+  color: var(--muted);
+  font-size: var(--size-footnote);
+}
+
 /* Messages */
 .chat__log {
   /* Holds the visually hidden "You:"/"Assistant:" labels; without it they escape the scroll box and stretch the page. */
@@ -405,6 +433,9 @@
   position: absolute;
   margin: 0;
 }
+.composer__foot a {
+  color: var(--ink);
+}
 .composer__foot,
 .composer__privacy {
   margin: var(--space-8) 0 0;
@@ -441,11 +472,10 @@
     white-space: nowrap;
   }
   .chat {
-    position: fixed;
     inset: 0;
-    z-index: 20;
     width: auto;
     border-left: 0;
+    box-shadow: none;
   }
 }
 

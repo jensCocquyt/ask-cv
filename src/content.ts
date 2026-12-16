@@ -9,7 +9,7 @@ export type SkillEntry = Omit<ContentFile['skills'][number], 'years' | 'also_use
 export type Degree = ContentFile['education'][number];
 
 export interface Cv {
-  identity: Pick<ContentFile['identity'], 'name' | 'eyebrow' | 'intro' | 'spoken_languages' | 'cv_last_updated'>;
+  identity: Pick<ContentFile['identity'], 'name' | 'eyebrow' | 'intro' | 'spoken_languages'>;
   experience: Role[];
   skills: SkillEntry[];
   education: Degree[];

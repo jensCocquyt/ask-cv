@@ -117,7 +117,7 @@ describe('App', () => {
 
   it('offers the CV PDF as a download and keeps the Ask button', () => {
     render(<App />);
-    expect(screen.getByRole('button', { name: 'Ask about me' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ask my CV' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Download CV' })).toHaveAttribute('href', '/jens-cocquyt-cv.pdf');
     expect(screen.getByRole('link', { name: 'Download CV' })).toHaveAttribute('download');
   });
@@ -143,13 +143,13 @@ describe('App with the chat off', () => {
     vi.stubEnv('VITE_CHAT_ENABLED', 'false');
     render(<App />);
     expect(screen.getByRole('heading', { level: 1, name: content.identity.name })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ask about me' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ask my CV' })).not.toBeInTheDocument();
     expect(document.getElementById('turnstile-box')).toBeNull();
   });
 
   it('stays on for any value but "false"', () => {
     vi.stubEnv('VITE_CHAT_ENABLED', 'true');
     render(<App />);
-    expect(screen.getByRole('button', { name: 'Ask about me' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ask my CV' })).toBeInTheDocument();
   });
 });

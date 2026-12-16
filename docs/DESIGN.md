@@ -17,9 +17,9 @@ The CV must be fully usable by someone who never opens the chat.
 
 | Topic | Decision |
 |---|---|
-| Home | CV first. No ask input at the top. One "Ask about me" button that stays bottom right (Jens, 2026-12-15; was "Ask my assistant" from 2026-11-29, "Ask about Jens" before). The chat header says "Ask my AI assistant", so the AI is named once the chat opens. On phone it shows the icon and the short label "Ask" ("Back" after an answer); the full label stays for screen readers (Jens, 2026-12-14, after an outside review found the icon-only button unclear; was icon only since 2026-11-29). |
+| Home | CV first. No ask input at the top. One "Ask my CV" button that stays bottom right (Jens, 2026-12-16, after an outside review asked to present the chat as a side project, not a product feature; was "Ask about me" from 2026-12-15, "Ask my assistant" from 2026-11-29, "Ask about Jens" before). The chat header says "Ask my CV" with the line "Let's see how well an LLM knows my CV." under it, so the AI is named once the chat opens. No "experiment" or "can be wrong" labels: they read as unsure (Jens, 2026-12-16). On phone it shows the icon and the short label "Ask" ("Back" after an answer); the full label stays for screen readers (Jens, 2026-12-14, after an outside review found the icon-only button unclear; was icon only since 2026-11-29). |
 | Header | The name as the title plus a short intro of at most three sentences. Nothing longer: "nobody reads it". |
-| Chat position | A column docked on the right. It can be closed and reopened; the conversation is kept for the visit. |
+| Chat position | A column on the right that slides in over the page; the page keeps its width (Jens, 2026-12-16: the page narrowing on open felt like a jump; was docked beside a narrowed page). It can be closed and reopened; the conversation is kept for the visit. |
 | Chat style | Bubbles. It must always be obvious who said what. No badges, names or source tags on messages (Jens, 2026-11-26: "way too complex"). |
 | Personal content | Never printed in the visible CV. It appears only inside chat answers. |
 | Typeface | IBM Plex Serif for the name, the intro (Jens, 2026-11-29), headings and the company and degree names in the CV rows (Jens, 2026-11-26), Instrument Sans for text, IBM Plex Mono for small labels only: the eyebrow, the skill areas and the years in the CV rows (Jens, 2026-11-29). |
@@ -76,7 +76,7 @@ Yellow is never the only signal.
 |---|---|---|---|---|
 | Name (h1) | IBM Plex Serif | `clamp(52px, 6.6cqw, 80px)` / 1 | 500 | letter-spacing -0.035em; sized to its column, not the window |
 | Section title (h2) | IBM Plex Serif | 20 / 1.2 | 500 | Skills, Experience, Selected work, Education |
-| Chat title | IBM Plex Serif italic | 19 | 400 | "Ask my AI assistant" in the panel header |
+| Chat title | IBM Plex Serif italic | 19 | 400 | "Ask my CV" in the panel header |
 | Intro | IBM Plex Serif | 24 / 1.4 | 400 | ink, letter-spacing -0.01em; at most three sentences, max 780px wide; 19px on phone |
 | Body | Instrument Sans | 16 / 1.5 | 400 | |
 | Chat text | Instrument Sans | 15.5 / 1.55 | 400 | |
@@ -111,7 +111,7 @@ Top to bottom:
 1. **Top bar.** Left: mono uppercase eyebrow "Senior full-stack engineer · Ghent". Right: "Email me" link (opens an email to Jens; was "Contact", renamed by Jens 2026-11-29) and a "Download CV" link, the same kind of text link but in ink and 600 (Jens, 2026-11-26: "make download cv a link like contact"). Bottom border 1px `--rule-strong`. No section menu.
 2. **Header.** Padding 56px top and bottom. Left: the name (h1) and the intro. Right, level with the intro's last line: a 124×156 black-and-white portrait (`public/portrait.jpg`, head and shoulders, 4px radius), 48px from the text (Jens, 2026-11-29).
 3. **The CV.** Straight after the header, with no rule and no heading of its own (Jens, 2026-11-29). One column, sections 52px apart: Skills, Experience, Education, Languages (one line, from `identity.spoken_languages`; site review, 2026-12-08). Skills labels, years and company names share the same columns (132px, then 212px).
-4. **Footer.** 1px ink rule. Left: contact links (email, and LinkedIn and GitHub, which open in a new tab). Right: mono "CV last updated [MONTH YEAR]".
+4. **Footer.** 1px ink rule. Contact links: email, and LinkedIn and GitHub, which open in a new tab. No "last updated" date (Jens, 2026-12-16).
 5. **Ask button.** Fixed 24px from the bottom and right of the window. The page keeps the button's height plus twice its offset (`--ask-clearance`) under the footer, so the button never covers it.
 
 **Section head.** Serif h2 on the left. On the right a quiet underlined link to the full section: "Read the roles", "Open the projects", "Where each was used". Education has none.
@@ -133,7 +133,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 ## 6. The Ask button
 
 - 52px high, padding 0 22px 0 18px, `--accent` fill, 1px ink border with a 3px bottom border, radius 4px, soft shadow `0 6px 18px rgba(22,24,27,.16)`.
-- Speech-bubble outline icon (18px) and the label "Ask about me", 16px/600. On phone the visible label is "Ask" (section 8).
+- Speech-bubble outline icon (18px) and the label "Ask my CV", 16px/600. On phone the visible label is "Ask" (section 8).
 - Fixed bottom right: 24px from both edges on desktop, 16px on phone (`--ask-offset`, `--ask-offset-phone`).
 - After at least one answer in this visit, the label is "Back to the conversation" followed by a count badge (answers so far).
 - Hidden while the chat is open.
@@ -143,17 +143,17 @@ The full sections that the quiet links lead to are **not designed yet** (section
 
 ### 7.1 Opening and closing
 
-- Tapping the Ask button docks the chat on the right: a full-height column, 480px wide, `--surface` background, 1px ink left border. The page content narrows to the remaining width. **Nothing else moves**: the top bar, name and CV stay where they are and reflow to the narrower column.
-- In the narrower column the CV keeps its order and columns; the line on what was built wraps sooner. When the column is 640px or narrower (a small window with the chat docked), the CV rows stack as on the phone (section 8).
+- Tapping the Ask button slides the chat in over the right side of the page: a full-height column, 480px wide, `--surface` background, 1px ink left border and a soft shadow (`--shadow-panel`). **The page doesn't move or reflow**; the panel covers its right edge.
+- While the chat is open the page behind it is `inert` (no tab stops, hidden from screen readers), so focus never lands on a link under the panel. It still scrolls, and a click on it closes the chat.
 - The chat column is the height of the window; the message list scrolls inside it and the message box stays at the bottom. Its scrollbar is thin and faint at rest (`--rule-strong`), and darkens while the pointer or focus is in the list (`--scrollbar-thumb`), so it stays quiet next to the page scrollbar. (The canvas frames are drawn taller only to show a whole thread.)
 - "Close" returns to the full-width page. The conversation is kept for the visit. "Start over" clears it.
-- No motion: the chat appears at once. (A slide was dropped: the page reflowing behind it looked like a redraw.)
+- It slides in from the right in 180ms (`--chat-in`); with reduced motion it appears at once. (An earlier slide was dropped because the page reflowed behind it; now the page stays put.)
 
 ### 7.2 Anatomy
 
 Kept deliberately bare: no avatars, names, labels or source tags.
 
-**Header.** `--surface` background, 1px ink bottom border. The title "Ask my AI assistant" (serif italic 19px), with no subtitle: "AI" in the title is the disclosure (Jens, 2026-11-29). Right: once there is a conversation, a quiet "Start over" button with a restart icon (14.5px, no border), then a 44px × icon button labelled "Close".
+**Header.** `--surface` background, 1px ink bottom border. The title "Ask my CV" (serif italic 19px). Under the header, one muted footnote-size line: "Let's see how well an LLM knows my CV." It names the AI and sets the tone of a side project (Jens, 2026-12-16; replaces "Ask my AI assistant", where "AI" in the title was the disclosure). Right: once there is a conversation, a quiet "Start over" button with a restart icon (14.5px, no border), then a 44px × icon button labelled "Close".
 
 **Message list.** `role="log"`, 18px between messages, padding 18px 14px 20px.
 
@@ -198,7 +198,7 @@ Never show a percentage, a score, or a claim that Jens is an ideal fit.
 ## 8. Phone (390px)
 
 - **Home.** Top bar: mono eyebrow "Senior full-stack engineer · Ghent" and a "Download CV" text link. Name on two lines at 44px with the 76×96 portrait beside it, centred on the name. The intro at 19px. Then the CV sections stacked full width: Skills (area label above its skills, 8px between them), Experience (one line per role: company, years on the right; the line on what was built shows under the company, also while the row is closed (Jens, 2026-12-14); an open row adds the card at full width with the period under the role title), Education.
-- The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px and with the chat docked (section 7.1). The top bar and name keep the desktop layout there.
+- The phone layout applies up to a 600px window. The CV rows follow the width of the page column instead: they stack this way whenever it is 640px or narrower, so also in a window up to about 720px. The top bar and name keep the desktop layout there.
 - **Ask button.** Fixed bottom right, same style as desktop, with the icon and the short label "Ask" ("Back" after an answer, with the count badge). The full label stays for screen readers (Jens, 2026-12-14).
 - **Top bar.** "Email me" and "Download CV" move under the eyebrow when they don't fit beside it, so the eyebrow keeps one line.
 - **Chat.** A full-screen sheet, the same as the desktop column. The × closes it, and the Ask button then reads "Back to the conversation".
@@ -227,16 +227,16 @@ The assistant is an AI **about** Jens, never Jens himself.
 | Eyebrow | Senior full-stack engineer · Ghent |
 | Intro | Full-stack engineer with over ten years of experience across frontend, backend and cloud. I like real problems, direct client contact and building things end to end. I'm also exploring how AI changes software development, through coding agents and experiments like the assistant on this page. (Jens, 2026-12-15) |
 | Quiet links | Read the roles · Open the projects · Where each was used |
-| Ask button | Ask about me / Back to the conversation |
-| Chat header | Ask my AI assistant · Start over |
-| Starters | How did he build this chatbot? (Jens, 2026-12-03, replaced "Has he built anything real-time?") · Would Jens fit our team? · Who is he outside work? |
+| Ask button | Ask my CV / Back to the conversation |
+| Chat header | Ask my CV · Start over |
+| Under the chat header | Let's see how well an LLM knows my CV. |
+| Starters | What does Jens do at Orise? · How did he build this chatbot? · Check a job link against his CV (Jens, 2026-12-16; replaced "Would Jens fit our team?" and "Who is he outside work?") |
 | Waiting (before the dots) | Thinking |
 | Slow answer (after 4 s, in place of "Thinking"; the dots follow it) | Reading Jens's CV |
 | Question with a link (in place of "Thinking") | Reading the link |
 | Message box | Ask, or paste a job link · Ask a follow-up · Send |
-| Footnote | Privacy |
+| Footnote | Privacy · Email Jens instead (a mailto, subject "A question about your CV") |
 | Unknown | That's not in his CV. ... (wording varies) · Send Jens this question |
-| Footer | CV last updated [MONTH YEAR] |
 
 Copy rules: short, plain sentences. No exclamation marks, no emoji, no marketing adjectives. Buttons say exactly what happens.
 

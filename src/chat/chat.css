@@ -122,7 +122,7 @@
 .chat__intro {
   margin: 0;
   padding: var(--space-8) var(--space-14);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: var(--hairline) solid var(--rule);
   color: var(--muted);
   font-size: var(--size-footnote);
 }

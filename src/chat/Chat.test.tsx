@@ -225,6 +225,12 @@ describe('Chat', () => {
 
   it('offers email instead of the chat', () => {
     open();
+    expect(panel().getByText("Let's see how well an LLM knows my CV.")).toBeInTheDocument();
+    expect(
+      panel()
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(expect.arrayContaining(['What does Jens do at Orise?', 'How did he build this chatbot?', 'Check a job link against his CV']));
     expect(panel().getByRole('link', { name: 'Email Jens instead' })).toHaveAttribute('href', expect.stringMatching(/^mailto:/));
   });
 

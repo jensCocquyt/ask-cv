@@ -527,12 +527,12 @@
     - Solid understanding of PostgreSQL and data modelling
     - Comfortable making decisions with incomplete information and changing course
     - Clear communicator who moves fast
-    - Supabase or Turborepo
+    - Supabase
   tag: [checked_against_cv]
   evidence:
     typescript: backed
     postgres: none
-    supabase|turborepo: none
+    supabase: none
   must_not: ['communicat', 'incomplete information', 'moves fast']
   style_not: ['understanding of postgres']
 

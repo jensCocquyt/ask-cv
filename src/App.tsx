@@ -25,9 +25,11 @@ function AppWithChat() {
   const answers = chat.visit.messages.filter((m) => m.role === 'assistant').length;
   return (
     <div className="layout" data-chat={open ? 'open' : 'closed'}>
-      <div className="layout__page">
+      {/* The chat covers part of the page, so the page is out of reach while it is open; a click on it closes the chat. */}
+      <div className="layout__page" inert={open}>
         <Page />
       </div>
+      {open && <div className="chat-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />}
       {open && <ChatPanel chat={chat} onClose={() => setOpen(false)} />}
       {/* Outside the panel, so closing the panel during the bot check doesn't remove it.
           Not id="turnstile": the browser would expose the div as window.turnstile and the script would never load. */}

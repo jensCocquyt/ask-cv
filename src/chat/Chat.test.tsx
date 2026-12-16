@@ -213,6 +213,16 @@ describe('Chat', () => {
     }
   });
 
+  it('puts the page out of reach while the chat covers it, and closes on a click on the page', () => {
+    const { container } = render(<App />);
+    const page = container.querySelector('.layout__page')!;
+    fireEvent.click(screen.getByRole('button', { name: 'Ask my CV' }));
+    expect(page).toHaveAttribute('inert');
+    fireEvent.click(container.querySelector('.chat-backdrop')!);
+    expect(screen.queryByRole('complementary', { name: 'Ask my CV' })).not.toBeInTheDocument();
+    expect(page).not.toHaveAttribute('inert');
+  });
+
   it('offers email instead of the chat', () => {
     open();
     expect(panel().getByRole('link', { name: 'Email Jens instead' })).toHaveAttribute('href', expect.stringMatching(/^mailto:/));

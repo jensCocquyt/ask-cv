@@ -144,6 +144,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 ### 7.1 Opening and closing
 
 - Tapping the Ask button slides the chat in over the right side of the page: a full-height column, 480px wide, `--surface` background, 1px ink left border and a soft shadow (`--shadow-panel`). **The page doesn't move or reflow**; the panel covers its right edge.
+- While the chat is open the page behind it is `inert` (no tab stops, hidden from screen readers), so focus never lands on a link under the panel. It still scrolls, and a click on it closes the chat.
 - The chat column is the height of the window; the message list scrolls inside it and the message box stays at the bottom. Its scrollbar is thin and faint at rest (`--rule-strong`), and darkens while the pointer or focus is in the list (`--scrollbar-thumb`), so it stays quiet next to the page scrollbar. (The canvas frames are drawn taller only to show a whole thread.)
 - "Close" returns to the full-width page. The conversation is kept for the visit. "Start over" clears it.
 - It slides in from the right in 180ms (`--chat-in`); with reduced motion it appears at once. (An earlier slide was dropped because the page reflowed behind it; now the page stays put.)

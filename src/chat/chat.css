@@ -40,6 +40,13 @@
   text-align: center;
 }
 
+/* Over the page while the chat is open: a click on the page closes the chat. */
+.chat-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+}
+
 /* Slides in over the page, so the page doesn't reflow. */
 .chat {
   position: fixed;

@@ -192,7 +192,7 @@
 - id: ai-side-projects
   message: Has he used RAG in client work?
   tag: [from_cv, personal]
-  cites: [skills.ai, personal.ai]
+  cites: [skills.ai, personal.ai, personal.other-ai-work]
   must: ['side project|own time|home project|personal project|this site']
 
 # Personal

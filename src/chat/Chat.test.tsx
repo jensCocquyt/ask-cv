@@ -438,7 +438,7 @@ describe('Chat', () => {
       suggestions: [],
     } satisfies ChatReply);
     await ask('Past hij?');
-    expect(screen.getByText('Nog niet in zijn werk:')).toBeInTheDocument();
+    expect(screen.getByText('Komt niet voor in zijn werk:')).toBeInTheDocument();
   });
 
   it('labels the groups in Dutch when only the requirements tell', async () => {
@@ -450,7 +450,7 @@ describe('Chat', () => {
       suggestions: [],
     } satisfies ChatReply);
     await ask('Past hij?');
-    expect(screen.getByText('Nog niet in zijn werk:')).toBeInTheDocument();
+    expect(screen.getByText('Komt niet voor in zijn werk:')).toBeInTheDocument();
   });
 
   it('sends a vacancy as an ordinary question', async () => {

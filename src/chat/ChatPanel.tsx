@@ -30,7 +30,7 @@ const GROUPS: Record<Lang, [Evidence, string][]> = {
   nl: [
     ['backed', 'Gedekt door zijn cv'],
     ['thin', 'Deels gedekt'],
-    ['none', 'Nog niet in zijn werk'],
+    ['none', 'Komt niet voor in zijn werk'],
   ],
 };
 

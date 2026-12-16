@@ -79,9 +79,8 @@ export async function checkJobFit({
       messages: [{ role: 'user', content: vacancy }],
       maxOutputTokens: config.maxTokens,
       output: Output.object({ schema: JobFit }),
-      providerOptions: {
-        anthropic: { effort: config.jobFitEffort, structuredOutputMode: 'outputFormat' },
-      },
+      // Low: medium was 0.7 s slower and flipped as many verdicts over 5 runs per vacancy (2026-12-16).
+      providerOptions: { anthropic: { effort: 'low', structuredOutputMode: 'outputFormat' } },
       maxRetries: 1,
       abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });

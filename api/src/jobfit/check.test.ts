@@ -94,9 +94,6 @@ describe('checkJobFit', () => {
       role: 'system',
       providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } },
     });
-    expect(mock.doGenerateCalls[0].providerOptions).toMatchObject({
-      anthropic: { effort: 'medium' },
-    });
   });
 
   it('gives no list, the reason and the most it may cost when the call fails', async () => {

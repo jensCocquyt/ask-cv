@@ -12,7 +12,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { streamAnswer } from '../src/chat/answer';
 import { groundReply } from '../src/chat/grounding';
-import { cachedSystem, foundryProvider } from '../src/chat/model';
+import { cachedSystem, foundryModel } from '../src/chat/model';
 import { tokens, type Usage } from '../src/chat/usage';
 import { readConfig } from '../src/config';
 import { buildSystemPrompt, renderPassage } from '../src/chat/prompt';
@@ -44,9 +44,8 @@ const env = settings();
 const config = readConfig(env);
 const content = loadEvalContent();
 // Without ANTHROPIC_FOUNDRY_API_KEY the calls sign in with `az login` (or the workflow's Azure login).
-const foundry =
-  config.answer.resource || config.answer.baseURL ? foundryProvider(config.answer) : null;
-const answerModel = foundry?.(config.answer.model);
+const answerModel =
+  config.answer.resource || config.answer.baseURL ? foundryModel(config.answer) : null;
 const systemPrompt = buildSystemPrompt(content);
 
 // Foundry allows 50,000 uncached input tokens a minute. The system prompts are cached, so a call mostly sends just
@@ -155,7 +154,9 @@ none). Under contradictions, list every place where the answer rates a requireme
 rated none called covered or a strength, one rated backed called missing, thin or a gap, one rated thin called fully
 covered or missing. Leave contradictions empty when there is no list or they agree.`;
 
-const judgeModel = foundry ? foundry(env.EVAL_JUDGE_MODEL || config.answer.model) : null;
+const judgeModel = answerModel
+  ? foundryModel({ ...config.answer, model: env.EVAL_JUDGE_MODEL || config.answer.model })
+  : null;
 // The same passages the answer model sees, company names included.
 const passages = content.passages.map(renderPassage).join('\n');
 const judgeSystem = cachedSystem(`${JUDGE_RULES}\n\n<content>\n${passages}\n</content>`);

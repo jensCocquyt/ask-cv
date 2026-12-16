@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 let tokens = 0;
 vi.mock('../identity', () => ({ foundryToken: () => async () => `entra-token-${++tokens}` }));
 import { streamAnswer } from './answer';
-import { foundryProvider } from './model';
+import { foundryModel } from './model';
 import { groundReply, type ModelReply } from './grounding';
 import type { ReadJobPage } from '../jobfit/page';
 import { readConfig, type ChatConfig } from '../config';
@@ -47,7 +47,7 @@ function answerWith(
   fetchFn: typeof fetch,
   readJobPage?: ReadJobPage,
 ) {
-  const model = foundryProvider(config, fetchFn)(config.model);
+  const model = foundryModel(config, fetchFn);
   const systemPrompt = buildSystemPrompt(content);
   return (question: Question, onText?: (text: string) => void, signal?: AbortSignal) =>
     streamAnswer({ model, config, content, systemPrompt, question, onText, signal, readJobPage });

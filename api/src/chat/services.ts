@@ -1,8 +1,7 @@
 import { requiredConfig } from '../config';
-import { jsonLog } from '../log';
 import { openTable, tableCounters } from '../storage/tables';
 import { loadContent } from './content';
-import { foundryProvider, loggedFetch } from './model';
+import { foundryModel, logAndShortenRetries } from './model';
 import { buildSystemPrompt } from './prompt';
 
 /** Built on the first question and kept. A missing setting or content.json throws here; the next question tries again. */
@@ -18,7 +17,7 @@ export const chatServices = once(async function () {
     config,
     content,
     systemPrompt: buildSystemPrompt(content),
-    model: foundryProvider(config.answer, loggedFetch(jsonLog.warn))(config.answer.model),
+    model: foundryModel(config.answer, logAndShortenRetries(fetch)),
     counters: tableCounters(counters),
     questions,
     turns,

@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app';
 import { limitsFor } from '../chat/limits';
-import { foundryProvider } from '../chat/model';
+import { foundryModel } from '../chat/model';
 import { buildSystemPrompt } from '../chat/prompt';
 import { answerQuestion, type QuestionDeps } from '../chat/question';
 import type { ChatEvent, ChatReply } from '../chat/types';
@@ -149,10 +149,7 @@ describe('a streamed answer, from the model to the browser', () => {
     const deps: QuestionDeps = {
       config,
       content,
-      model: foundryProvider(
-        { ...config.answer, apiKey: 'key', resource: 'res' },
-        foundry(reply),
-      )(config.answer.model),
+      model: foundryModel({ ...config.answer, apiKey: 'key', resource: 'res' }, foundry(reply)),
       systemPrompt: buildSystemPrompt(content),
       limits: limitsFor(memoryCounters(), config.quota, { visit: 'v' }),
       record: async () => {},

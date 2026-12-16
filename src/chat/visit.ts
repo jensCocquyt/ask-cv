@@ -39,12 +39,15 @@ async function turnstileToken(): Promise<string> {
   if (!SITE_KEY) throw new Error('VITE_TURNSTILE_SITE_KEY is not set');
   let timer: ReturnType<typeof setTimeout> | undefined;
   let id: string | null | undefined;
+  let settled = false;
   return new Promise<string>((resolve, reject) => {
     timer = setTimeout(() => {
       if (!window.turnstile) script = undefined;
       reject(new Error('Turnstile did not answer'));
     }, CHECK_MS);
     loadScript().then(() => {
+      // A script that loads after the timeout must not start a check nobody waits for.
+      if (settled) return;
       const box = document.getElementById('turnstile-box') ?? document.body;
       id = window.turnstile!.render(box, {
         sitekey: SITE_KEY,
@@ -60,6 +63,7 @@ async function turnstileToken(): Promise<string> {
       });
     }, reject);
   }).finally(() => {
+    settled = true;
     clearTimeout(timer);
     if (id) window.turnstile?.remove(id);
   });

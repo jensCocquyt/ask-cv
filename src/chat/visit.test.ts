@@ -69,6 +69,25 @@ describe('visitToken', () => {
     }
   });
 
+  it('skips the check when the script loads after the timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      delete window.turnstile;
+      const { visitToken } = await load();
+
+      const first = expect(visitToken()).rejects.toThrow('did not run');
+      await vi.advanceTimersByTimeAsync(15_000);
+      await first;
+
+      window.turnstile = { render, remove: () => {} } as unknown as Turnstile.Turnstile;
+      document.head.querySelector('script')!.dispatchEvent(new Event('load'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(render).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('waits for the visitor once Turnstile asks for an interaction', async () => {
     vi.useFakeTimers();
     try {

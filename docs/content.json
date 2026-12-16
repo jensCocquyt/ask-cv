@@ -196,13 +196,9 @@
     {
       "id": "ai",
       "area": "AI",
-      "skills": [
-        "RAG",
-        "tool calling",
-        "LLM evals",
-        "coding agents"
-      ],
-      "used_at": "Daily work and own projects"
+      "skills": ["Coding agents"],
+      "side_projects": ["RAG", "tool calling", "LLM evals"],
+      "used_at": "Coding agents in daily work. The rest only in side projects: RAG in a document search app, tool calling and LLM evals in this site's assistant"
     }
   ],
   "education": [
@@ -244,7 +240,7 @@
     {
       "id": "other-ai-work",
       "topic": "Other RAG apps and chatbots",
-      "text": "This assistant is the only chatbot I've built that is live. I also worked on a RAG application for document search."
+      "text": "This assistant is the only chatbot I've built that is live. I also worked on a RAG application for document search, as a side project."
     },
     {
       "id": "agents",

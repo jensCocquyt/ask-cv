@@ -13,6 +13,8 @@ function byArea(skills: SkillEntry[]) {
   return [...areas];
 }
 
+const sideProjectList = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+
 function Chevron() {
   return (
     <svg className="chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
@@ -31,7 +33,10 @@ function Skills({ skills }: { skills: SkillEntry[] }) {
             {entries.map((entry, i) => (
               <Fragment key={entry.id}>
                 {i > 0 && ', '}
-                <span id={`skills.${entry.id}`}>{entry.skills.join(', ')}</span>
+                <span id={`skills.${entry.id}`}>
+                  {entry.skills.join(', ')}
+                  {entry.side_projects?.length ? `, plus ${sideProjectList.format(entry.side_projects)} in side projects` : null}
+                </span>
               </Fragment>
             ))}
           </span>

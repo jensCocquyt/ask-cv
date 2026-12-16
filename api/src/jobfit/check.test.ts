@@ -29,22 +29,33 @@ const requirements = [
     text: 'Real-time systems',
     evidence: 'backed',
     passage_ids: ['experience.orise.what-you-built'],
+    trait: false,
   },
+  { text: 'Driven to ship', evidence: 'thin', passage_ids: ['opinions.shipping'], trait: true },
+  { text: 'Kubernetes', evidence: 'none', passage_ids: [], trait: false },
 ];
+const unbackedTrait = {
+  text: 'Clear communicator',
+  evidence: 'none',
+  passage_ids: [],
+  trait: true,
+};
 
 function model(doGenerate: MockLanguageModelV4['doGenerate']) {
   return new MockLanguageModelV4({ doGenerate });
 }
 
 const answered = (async () => ({
-  content: [{ type: 'text', text: JSON.stringify({ requirements }) }],
+  content: [
+    { type: 'text', text: JSON.stringify({ requirements: [...requirements, unbackedTrait] }) },
+  ],
   finishReason: { unified: 'stop', raw: 'end_turn' },
   usage: { inputTokens: { total: 50 }, outputTokens: { total: 20 } },
   warnings: [],
 })) as unknown as MockLanguageModelV4['doGenerate'];
 
 describe('checkJobFit', () => {
-  it('lists the requirements against the CV and work passages only', async () => {
+  it('lists the requirements against the CV and work passages only, without unbacked traits', async () => {
     const mock = model(answered);
     const out = await checkJobFit({
       model: mock,

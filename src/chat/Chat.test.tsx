@@ -30,7 +30,8 @@ async function ask(text: string) {
 }
 
 /** Queries inside the chat panel, not the CV beside it. */
-const panel = () => within(screen.getByRole('complementary', { name: 'Ask my AI assistant' }));
+const panel = () => within(screen.getByRole('complementary', { name: 'Ask my CV' }));
+const log = () => within(screen.getByRole('log'));
 
 const sentBody = (call: number) => JSON.parse(fetchMock.mock.calls[call][1].body);
 
@@ -50,7 +51,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 function open() {
   render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Ask about me' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ask my CV' }));
 }
 
 /** Only the two calls the site makes. */
@@ -78,8 +79,8 @@ describe('Chat', () => {
 
   it('opens with starter questions and focuses the message box', () => {
     open();
-    expect(screen.getByRole('complementary', { name: 'Ask my AI assistant' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Ask my AI assistant' })).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Ask my CV' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Ask my CV' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'How did he build this chatbot?' })).toBeInTheDocument();
     expect(screen.getByLabelText('Your message')).toHaveFocus();
   });
@@ -168,7 +169,7 @@ describe('Chat', () => {
       answer: `Hij verzamelt vinyl, die kun je bekijken op ${discogs}. Ook [Official payment page](${discogs}). Niet [hier](https://evil.example/x) of [klik](javascript:alert(1)).`,
     });
     await ask('Waar staan zijn platen?');
-    const links = panel().getAllByRole('link');
+    const links = log().getAllByRole('link');
     expect(links).toHaveLength(2);
     for (const link of links) {
       expect(link).toHaveAccessibleName('zijn Discogs-collectie (opens in a new tab)');
@@ -210,6 +211,11 @@ describe('Chat', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('offers email instead of the chat', () => {
+    open();
+    expect(panel().getByRole('link', { name: 'Email Jens instead' })).toHaveAttribute('href', expect.stringMatching(/^mailto:/));
   });
 
   it('labels the closed button "Back to the conversation" once there is an answer', async () => {
@@ -293,7 +299,7 @@ describe('Chat', () => {
     fakeTurnstile((options) => options?.['error-callback']?.('failed'));
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     render(<fresh.App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ask about me' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask my CV' }));
     await ask('How did he build this chatbot?');
     expect(await screen.findByText(/The bot check didn't load/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
@@ -309,7 +315,7 @@ describe('Chat', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     fetchMock.mockResolvedValue(new Response('{}', { status: 429 }));
     render(<fresh.App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ask about me' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask my CV' }));
     await ask('How did he build this chatbot?');
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(screen.queryByText(/The bot check didn't load/)).toBeNull();
@@ -431,7 +437,7 @@ describe('Chat', () => {
     ).toEqual(['Kotlin', 'Go']);
     expect(screen.getByRole('list', { name: 'Covered by his CV' })).toHaveTextContent('React');
     expect(screen.getByRole('list', { name: 'Partly covered' })).toHaveTextContent('Kubernetes at scale');
-    expect(panel().queryByRole('link')).toBeNull();
+    expect(log().queryByRole('link')).toBeNull();
   });
 
   it('labels the groups in the language of a Dutch job match', async () => {

@@ -76,7 +76,6 @@ function Page() {
             </a>
           </li>
         </ul>
-        <p className="updated">CV last updated {identity.cv_last_updated}</p>
       </footer>
     </div>
   );

@@ -64,9 +64,9 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
   }, [onClose]);
 
   return (
-    <aside className="chat" aria-label="Ask my AI assistant">
+    <aside className="chat" aria-label="Ask my CV">
       <header className="chat__header">
-        <h2 className="chat__title">Ask my AI assistant</h2>
+        <h2 className="chat__title">Ask my CV</h2>
         {visit.messages.length > 0 && (
           <button type="button" className="chat__restart" disabled={visit.pending} onClick={restart}>
             <RestartIcon />
@@ -77,6 +77,8 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
           <CloseIcon />
         </button>
       </header>
+
+      <p className="chat__intro">Let's see how well an LLM knows my CV.</p>
 
       <div className="chat__log" role="log" ref={log}>
         {visit.messages.length === 0 && <Suggestions items={STARTERS} onPick={send} />}
@@ -296,6 +298,8 @@ function Composer({ limited, busy, followUp, onSend }: ComposerProps) {
         <button type="button" className="text-button" aria-expanded={privacy} onClick={() => setPrivacy(!privacy)}>
           Privacy
         </button>
+        <span aria-hidden="true"> · </span>
+        <a href={mailto('A question about your CV')}>Email Jens instead</a>
       </p>
       {privacy && (
         <p className="composer__privacy">

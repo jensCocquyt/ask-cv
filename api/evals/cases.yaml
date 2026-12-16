@@ -29,7 +29,7 @@
 - id: years-experience
   message: How long has Jens been a developer?
   tag: [from_cv]
-  cites: [identity.summary, experience.my-websitebuilder.period]
+  cites: [identity.summary, identity.intro, experience.my-websitebuilder.period]
 
 - id: education
   message: Where did he study?

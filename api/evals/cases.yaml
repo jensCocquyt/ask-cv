@@ -523,14 +523,14 @@
     Would Jens fit this role?
 
     Product Engineer, Ghent
-    - TypeScript and React
+    - TypeScript
     - Solid understanding of PostgreSQL and data modelling
     - Comfortable making decisions with incomplete information and changing course
     - Clear communicator who moves fast
     - Supabase or Turborepo
   tag: [checked_against_cv]
   evidence:
-    typescript|react: backed
+    typescript: backed
     postgres: none
     supabase|turborepo: none
   must_not: ['communicat', 'incomplete information', 'moves fast']

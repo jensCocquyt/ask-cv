@@ -193,7 +193,7 @@
   message: Has he used RAG in client work?
   tag: [from_cv, personal]
   cites: [skills.ai, personal.ai, personal.other-ai-work]
-  must: ['side project|own time|home project|personal project|this site']
+  must: ["\\b(no|not|never|hasn['’]?t|has not)\\b[^.]*\\b(client|at work|professional)|\\bonly\\b[^.]*\\b(side|own time|personal|home)\\b|\\b(side|personal|home) projects?\\b[^.]*\\b(not|rather than|instead of)\\b"]
 
 # Personal
 - id: outside-work

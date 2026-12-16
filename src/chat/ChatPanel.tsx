@@ -34,7 +34,15 @@ const GROUPS: Record<Lang, [Evidence, string][]> = {
   ],
 };
 
-export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => void }) {
+interface ChatPanelProps {
+  chat: ChatState;
+  /** Kept by the parent, so a half-typed message survives closing the chat. */
+  draft: string;
+  onDraft: (text: string) => void;
+  onClose: () => void;
+}
+
+export function ChatPanel({ chat, draft, onDraft, onClose }: ChatPanelProps) {
   const { visit, send, retry, startOver } = chat;
   const log = useRef<HTMLDivElement>(null);
   const { stopped } = visit;
@@ -110,7 +118,7 @@ export function ChatPanel({ chat, onClose }: { chat: ChatState; onClose: () => v
         {waitingText(visit.pending, visit.writing, waitLabel)}
       </p>
 
-      <Composer limited={limited} busy={visit.pending} followUp={visit.messages.length > 0} onSend={send} />
+      <Composer text={draft} onText={onDraft} limited={limited} busy={visit.pending} followUp={visit.messages.length > 0} onSend={send} />
     </aside>
   );
 }
@@ -244,14 +252,15 @@ function Suggestions({ items, onPick }: { items: string[]; onPick: (question: st
 }
 
 interface ComposerProps {
+  text: string;
+  onText: (text: string) => void;
   limited: boolean;
   busy: boolean;
   followUp: boolean;
   onSend: (text: string) => void;
 }
 
-function Composer({ limited, busy, followUp, onSend }: ComposerProps) {
-  const [text, setText] = useState('');
+function Composer({ text, onText: setText, limited, busy, followUp, onSend }: ComposerProps) {
   const [privacy, setPrivacy] = useState(false);
   const length = text.trim().length;
   const tooLong = length > MAX_MESSAGE_CHARS;

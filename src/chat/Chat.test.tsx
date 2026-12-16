@@ -223,6 +223,15 @@ describe('Chat', () => {
     expect(page).not.toHaveAttribute('inert');
   });
 
+  it('keeps a half-typed message when the chat closes', () => {
+    const { container } = render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask my CV' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your message' }), { target: { value: 'Has he used' } });
+    fireEvent.click(container.querySelector('.chat-backdrop')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask my CV' }));
+    expect(screen.getByRole('textbox', { name: 'Your message' })).toHaveValue('Has he used');
+  });
+
   it('offers email instead of the chat', () => {
     open();
     expect(panel().getByText("Let's see how well an LLM knows my CV.")).toBeInTheDocument();

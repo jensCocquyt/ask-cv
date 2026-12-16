@@ -22,6 +22,7 @@ export function App() {
 function AppWithChat() {
   const chat = useChat();
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState('');
   const answers = chat.visit.messages.filter((m) => m.role === 'assistant').length;
   return (
     <div className="layout" data-chat={open ? 'open' : 'closed'}>
@@ -30,7 +31,7 @@ function AppWithChat() {
         <Page />
       </div>
       {open && <div className="chat-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />}
-      {open && <ChatPanel chat={chat} onClose={() => setOpen(false)} />}
+      {open && <ChatPanel chat={chat} draft={draft} onDraft={setDraft} onClose={() => setOpen(false)} />}
       {/* Outside the panel, so closing the panel during the bot check doesn't remove it.
           Not id="turnstile": the browser would expose the div as window.turnstile and the script would never load. */}
       <div id="turnstile-box" className="turnstile" />

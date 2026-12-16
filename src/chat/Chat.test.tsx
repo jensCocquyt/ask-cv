@@ -423,12 +423,7 @@ describe('Chat', () => {
       suggestions: [],
     } satisfies ChatReply);
     await ask('Does he fit?');
-    const missing = screen.getByRole('list', { name: 'Not in the CV' });
-    expect(
-      within(missing)
-        .getAllByRole('listitem')
-        .map((li) => li.textContent),
-    ).toEqual(['Kotlin', 'Go']);
+    expect(screen.getByText('Not in his work so far:').parentElement).toHaveTextContent('Not in his work so far: Kotlin, Go');
     expect(screen.getByRole('list', { name: 'Covered by his CV' })).toHaveTextContent('React');
     expect(screen.getByRole('list', { name: 'Partly covered' })).toHaveTextContent('Kubernetes at scale');
     expect(panel().queryByRole('link')).toBeNull();
@@ -443,7 +438,7 @@ describe('Chat', () => {
       suggestions: [],
     } satisfies ChatReply);
     await ask('Past hij?');
-    expect(screen.getByRole('list', { name: 'Niet in het cv' })).toBeInTheDocument();
+    expect(screen.getByText('Nog niet in zijn werk:')).toBeInTheDocument();
   });
 
   it('labels the groups in Dutch when only the requirements tell', async () => {
@@ -455,7 +450,7 @@ describe('Chat', () => {
       suggestions: [],
     } satisfies ChatReply);
     await ask('Past hij?');
-    expect(screen.getByRole('list', { name: 'Niet in het cv' })).toBeInTheDocument();
+    expect(screen.getByText('Nog niet in zijn werk:')).toBeInTheDocument();
   });
 
   it('sends a vacancy as an ordinary question', async () => {

@@ -32,6 +32,7 @@ const requirements = [
     trait: false,
   },
   { text: 'Driven to ship', evidence: 'thin', passage_ids: ['opinions.shipping'], trait: true },
+  { text: 'Kubernetes', evidence: 'none', passage_ids: [], trait: false },
 ];
 const unbackedTrait = {
   text: 'Clear communicator',

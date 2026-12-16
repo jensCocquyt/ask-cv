@@ -64,7 +64,7 @@ export function readConfig(env: Env = process.env) {
       model: env.ANSWER_MODEL || 'claude-haiku-5-5',
       // Low: answers in about 1.5 s instead of 3 s, same eval score.
       effort: effort(env, 'ANSWER_EFFORT', 'low'),
-      /** The step that writes a job match, after check_job_fit ran. */
+      /** check_job_fit and the step that writes the job match. */
       jobFitEffort: effort(env, 'ANSWER_EFFORT_JOB_FIT', 'medium'),
       // Room for a job match: a pasted vacancy's requirements, each with its evidence.
       maxTokens: num(env, 'ANSWER_MAX_TOKENS', 3000),

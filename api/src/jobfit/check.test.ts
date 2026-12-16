@@ -71,7 +71,7 @@ describe('checkJobFit', () => {
     expect(prompt).toContain('experience.orise.what-you-built');
     expect(prompt).not.toContain('personal.music');
     expect(prompt).toContain('native level meets any level');
-    expect(prompt).toContain('coaching developers for leading a team');
+    expect(prompt).toContain("coaching developers doesn't cover leading a team");
   });
 
   it('caches the system prompt and reports cached tokens', async () => {
@@ -93,6 +93,9 @@ describe('checkJobFit', () => {
     expect(mock.doGenerateCalls[0].prompt[0]).toMatchObject({
       role: 'system',
       providerOptions: { anthropic: { cacheControl: { type: 'ephemeral' } } },
+    });
+    expect(mock.doGenerateCalls[0].providerOptions).toMatchObject({
+      anthropic: { effort: 'medium' },
     });
   });
 

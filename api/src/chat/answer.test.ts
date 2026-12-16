@@ -401,8 +401,9 @@ describe('check_job_fit', () => {
       text: 'Real-time systems',
       evidence: 'backed',
       passage_ids: ['experience.orise.what-you-built'],
+      trait: false,
     },
-    { text: 'Kubernetes', evidence: 'none', passage_ids: [] },
+    { text: 'Kubernetes', evidence: 'none', passage_ids: [], trait: false },
   ];
   const verdict = reply({
     tag: 'checked_against_cv',

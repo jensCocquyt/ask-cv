@@ -46,6 +46,50 @@ describe('visitToken', () => {
     },
   );
 
+  it('gives up on a check that never calls back, and the next question tries again', async () => {
+    vi.useFakeTimers();
+    try {
+      const remove = vi.fn();
+      window.turnstile!.remove = remove;
+      render.mockImplementationOnce(() => 'w');
+      render.mockImplementationOnce((_el, o: Options) => (setTimeout(() => o.callback('ts')), 'w'));
+      fetchMock.mockResolvedValue(new Response(JSON.stringify({ visit: 'v3' })));
+      const { visitToken } = await load();
+
+      const first = expect(visitToken()).rejects.toThrow('did not run');
+      await vi.advanceTimersByTimeAsync(15_000);
+      await first;
+      expect(remove).toHaveBeenCalledWith('w');
+
+      const second = visitToken();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(await second).toBe('v3');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits for the visitor once Turnstile asks for an interaction', async () => {
+    vi.useFakeTimers();
+    try {
+      let pass: (token: string) => void = () => {};
+      render.mockImplementation((_el, o: Options) => {
+        o['before-interactive-callback']();
+        pass = o.callback;
+        return 'w';
+      });
+      fetchMock.mockResolvedValue(new Response(JSON.stringify({ visit: 'v4' })));
+      const { visitToken } = await load();
+
+      const token = visitToken();
+      await vi.advanceTimersByTimeAsync(60_000);
+      pass('ts');
+      expect(await token).toBe('v4');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('rejects when /api/visit refuses the check', async () => {
     render.mockImplementation((_el, o: Options) => (setTimeout(() => o.callback('ts')), 'w'));
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: 'The bot check failed.' }), { status: 403 }));

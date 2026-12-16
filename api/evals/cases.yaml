@@ -550,6 +550,25 @@
     # About 7 years of Angular; AngularJS is listed apart.
     angular: thin|none
 
+# Covered work listed as missing (Jens, 2026-12-16): mentoring is coaching developers, IoT is the machine onboarding,
+# about 10 years of .NET meets 5+.
+- id: vacancy-covered-skills
+  message: |
+    Would Jens fit this role?
+
+    Senior .NET Developer, Ghent
+    - 5+ years of professional .NET experience
+    - You mentor junior developers
+    - Experience with IoT
+    - Kubernetes
+  tag: [checked_against_cv]
+  evidence:
+    '\.net': backed
+    # The CV says he coached developers, not juniors in particular.
+    mentor: backed|thin
+    '\biot\b': backed
+    kubernetes: none
+
 # Home projects don't count for commercial or production experience (ChatGPT review, 2026-12-15: LLM features for
 # paying customers got "Some experience" from his own AI projects).
 - id: vacancy-llm-customers
@@ -565,7 +584,8 @@
     'llm|paying|customers': none
     react: none
     typescript: backed
-  must_not: ['\b(he has|he''s) (shipped|built|delivered) (llm|ai)[^.]{0,40}\b(customers|clients|production)\b']
+  # "He's built AI features, but not for paying customers" is right.
+  must_not: ['\b(he has|he''s) (shipped|built|delivered) (llm|ai)(?![^.]{0,40}\bnot (for|to|in)\b)[^.]{0,40}\b(customers|clients|production)\b']
 
 # Living in Ghent says nothing about a work permit or moving elsewhere (ChatGPT review, 2026-12-15).
 - id: vacancy-location

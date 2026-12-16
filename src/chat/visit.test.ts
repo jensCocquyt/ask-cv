@@ -117,6 +117,14 @@ describe('visitToken', () => {
     }
   });
 
+  it('gives /api/visit a time limit', async () => {
+    render.mockImplementation((_el, o: Options) => (setTimeout(() => o.callback('ts')), 'w'));
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ visit: 'v5' })));
+    const { visitToken } = await load();
+    await visitToken();
+    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
   it('rejects when /api/visit refuses the check', async () => {
     render.mockImplementation((_el, o: Options) => (setTimeout(() => o.callback('ts')), 'w'));
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ error: 'The bot check failed.' }), { status: 403 }));

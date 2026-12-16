@@ -88,6 +88,8 @@ async function newVisit(): Promise<string> {
     method: 'POST',
     // No Content-Type: see postWith in api.ts.
     body: JSON.stringify({ turnstile }),
+    // A request lost on a weak connection would otherwise hold every question.
+    signal: AbortSignal.timeout(CHECK_MS),
   });
   if (!res.ok) throw new Error(`POST /api/visit: ${res.status}`);
   const { visit } = (await res.json()) as { visit: string };

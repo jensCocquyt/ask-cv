@@ -69,6 +69,14 @@ describe('visitToken', () => {
     }
   });
 
+  it('rejects at once when render throws', async () => {
+    render.mockImplementation(() => {
+      throw new Error('bad site key');
+    });
+    const { visitToken } = await load();
+    await expect(visitToken()).rejects.toThrow('did not run');
+  });
+
   it('skips the check when the script loads after the timeout', async () => {
     vi.useFakeTimers();
     try {

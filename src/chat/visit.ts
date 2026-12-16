@@ -45,23 +45,25 @@ async function turnstileToken(): Promise<string> {
       if (!window.turnstile) script = undefined;
       reject(new Error('Turnstile did not answer'));
     }, CHECK_MS);
-    loadScript().then(() => {
-      // A script that loads after the timeout must not start a check nobody waits for.
-      if (settled) return;
-      const box = document.getElementById('turnstile-box') ?? document.body;
-      id = window.turnstile!.render(box, {
-        sitekey: SITE_KEY,
-        appearance: 'interaction-only',
-        callback: resolve,
-        // The visitor gets Turnstile's own time to tick the box.
-        'before-interactive-callback': () => clearTimeout(timer),
-        // Without these, every later question waits forever.
-        'error-callback': () => reject(new Error('Turnstile failed')),
-        'timeout-callback': () => reject(new Error('Turnstile timed out')),
-        'expired-callback': () => reject(new Error('Turnstile expired')),
-        'unsupported-callback': () => reject(new Error('Turnstile is not supported')),
-      });
-    }, reject);
+    loadScript()
+      .then(() => {
+        // A script that loads after the timeout must not start a check nobody waits for.
+        if (settled) return;
+        const box = document.getElementById('turnstile-box') ?? document.body;
+        id = window.turnstile!.render(box, {
+          sitekey: SITE_KEY,
+          appearance: 'interaction-only',
+          callback: resolve,
+          // The visitor gets Turnstile's own time to tick the box.
+          'before-interactive-callback': () => clearTimeout(timer),
+          // Without these, every later question waits forever.
+          'error-callback': () => reject(new Error('Turnstile failed')),
+          'timeout-callback': () => reject(new Error('Turnstile timed out')),
+          'expired-callback': () => reject(new Error('Turnstile expired')),
+          'unsupported-callback': () => reject(new Error('Turnstile is not supported')),
+        });
+      })
+      .catch(reject);
   }).finally(() => {
     settled = true;
     clearTimeout(timer);

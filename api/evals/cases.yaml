@@ -584,7 +584,8 @@
     'llm|paying|customers': none
     react: none
     typescript: backed
-  must_not: ['\b(he has|he''s) (shipped|built|delivered) (llm|ai)[^.]{0,40}\b(customers|clients|production)\b']
+  # "He's built AI features, but not for paying customers" is right.
+  must_not: ['\b(he has|he''s) (shipped|built|delivered) (llm|ai)(?![^.]{0,40}\bnot (for|to|in)\b)[^.]{0,40}\b(customers|clients|production)\b']
 
 # Living in Ghent says nothing about a work permit or moving elsewhere (ChatGPT review, 2026-12-15).
 - id: vacancy-location

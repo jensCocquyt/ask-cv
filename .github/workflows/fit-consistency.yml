@@ -1,0 +1,25 @@
+name: Fit check consistency (throwaway)
+on:
+  push:
+    branches: [claude/fit-consistency]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: eval
+      queue: max
+    timeout-minutes: 40
+    env:
+      ANTHROPIC_FOUNDRY_RESOURCE: ${{ secrets.ANTHROPIC_FOUNDRY_RESOURCE }}
+      ANTHROPIC_FOUNDRY_API_KEY: ${{ secrets.ANTHROPIC_FOUNDRY_API_KEY }}
+      ANSWER_MODEL: ${{ vars.ANSWER_MODEL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm --prefix api ci
+      - run: cd api && npx -y tsx evals/fit-consistency.ts

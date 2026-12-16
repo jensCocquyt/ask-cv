@@ -35,7 +35,7 @@ function Skills({ skills }: { skills: SkillEntry[] }) {
                 {i > 0 && ', '}
                 <span id={`skills.${entry.id}`}>
                   {entry.skills.join(', ')}
-                  {entry.side_projects && `, plus ${sideProjectList.format(entry.side_projects)} in side projects`}
+                  {entry.side_projects?.length ? `, plus ${sideProjectList.format(entry.side_projects)} in side projects` : null}
                 </span>
               </Fragment>
             ))}

@@ -258,17 +258,12 @@
     {
       "id": "hobbies",
       "topic": "Hobbies",
-      "text": "Outside work I collect vinyl, love music and go running."
+      "text": "Outside work I collect vinyl, love music and run: for fun, to stay fit and to clear my head, not in races."
     },
     {
       "id": "vinyl",
       "topic": "Vinyl",
       "text": "My vinyl collection covers a lot of genres. Browse it on Discogs: https://www.discogs.com/user/jens.cocquyt/collection"
-    },
-    {
-      "id": "running",
-      "topic": "Running",
-      "text": "I run for fun, to stay fit and to clear my head. I don't run races."
     },
     {
       "id": "favourite-problems",

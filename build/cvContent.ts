@@ -37,13 +37,16 @@ function pick(section: string, value: unknown) {
   return Object.fromEntries(fields.map((field) => [field, entry[field]]));
 }
 
-export function cvContent(data: Record<string, unknown>) {
-  return withoutDrafts(Object.fromEntries(CV_SECTIONS.map((section) => [section, pick(section, data[section])])));
+/** With the chat off, the intro ends with `intro_without_chat`'s line instead of pointing at the assistant. */
+export function cvContent(data: Record<string, unknown>, chat = true) {
+  const identity = data.identity as Record<string, unknown> | undefined;
+  const source = chat || !identity ? data : { ...data, identity: { ...identity, intro: identity.intro_without_chat } };
+  return withoutDrafts(Object.fromEntries(CV_SECTIONS.map((section) => [section, pick(section, source[section])])));
 }
 
-export function headTags(data: Record<string, unknown>, siteUrl?: string): HtmlTagDescriptor[] {
+export function headTags(data: Record<string, unknown>, siteUrl?: string, chat = true): HtmlTagDescriptor[] {
   // Through cvContent, so a draft or a field that stays server side can't reach the tags.
-  const cv = cvContent(data);
+  const cv = cvContent(data, chat);
   const { name, eyebrow, intro } = (cv.identity ?? {}) as Record<string, unknown>;
   if (![name, eyebrow, intro].every((field) => typeof field === 'string')) {
     throw new Error('content.json: identity needs a published name, eyebrow and intro for the head tags');
@@ -99,16 +102,16 @@ function linkTags(siteUrl: string, title: string): HtmlTagDescriptor[] {
 }
 
 /** `virtual:cv-content` is the CV subset of the content file. Also fills the head tags. */
-export function cvContentPlugin(contentPath: string, siteUrl?: string): Plugin {
+export function cvContentPlugin(contentPath: string, siteUrl?: string, chat = true): Plugin {
   const file = resolve(contentPath);
   return {
     name: 'cv-content',
-    transformIndexHtml: () => headTags(JSON.parse(readFileSync(file, 'utf8')), siteUrl),
+    transformIndexHtml: () => headTags(JSON.parse(readFileSync(file, 'utf8')), siteUrl, chat),
     resolveId: (id) => (id === ID ? `\0${ID}` : undefined),
     load(id) {
       if (id !== `\0${ID}`) return;
       this.addWatchFile(file);
-      return `export default ${JSON.stringify(cvContent(JSON.parse(readFileSync(file, 'utf8'))))};`;
+      return `export default ${JSON.stringify(cvContent(JSON.parse(readFileSync(file, 'utf8')), chat))};`;
     },
   };
 }

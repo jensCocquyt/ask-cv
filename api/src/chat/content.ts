@@ -27,8 +27,8 @@ const KIND: Record<string, PassageKind> = { personal: 'personal', opinions: 'opi
 const TITLE: Record<string, string> = { personal: 'Personal', opinions: 'Opinions' };
 // In these sections every field of an entry is its own passage; elsewhere an entry is one passage.
 const FIELD_PER_PASSAGE = new Set(['identity', 'contact', 'experience']);
-// Fields that name an entry rather than say something about it.
-const NOT_CONTENT = new Set(['id', 'draft', 'company', 'topic', 'home_line']);
+// Fields that name an entry rather than say something about it, or that only the site uses.
+const NOT_CONTENT = new Set(['id', 'draft', 'company', 'topic', 'home_line', 'intro_without_chat']);
 
 const titleCase = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
 const show = (value: Value) =>

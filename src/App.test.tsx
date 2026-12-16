@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { content } from './content';
 
@@ -128,5 +128,23 @@ describe('App', () => {
       expect(screen.getByRole('link', { name })).toHaveAttribute('target', '_blank');
       expect(screen.getByRole('link', { name })).toHaveAttribute('rel', 'noopener noreferrer');
     }
+  });
+});
+
+describe('App with the chat off', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('shows the CV without the Ask button or the bot check', () => {
+    vi.stubEnv('VITE_CHAT_ENABLED', 'false');
+    render(<App />);
+    expect(screen.getByRole('heading', { level: 1, name: content.identity.name })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ask about me' })).not.toBeInTheDocument();
+    expect(document.getElementById('turnstile-box')).toBeNull();
+  });
+
+  it('stays on for any value but "false"', () => {
+    vi.stubEnv('VITE_CHAT_ENABLED', 'true');
+    render(<App />);
+    expect(screen.getByRole('button', { name: 'Ask about me' })).toBeInTheDocument();
   });
 });

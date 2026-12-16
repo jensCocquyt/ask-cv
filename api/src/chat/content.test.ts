@@ -81,6 +81,12 @@ describe('loadContent', () => {
     expect(offLimits.length).toBeGreaterThan(0);
   });
 
+  it('leaves the site-only intro without chat out of the passages', () => {
+    const ids = loadContent().passages.map((p) => p.id);
+    expect(ids).toContain('identity.intro');
+    expect(ids).not.toContain('identity.intro-without-chat');
+  });
+
   it('puts the years in the skill passage and leaves draft skills out', () => {
     const { passages } = loadContent();
     const dotnet = passages.find((p) => p.id === 'skills.backend-dotnet')!;

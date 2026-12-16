@@ -58,6 +58,7 @@ Rules for `docs/content.json` (JSON has no comments, so they live here):
 - `experience`: newest first. All clients may be named.
 - `skills`: no percentages or self-ratings.
 - `education`: certifications are left out on purpose: they are old.
+- `identity.intro_without_chat`: the intro the site shows when it is built without the chat. Same as `intro` up to its last sentence; the assistant never sees it.
 - `contact`: no phone number on the site or from the assistant.
 - `personal`: assistant only, never on the CV page. Used only when a visitor asks something personal, and only as written.
 - `opinions`: views the assistant may quote in Jens's name.
@@ -152,7 +153,7 @@ Every pull request runs `.github/workflows/checks.yml` (lint, type check, tests,
 
 ## Deploy
 
-A push to `main` deploys the site to Azure Static Web Apps (free plan, `.github/workflows/deploy.yml`) and the API to its Function App (`.github/workflows/api-functions.yml`). Each pull request gets its own site preview, removed when the pull request closes; previews call the production API. The site build reads the repository variables `API_URL` (the API's address; if it changes, update `connect-src` in `public/staticwebapp.config.json` too) and `TURNSTILE_SITE_KEY`, and the secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. Set the repository variable `SITE_URL` to the site's public address to get the canonical link and the link-preview image (`og:image`, the 1200×630 card in `public/og-card.png`, made from the name, eyebrow and portrait; redo it by hand when those change); without it they are left out. The build also writes the rendered CV into `index.html` (`build/prerender.mjs`), so crawlers and link previews see the page without running scripts.
+A push to `main` deploys the site to Azure Static Web Apps (free plan, `.github/workflows/deploy.yml`) and the API to its Function App (`.github/workflows/api-functions.yml`). Each pull request gets its own site preview, removed when the pull request closes; previews call the production API. The site build reads the repository variables `API_URL` (the API's address; if it changes, update `connect-src` in `public/staticwebapp.config.json` too) and `TURNSTILE_SITE_KEY`, and the secret `AZURE_STATIC_WEB_APPS_API_TOKEN`. `CHAT_ENABLED=false` builds the site without the chat: no Ask button, no warm-up call to the API, no Turnstile, and the intro from `identity.intro_without_chat`. Unset or any other value keeps the chat. It only changes the site: to stop the API as well, set the Function App's `CHAT_ENABLED` setting too. After changing the variable, run the deploy workflow on `main` ("Run workflow"). Set the repository variable `SITE_URL` to the site's public address to get the canonical link and the link-preview image (`og:image`, the 1200×630 card in `public/og-card.png`, made from the name, eyebrow and portrait; redo it by hand when those change); without it they are left out. The build also writes the rendered CV into `index.html` (`build/prerender.mjs`), so crawlers and link previews see the page without running scripts.
 
 ### Running the API on Functions (Flex Consumption)
 

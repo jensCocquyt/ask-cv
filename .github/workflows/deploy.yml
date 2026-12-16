@@ -44,6 +44,8 @@ jobs:
         env:
           VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
           VITE_API_URL: ${{ vars.API_URL }}
+          # "false" hides the Ask button and the chat and swaps the intro's last line. Unset means on.
+          VITE_CHAT_ENABLED: ${{ vars.CHAT_ENABLED }}
           # The site's public address, for the canonical link and the link-preview image. Without it they are left out.
           SITE_URL: ${{ vars.SITE_URL }}
         with:

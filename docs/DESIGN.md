@@ -137,6 +137,7 @@ The full sections that the quiet links lead to are **not designed yet** (section
 - Fixed bottom right: 24px from both edges on desktop, 16px on phone (`--ask-offset`, `--ask-offset-phone`).
 - After at least one answer in this visit, the label is "Back to the conversation" followed by a count badge (answers so far).
 - Hidden while the chat is open.
+- With the chat switched off at build time (repository variable `CHAT_ENABLED=false`), there is no button and no chat; the CV stays as is and the intro ends with `identity.intro_without_chat`'s last line instead of the one that points at the assistant.
 
 ## 7. The chat
 

@@ -117,6 +117,8 @@
 
   /* Elevation */
   --shadow-ask: 0 6px 18px rgba(22, 24, 27, 0.16);
+  --shadow-panel: -8px 0 24px rgba(22, 24, 27, 0.08);
+  --chat-in: 180ms;
 
   /* Ask button: its offset from the window corner, and the room the page keeps under the footer for it */
   --ask-height: 52px;

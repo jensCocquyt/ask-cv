@@ -19,7 +19,7 @@ function withoutDrafts<T>(value: T): T {
 
 // Field by field, so a new field stays server side.
 const FIELDS: Record<string, string[]> = {
-  identity: ['name', 'eyebrow', 'intro', 'spoken_languages', 'cv_last_updated'],
+  identity: ['name', 'eyebrow', 'intro', 'spoken_languages'],
   contact: ['email', 'linkedin', 'github', 'call_to_action'],
 };
 

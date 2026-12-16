@@ -401,13 +401,6 @@ details[open] .chevron {
   text-underline-offset: var(--underline-offset);
 }
 
-.updated {
-  margin: 0;
-  font: 500 var(--size-label) var(--font-mono);
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 /* Phone */
 @media (max-width: 600px) {
   .page {
@@ -450,7 +443,7 @@ details[open] .chevron {
   }
 }
 
-/* Narrow column: a phone, a window up to about 720px, or the chat docked (DESIGN.md 8). The page is the container. */
+/* Narrow column: a phone or a window up to about 720px (DESIGN.md 8). The page is the container. */
 @container (max-width: 640px) {
   /* Room for the stroke between the area and its skills, and more between areas */
   .skill-row {

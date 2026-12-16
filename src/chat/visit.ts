@@ -41,10 +41,8 @@ async function turnstileToken(): Promise<string> {
   let id: string | null | undefined;
   let settled = false;
   return new Promise<string>((resolve, reject) => {
-    timer = setTimeout(() => {
-      if (!window.turnstile) script = undefined;
-      reject(new Error('Turnstile did not answer'));
-    }, CHECK_MS);
+    // A script still loading stays in flight; the next question waits on the same one.
+    timer = setTimeout(() => reject(new Error('Turnstile did not answer')), CHECK_MS);
     loadScript()
       .then(() => {
         // A script that loads after the timeout must not start a check nobody waits for.

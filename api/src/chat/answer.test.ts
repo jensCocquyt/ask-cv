@@ -50,7 +50,16 @@ function answerWith(
   const model = foundryModel(config, fetchFn);
   const systemPrompt = buildSystemPrompt(content);
   return (question: Question, onText?: (text: string) => void, signal?: AbortSignal) =>
-    streamAnswer({ model, config, content, systemPrompt, question, onText, signal, readJobPage });
+    streamAnswer({
+      model,
+      config,
+      content,
+      systemPrompt,
+      question,
+      emit: onText && ((event) => 'text' in event && onText(event.text)),
+      signal,
+      readJobPage,
+    });
 }
 
 describe('prompt', () => {

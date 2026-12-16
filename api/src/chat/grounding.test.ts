@@ -224,10 +224,11 @@ describe('textFeed', () => {
   /** Feeds the JSON in pieces of this size, each read as the AI SDK reads the unfinished reply. */
   async function fed(json: string, size = 3) {
     const pieces: string[] = [];
-    const feed = textFeed(content, (text) => pieces.push(text));
+    const feed = textFeed(content);
     for (let end = size; end < json.length + size; end += size) {
       const { value } = await parsePartialJson(json.slice(0, end));
-      if (value && typeof value === 'object') feed(value);
+      const text = value && typeof value === 'object' ? feed(value) : '';
+      if (text) pieces.push(text);
     }
     return pieces;
   }

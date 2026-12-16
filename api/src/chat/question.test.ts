@@ -8,10 +8,12 @@ import type { CompiledContent } from './content';
 import type { History } from './history';
 import { limitsFor } from './limits';
 import { buildSystemPrompt } from './prompt';
-import { answerQuestion, questionDeadline, type OnText, type QuestionDeps } from './question';
+import { answerQuestion, questionDeadline, type QuestionDeps } from './question';
 import { FIXED, NO_ANSWER } from './replies';
 import { readChatRequest } from './request';
-import type { Question } from './types';
+import type { ChatEvent, ChatReply, Question } from './types';
+
+type OnText = (text: string) => void;
 
 vi.mock('./answer', () => ({ streamAnswer: vi.fn() }));
 
@@ -53,7 +55,7 @@ function deps(
   const config = over.config ?? readConfig({});
   const answer = vi.fn<AnswerModel>(over.answer ?? named);
   vi.mocked(streamAnswer).mockImplementation((input) =>
-    answer(input.question, input.onText, input.signal),
+    answer(input.question, input.emit && ((text) => input.emit!({ text })), input.signal),
   );
   return {
     content,
@@ -71,9 +73,12 @@ function deps(
 
 /** The reply, once the bookkeeping is done too. */
 async function handleChat(body: unknown, d: QuestionDeps, onText?: OnText) {
-  const { reply, saved } = await answerQuestion(readChatRequest(body, d.config.limits), d, onText);
-  await saved;
-  return reply;
+  let reply: ChatReply | undefined;
+  await answerQuestion(readChatRequest(body, d.config.limits), d, (event) => {
+    if ('text' in event) onText?.(event.text);
+    else reply = event.reply;
+  });
+  return reply!;
 }
 
 describe('handleChat', () => {
@@ -271,17 +276,18 @@ describe('handleChat', () => {
     expect(vi.mocked(d.answer).mock.calls[0][0].history).toEqual([]);
   });
 
-  it('gives the answer model the deadline, and has the reply before the bookkeeping is done', async () => {
+  it('gives the answer model the deadline, and emits the reply before the bookkeeping is done', async () => {
     let saved = false;
     const record = async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
       saved = true;
     };
     const d = deps({ record });
-    const out = await answerQuestion({ message: 'Name?', conversation: 0 }, d);
-    expect(out.reply.tag).toBe('from_cv');
-    expect(saved).toBe(false);
-    await out.saved;
+    const savedAtReply: boolean[] = [];
+    await answerQuestion({ message: 'Name?', conversation: 0 }, d, (event) => {
+      if ('reply' in event) savedAtReply.push(saved);
+    });
+    expect(savedAtReply).toEqual([false]);
     expect(saved).toBe(true);
     expect(vi.mocked(d.answer).mock.calls[0][2]).toBeInstanceOf(AbortSignal);
   });
@@ -295,13 +301,14 @@ describe('handleChat', () => {
         usage: { input_tokens: 0, cached_input_tokens: 0, cache_write_tokens: 0, output_tokens: 0 },
       };
     });
-    const out = await answerQuestion(
+    const events: ChatEvent[] = [];
+    await answerQuestion(
       { message: 'Name?', conversation: 0 },
       deps({ answer }),
-      undefined,
+      (event) => events.push(event),
       questionDeadline(Date.now() - 40_000),
     );
-    expect(out.reply.tag).toBe('no_answer');
+    expect(events).toEqual([{ reply: expect.objectContaining({ tag: 'no_answer' }) }]);
   });
 
   it('gives "No answer" for an ungrounded, empty or failed answer', async () => {

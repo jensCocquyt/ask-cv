@@ -292,9 +292,10 @@ async function run(c: EvalCase): Promise<string[]> {
           content,
           systemPrompt,
           question,
-          onText(text) {
+          emit(event) {
+            if (!('text' in event)) return;
             firstText ??= Date.now() - started;
-            streamed += text;
+            streamed += event.text;
           },
         });
       },

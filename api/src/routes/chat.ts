@@ -6,7 +6,7 @@ import { tableHistory } from '../chat/history';
 import { noAnswer } from '../chat/replies';
 import { readChatRequest } from '../chat/request';
 import { chatServices } from '../chat/services';
-import type { ChatEvent, ChatReply } from '../chat/types';
+import type { ChatEvent, Emit } from '../chat/types';
 import { hashIp, ipOf } from '../http/ip';
 import type { Env } from '../http/middleware';
 import type { Log } from '../log';
@@ -32,35 +32,25 @@ export async function chat(c: Context<Env>): Promise<Response> {
     log: (message, data) => log.log(message, data ?? {}),
   };
 
-  return streamEvents(
-    c,
-    (onText) => answerQuestion(input, deps, onText, questionDeadline(startedAt)),
-    log,
+  return streamEvents(c, log, (emit) =>
+    answerQuestion(input, deps, emit, questionDeadline(startedAt)),
   );
 }
 
-type Answered = { reply: ChatReply; saved: Promise<unknown> | undefined };
-
-/** Text pieces while the work runs, then the reply. The stream ends once the bookkeeping is saved, so rows and logs still land. */
-export function streamEvents(
-  c: Context,
-  work: (onText: (text: string) => void) => Promise<Answered>,
-  log: Log,
-): Response {
+/** Events as `run` emits them. The stream ends when `run` is done, so rows and logs still land. */
+export function streamEvents(c: Context, log: Log, run: (emit: Emit) => Promise<void>): Response {
   const res = streamSSE(c, async (stream) => {
     // A visitor who leaves mid-answer must not take the worker down.
     stream.onAbort(() => log.warn('the answer stream broke'));
-
-    let answered: Answered;
+    // Sent without waiting, so a slow connection never holds the answer up; all written before the stream ends.
+    const writes: Promise<unknown>[] = [];
     try {
-      answered = await work((text) => void send(stream, { text }));
+      await run((event) => writes.push(send(stream, event)));
     } catch (err) {
       log.error('chat failed', err);
-      answered = { reply: noAnswer(), saved: undefined };
+      writes.push(send(stream, { reply: noAnswer() }));
     }
-
-    await send(stream, { reply: answered.reply });
-    await answered.saved;
+    await Promise.all(writes);
   });
 
   // no-transform: a proxy that compresses may hold the events back until the end.

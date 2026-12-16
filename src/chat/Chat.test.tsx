@@ -239,7 +239,7 @@ describe('Chat', () => {
       panel()
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(expect.arrayContaining(['What does Jens do at Orise?', 'How did he build this chatbot?', 'Check a job link against his CV']));
+    ).toEqual(expect.arrayContaining(['What does Jens do at Orise?', 'How did he build this chatbot?', 'Who is he outside work?']));
     expect(panel().getByRole('link', { name: 'Email Jens instead' })).toHaveAttribute('href', expect.stringMatching(/^mailto:/));
   });
 

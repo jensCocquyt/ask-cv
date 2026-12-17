@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import type { ChatReply, Evidence, Requirement } from '@api/chat/types';
 import {
   EMAIL,
@@ -44,6 +44,7 @@ interface ChatPanelProps {
 
 export function ChatPanel({ chat, draft, onDraft, onClose }: ChatPanelProps) {
   const { visit, send, retry, startOver } = chat;
+  const panel = useRef<HTMLElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const { stopped } = visit;
   const limited = Boolean(stopped);
@@ -53,6 +54,7 @@ export function ChatPanel({ chat, draft, onDraft, onClose }: ChatPanelProps) {
   const waitLabel = last?.role === 'visitor' && isLinkQuestion(last.text) ? READING_LINK : slow ? SLOW_WAIT : THINKING;
 
   useEffect(warmUp, []);
+  useFitVisibleArea(panel);
 
   // The button unmounts with the conversation, so focus goes to the message box instead of the page.
   function restart() {
@@ -72,7 +74,7 @@ export function ChatPanel({ chat, draft, onDraft, onClose }: ChatPanelProps) {
   }, [onClose]);
 
   return (
-    <aside className="chat" aria-label="Ask my CV">
+    <aside className="chat" aria-label="Ask my CV" ref={panel}>
       <header className="chat__header">
         <h2 className="chat__title">Ask my CV</h2>
         {visit.messages.length > 0 && (
@@ -121,6 +123,37 @@ export function ChatPanel({ chat, draft, onDraft, onClose }: ChatPanelProps) {
       <Composer text={draft} onText={onDraft} limited={limited} busy={visit.pending} followUp={visit.messages.length > 0} onSend={send} />
     </aside>
   );
+}
+
+/**
+ * iOS lays the on-screen keyboard over the page instead of shrinking it (Android Chrome shrinks it,
+ * see interactive-widget in index.html), so the panel follows the visible area above the keyboard.
+ */
+function useFitVisibleArea(panel: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const area = window.visualViewport;
+    const el = panel.current;
+    if (!area || !el) return;
+    const fit = () => fitPanel(el, area);
+    fit();
+    area.addEventListener('resize', fit);
+    area.addEventListener('scroll', fit);
+    return () => {
+      area.removeEventListener('resize', fit);
+      area.removeEventListener('scroll', fit);
+    };
+  }, [panel]);
+}
+
+function fitPanel(el: HTMLElement, area: VisualViewport) {
+  // Pinch zoom shrinks the visible area too; the panel only follows the keyboard.
+  if (Math.abs(area.scale - 1) > 0.01) {
+    el.style.removeProperty('--chat-top');
+    el.style.removeProperty('--chat-height');
+    return;
+  }
+  el.style.setProperty('--chat-top', `${area.offsetTop}px`);
+  el.style.setProperty('--chat-height', `${area.height}px`);
 }
 
 /** Most answers start within 3 s. */

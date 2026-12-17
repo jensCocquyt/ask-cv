@@ -22,8 +22,8 @@
       "responsibilities": [
         "Defined frontend architecture (Nx, state management, component structure)",
         "Set up a base application used as a standard across teams",
-        "Built backend APIs and telemetry ingestion pipelines in .NET, with data stored and queried in ADX",
-        "Implemented near real-time data flows (SignalR, Event Hub)",
+        "Backend APIs and telemetry ingestion pipelines in .NET, with data stored and queried in ADX",
+        "Near real-time data flows (SignalR, Event Hub)",
         "Built automated onboarding for industrial machines: an IoT device registers itself and an admin approves it with one click"
       ],
       "client_contact": "Worked directly with the client",

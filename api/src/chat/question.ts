@@ -11,7 +11,7 @@ import type { Admission, Limits } from './limits';
 import { isRateLimited } from './model';
 import { FIXED, limitText, noAnswer } from './replies';
 import type { ChatInput } from './request';
-import { chatReply, type ChatReply, type Question } from './types';
+import { chatReply, type ChatReply, type Emit, type Question } from './types';
 
 // One question, start to end: limits, earlier turns, the model, then the bookkeeping.
 
@@ -36,8 +36,6 @@ export interface Outcome {
   cost?: number;
 }
 
-export type OnText = (text: string) => void;
-
 // Room for a job link: the page (5 s), the fit check (12 s) and two model steps.
 const QUESTION_MS = 45_000;
 
@@ -48,16 +46,16 @@ export function questionDeadline(startedAt = Date.now()): AbortSignal {
 }
 
 /**
- * Every failure becomes a reply, never a throw. `saved` is the bookkeeping (cost, question log, turn),
- * which goes on after the reply is sent and never rejects.
+ * Emits the answer text as it is written, then the reply, and returns once the bookkeeping
+ * (cost, question log, turn) is saved. Every failure becomes a reply, never a throw.
  */
 export async function answerQuestion(
   { message, conversation }: ChatInput,
   deps: QuestionDeps,
-  onText?: OnText,
+  emit: Emit,
   deadline = questionDeadline(),
-): Promise<{ reply: ChatReply; saved: Promise<unknown> }> {
-  const { config, systemPrompt, limits, history, record, log } = deps;
+): Promise<void> {
+  const { config, systemPrompt, limits, history, log } = deps;
 
   const reserved = worstCase(message, systemPrompt.length, config);
   // Storage trouble fails closed, but as "No answer" rather than a 500.
@@ -65,8 +63,8 @@ export async function answerQuestion(
   if (admission !== 'ok') {
     // Logged, but not recorded: that would let a visit past its limit write rows for free.
     if (admission) log('limit', { reason: admission });
-    const reply = limitReply(admission, config.quota.perVisit, guessLanguage([message]));
-    return { reply, saved: Promise.resolve() };
+    emit({ reply: limitReply(admission, config.quota.perVisit, guessLanguage([message])) });
+    return;
   }
 
   // Read only once the limits let the question through.
@@ -75,47 +73,29 @@ export async function answerQuestion(
   const lang = guessLanguage([...visitorTexts(question), message]);
 
   if (isBlank(message)) {
-    // Counts toward the visit, but costs nothing.
-    const saved = limits.spend(-reserved).catch(logFailure(log, 'booking the cost failed'));
-    return {
+    emit({
       reply: chatReply('notice', FIXED[lang].blank, { suggestions: FIXED[lang].tryInstead }),
-      saved,
-    };
+    });
+    // Counts toward the visit, but costs nothing.
+    await limits.spend(-reserved).catch(logFailure(log, 'booking the cost failed'));
+    return;
   }
 
-  const outcome = await askModel(question, deps, deadline, lang, onText);
-
-  const sentChars =
-    systemPrompt.length +
-    message.length +
-    question.history.reduce((chars, turn) => chars + turn.text.length, 0);
-  const cost = outcome.cost ?? Math.min(reserved, failedCost(sentChars, config));
-  const saved = Promise.all([
-    limits.spend(cost - reserved).catch(logFailure(log, 'booking the cost failed')),
-    record(question, outcome).catch(logFailure(log, 'logging the question failed')),
-    history
-      .add(conversation, message, outcome.reply)
-      .catch(logFailure(log, 'keeping the turn failed')),
-  ]);
-
-  return { reply: outcome.reply, saved };
+  const outcome = await ask(question, deps, emit, deadline, lang);
+  emit({ reply: outcome.reply });
+  await save(question, conversation, outcome, reserved, deps);
 }
 
-async function askModel(
+/** The model's answer, checked against the CV. Its text goes out through emit as it is written. */
+async function ask(
   question: Question,
   deps: QuestionDeps,
+  emit: Emit,
   deadline: AbortSignal,
   lang: Lang,
-  onText?: OnText,
 ): Promise<Outcome> {
   const { config, content, model, systemPrompt, log } = deps;
   const started = Date.now();
-  let firstTextMs: number | undefined;
-
-  function passOn(text: string) {
-    firstTextMs ??= Date.now() - started;
-    onText?.(text);
-  }
 
   try {
     const result = await streamAnswer({
@@ -124,7 +104,7 @@ async function askModel(
       content,
       systemPrompt,
       question,
-      onText: onText && passOn,
+      emit,
       signal: deadline,
     });
     const cost = answerCost(result.usage, config.prices);
@@ -138,7 +118,6 @@ async function askModel(
       job_page_error: result.pageError,
       cost,
       ms: Date.now() - started,
-      first_text_ms: firstTextMs,
       ...result.usage,
       ...result.timing,
     });
@@ -158,6 +137,30 @@ async function askModel(
       return { reply: chatReply('no_answer', FIXED[lang].pageTimedOut), passages: [] };
     return { reply: noAnswer(lang), passages: [] };
   }
+}
+
+/** Books the real cost, logs the question and keeps the turn. Failures are logged, never thrown. */
+async function save(
+  question: Question,
+  conversation: number,
+  outcome: Outcome,
+  reserved: number,
+  deps: QuestionDeps,
+) {
+  const { config, systemPrompt, limits, history, record, log } = deps;
+  const sentChars =
+    systemPrompt.length +
+    question.message.length +
+    question.history.reduce((chars, turn) => chars + turn.text.length, 0);
+  const cost = outcome.cost ?? Math.min(reserved, failedCost(sentChars, config));
+
+  await Promise.all([
+    limits.spend(cost - reserved).catch(logFailure(log, 'booking the cost failed')),
+    record(question, outcome).catch(logFailure(log, 'logging the question failed')),
+    history
+      .add(conversation, question.message, outcome.reply)
+      .catch(logFailure(log, 'keeping the turn failed')),
+  ]);
 }
 
 function visitorTexts(question: Question): string[] {

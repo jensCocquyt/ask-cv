@@ -56,12 +56,12 @@ function grounding(
   }
 }
 
-/** Passes the answer on as it grows, once its tag and passages pass the same check as groundReply. */
-export function textFeed(content: CompiledContent, onText: (text: string) => void) {
+/** The answer's new text as it grows, once its tag and passages pass the same check as groundReply. */
+export function textFeed(content: CompiledContent): (part: PartialReply) => string {
   let sent = 0;
   let usable: boolean | undefined;
-  return function (part: PartialReply) {
-    if (usable === false || typeof part.answer !== 'string') return;
+  return function (part) {
+    if (usable === false || typeof part.answer !== 'string') return '';
     const tag = MODEL_TAGS.find((t) => t === part.tag);
     const ids = Array.isArray(part.passage_ids)
       ? part.passage_ids.filter((id) => typeof id === 'string')
@@ -69,9 +69,10 @@ export function textFeed(content: CompiledContent, onText: (text: string) => voi
     usable ??= tag !== undefined && grounding(tag, ids, content) !== null;
     // Half an emoji: wait for the other half.
     const answer = part.answer.replace(/[\uD800-\uDBFF]$/, '');
-    if (!usable || answer.length <= sent) return;
-    onText(answer.slice(sent));
+    if (!usable || answer.length <= sent) return '';
+    const text = answer.slice(sent);
     sent = answer.length;
+    return text;
   };
 }
 

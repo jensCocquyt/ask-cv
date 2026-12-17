@@ -7,7 +7,7 @@ import type { CompiledContent } from './content';
 import { textFeed, ModelReply, type PartialReply } from './grounding';
 import { cachedSystem } from './model';
 import { buildUserMessage } from './prompt';
-import type { Question } from './types';
+import type { Emit, Question } from './types';
 import { addUsage, tokens, type Usage } from './usage';
 
 // One streamed model call that may call check_job_fit before it writes the reply.
@@ -18,7 +18,8 @@ export interface StreamAnswerInput {
   content: CompiledContent;
   systemPrompt: string;
   question: Question;
-  onText?: (text: string) => void;
+  /** Gets the answer text as it is written. */
+  emit?: Emit;
   /** Ends the call, retries included. */
   signal?: AbortSignal;
   readJobPage?: ReadJobPage;
@@ -36,6 +37,8 @@ export interface ModelResult {
 }
 
 interface Timing {
+  /** Until the first answer text went out. */
+  first_text_ms?: number;
   /** Per step, until its first output (thinking included). */
   model_first_ms: (number | null)[];
   model_step_ms: number[];
@@ -49,7 +52,7 @@ const OUTPUT_CHUNKS = new Set(['text-delta', 'reasoning-delta', 'tool-input-star
 
 /** A refusal gives a null reply; any other failure throws. */
 export async function streamAnswer(input: StreamAnswerInput): Promise<ModelResult> {
-  const { model, config, content, systemPrompt, question, onText, signal } = input;
+  const { model, config, content, systemPrompt, question, emit, signal } = input;
   const prompt = buildUserMessage(question.message, question.history);
   const readJobPage = input.readJobPage ?? readJobPageCached;
   const jobFit = jobFitTool({ question, prompt, model, config, content, readJobPage });
@@ -87,7 +90,7 @@ export async function streamAnswer(input: StreamAnswerInput): Promise<ModelResul
   });
 
   try {
-    await sendText(result.partialOutputStream, content, onText);
+    const firstTextMs = await sendText(result.partialOutputStream, content, started, emit);
     if (failure) throw failure;
 
     const [finishReason, total, check, steps] = await Promise.all([
@@ -105,7 +108,7 @@ export async function streamAnswer(input: StreamAnswerInput): Promise<ModelResul
       fit: checked?.requirements ?? undefined,
       fitError: checked?.error,
       pageError: check?.pageError,
-      timing: timing(steps),
+      timing: { first_text_ms: firstTextMs, ...timing(steps) },
     };
   } catch (err) {
     throw timeoutWithProgress(err, timeout, signal, firstOutputMs);
@@ -116,27 +119,30 @@ function options(effort: ChatConfig['answer']['effort']) {
   return { anthropic: { effort, structuredOutputMode: 'outputFormat' as const } };
 }
 
-/** Each step writes the reply from the start, so an answer shorter than the last one means a new step. */
+/**
+ * Each step writes the reply from the start, so an answer shorter than the last one means a new step.
+ * Returns when the first text went out (ms after `started`).
+ */
 async function sendText(
   partials: AsyncIterable<PartialReply>,
   content: CompiledContent,
-  onText?: (text: string) => void,
-) {
-  let shown = false;
-  function show(text: string) {
-    shown = true;
-    onText?.(text);
-  }
-
-  let feed = onText ? textFeed(content, show) : undefined;
+  started: number,
+  emit?: Emit,
+): Promise<number | undefined> {
+  let feed: ((part: PartialReply) => string) | undefined = textFeed(content);
+  let firstTextMs: number | undefined;
   let lastLength = -1;
   for await (const partial of partials) {
     const length = typeof partial.answer === 'string' ? partial.answer.length : -1;
     // A second step after text was shown would show the answer twice.
-    if (onText && length < lastLength) feed = shown ? undefined : textFeed(content, show);
+    if (length < lastLength) feed = firstTextMs === undefined ? textFeed(content) : undefined;
     lastLength = length;
-    feed?.(partial);
+    const text = feed?.(partial);
+    if (!text) continue;
+    firstTextMs ??= Date.now() - started;
+    emit?.({ text });
   }
+  return firstTextMs;
 }
 
 /** A timeout says how far the model got. A visitor who left is not a timeout. */

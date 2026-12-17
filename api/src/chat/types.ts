@@ -54,6 +54,9 @@ export interface ChatReply {
 /** Pieces of the answer, then the reply, which replaces them: text that fails the checks at the end doesn't stay. */
 export type ChatEvent = { text: string } | { reply: ChatReply };
 
+/** Sends one event to the browser. */
+export type Emit = (event: ChatEvent) => void;
+
 export function chatReply(
   tag: SourceTag,
   answer: string,

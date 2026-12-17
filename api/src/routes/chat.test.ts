@@ -20,10 +20,10 @@ const request = async () =>
   req(JSON.stringify({ message: 'Hi', visit: await issueVisit('s3cret', 12) }));
 const chat = (request: Request, log: Log) => createApp(log).request(request);
 
-type Work = Parameters<typeof streamEvents>[1];
+type Run = Parameters<typeof streamEvents>[2];
 
-function streamed(work: Work) {
-  return new Hono().get('/', (c) => streamEvents(c, work, context)).request('/');
+function streamed(run: Run) {
+  return new Hono().get('/', (c) => streamEvents(c, context, run)).request('/');
 }
 
 async function eventsIn(res: Response): Promise<ChatEvent[]> {
@@ -42,12 +42,12 @@ describe('streamEvents', () => {
     suggestions: [],
   };
 
-  async function eventsOf(work: Work): Promise<ChatEvent[]> {
-    return eventsIn(await streamed(work));
+  async function eventsOf(run: Run): Promise<ChatEvent[]> {
+    return eventsIn(await streamed(run));
   }
 
   it('sends server-sent events that proxies pass on as they are written', async () => {
-    const res = await streamed(async () => ({ reply, saved: undefined }));
+    const res = await streamed(async (emit) => emit({ reply }));
     expect(res.headers.get('Content-Type')).toBe('text/event-stream');
     expect(res.headers.get('Cache-Control')).toBe('no-store, no-transform');
     expect(res.headers.has('Transfer-Encoding') || res.headers.has('Connection')).toBe(false);
@@ -56,26 +56,27 @@ describe('streamEvents', () => {
 
   it('ends the stream only once the bookkeeping is saved', async () => {
     let saved = false;
-    const res = await streamed(async () => ({
-      reply,
-      saved: new Promise((resolve) => setTimeout(resolve, 20)).then(() => (saved = true)),
-    }));
+    const res = await streamed(async (emit) => {
+      emit({ reply });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      saved = true;
+    });
     await res.text();
     expect(saved).toBe(true);
   });
 
   it('sends the text as it is written, then the reply', async () => {
-    const events = await eventsOf(async (onText) => {
-      onText('The CV ');
-      onText("doesn't say.");
-      return { reply, saved: undefined };
+    const events = await eventsOf(async (emit) => {
+      emit({ text: 'The CV ' });
+      emit({ text: "doesn't say." });
+      emit({ reply });
     });
     expect(events).toEqual([{ text: 'The CV ' }, { text: "doesn't say." }, { reply }]);
   });
 
   it('ends with "No answer" when the work fails', async () => {
-    const events = await eventsOf(async (onText) => {
-      onText('Half an ');
+    const events = await eventsOf(async (emit) => {
+      emit({ text: 'Half an ' });
       throw new Error('boom');
     });
     expect(events.at(-1)).toMatchObject({ reply: { tag: 'no_answer' } });
@@ -83,11 +84,10 @@ describe('streamEvents', () => {
 
   it('finishes the work when the visitor has left', async () => {
     let done = false;
-    const res = await streamed(async (onText) => {
+    const res = await streamed(async (emit) => {
       await new Promise((resolve) => setTimeout(resolve, 5));
-      onText('late');
+      emit({ text: 'late' });
       done = true;
-      return { reply, saved: undefined };
     });
     await res.body!.cancel();
     await vi.waitFor(() => expect(done).toBe(true));
@@ -157,9 +157,7 @@ describe('a streamed answer, from the model to the browser', () => {
       log: () => {},
     };
     return eventsIn(
-      await streamed((onText) =>
-        answerQuestion({ message: 'Name?', conversation: 0 }, deps, onText),
-      ),
+      await streamed((emit) => answerQuestion({ message: 'Name?', conversation: 0 }, deps, emit)),
     );
   }
 

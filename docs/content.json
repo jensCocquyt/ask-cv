@@ -26,6 +26,7 @@
         "Implemented near real-time data flows (SignalR, Event Hub)",
         "Built automated onboarding for industrial machines: an IoT device registers itself and an admin approves it with one click"
       ],
+      "client_contact": "Worked directly with the client",
       "stack": [
         "Angular",
         "Nx",

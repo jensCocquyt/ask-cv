@@ -223,6 +223,17 @@ describe('Chat', () => {
     expect(page).not.toHaveAttribute('inert');
   });
 
+  it('fits the visible area above the on-screen keyboard', () => {
+    const area = Object.assign(new EventTarget(), { scale: 1, offsetTop: 0, height: 820 });
+    vi.stubGlobal('visualViewport', area);
+    open();
+    const chat = screen.getByRole('complementary', { name: 'Ask my CV' });
+    Object.assign(area, { offsetTop: 120, height: 420 });
+    act(() => area.dispatchEvent(new Event('resize')));
+    expect(chat.style.getPropertyValue('--chat-top')).toBe('120px');
+    expect(chat.style.getPropertyValue('--chat-height')).toBe('420px');
+  });
+
   it('keeps a half-typed message when the chat closes', () => {
     const { container } = render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Ask my CV' }));

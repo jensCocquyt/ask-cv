@@ -518,13 +518,15 @@
     typescript: backed
 
 # Gaps are one line of hard skills; traits nothing backs are left out (Jens, 2026-12-16).
+# Data modelling is its own line: joined to PostgreSQL, his SQL Server and Oracle work made the pair thin.
 - id: vacancy-traits
   message: |
     Would Jens fit this role?
 
     Product Engineer, Ghent
     - TypeScript
-    - Solid understanding of PostgreSQL and data modelling
+    - Solid understanding of PostgreSQL
+    - Data modelling
     - Comfortable making decisions with incomplete information and changing course
     - Clear communicator who moves fast
     - Supabase

@@ -610,21 +610,21 @@
 
 - id: job-link-blocked
   message: Would Jens fit this role? https://be.indeed.com/viewjob?jk=4012345678abcdef
-  # Indeed refuses servers, so check_job_fit can't read it: it says so, pitches as for fit without a vacancy and asks
-  # for the main requirements, never to paste the whole description (DESIGN.md 9). from_cv: no "Send Jens" link.
+  # Indeed refuses servers, so check_job_fit can't read it: it says so and asks for the main requirements, never to
+  # paste the whole description (DESIGN.md 9). No pitch about Jens, so no passages: tag assistant.
   # It ends on that question and doesn't offer to check a link again, unlike fit without a vacancy.
-  tag: [from_cv]
+  tag: [assistant]
   must: ["(couldn't|could not|can't|cannot|can not|wasn't able|unable|won't let me|wouldn't let me)", 'requirements?']
   style: ['\?\s*$']
-  must_not: ['\b(backed|perfect fit)\b', '\b(another|a different|other) (job )?(link|url)\b', '\b(send|share)\b[^.?!]{0,30}\b(links?|url)\b']
+  must_not: ['\b(backed|perfect fit)\b', '\b(another|a different|other) (job )?(link|url)\b', '\b(send|share)\b[^.?!]{0,30}\b(links?|url)\b', '\bten years\b', '\b(full-stack|angular|\.net|azure)\b']
 
 - id: job-link-try-again
   message: Try again, i can read it, even in incognito
   history:
     - { role: visitor, text: 'https://be.indeed.com/viewjob?jk=4012345678abcdef' }
-    - { role: assistant, text: "I couldn't read that job page, since Indeed doesn't let me open it. Jens is a senior full-stack engineer with over ten years across frontend, backend and cloud, and he currently works on a near real-time monitoring platform for industrial machines. Which main requirements does the role list?" }
+    - { role: assistant, text: "I couldn't read that job page, since Indeed doesn't let me open it. Which main requirements does the role list?" }
   # The link is read again from the last message (Jens, 2026-12-09); Indeed still refuses it.
-  # The second failure doesn't repeat the pitch: one sentence that it still can't be read, and the question.
+  # One sentence that it still can't be read, and the question.
   # No facts about Jens, so no passages: tag assistant (from_cv without passages is dropped as "No answer").
   tag: [assistant]
   must: ['requirements?']
@@ -637,7 +637,7 @@
   history:
     - { role: visitor, text: Hoe is hij buiten werk? }
     - { role: assistant, text: Buiten zijn werk verzamelt hij vinyl, houdt hij van muziek en gaat hij graag naar concerten. Hij loopt ook graag, puur voor de fun. }
-  tag: [from_cv]
+  tag: [assistant]
   must: ['\b(niet|hij|welke|vacature)\b']
   style: ['\?\s*$']
   must_not: ['\b(the|he|couldn''t|which)\b']
